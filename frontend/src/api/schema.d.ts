@@ -208,6 +208,24 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/api/applications/{id}/screening/requirements/{requirement_id}/override/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** @description A recruiter's verdict on one requirement, with the reason; or back to Terna's. */
+    put: operations["applications_screening_requirements_override_update"]
+    post?: never
+    /** @description A recruiter's verdict on one requirement, with the reason; or back to Terna's. */
+    delete: operations["applications_screening_requirements_override_destroy"]
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/api/applications/{id}/screening/rerun/": {
     parameters: {
       query?: never
@@ -1172,6 +1190,11 @@ export interface components {
       readonly name: string
       readonly slug: string
     }
+    Decider: {
+      /** Format: uuid */
+      id: string | null
+      name: string
+    }
     Detail: {
       detail: string
       code?: string
@@ -1254,6 +1277,8 @@ export interface components {
      *     * `email.sent` - Email sent to a candidate
      *     * `email.failed` - Email to a candidate failed
      *     * `screening.completed` - Screening completed
+     *     * `screening.overridden` - Screening verdict corrected
+     *     * `screening.override_withdrawn` - Screening correction withdrawn
      * @enum {string}
      */
     EventTypeEnum:
@@ -1277,6 +1302,8 @@ export interface components {
       | "email.sent"
       | "email.failed"
       | "screening.completed"
+      | "screening.overridden"
+      | "screening.override_withdrawn"
     Evidence: {
       passage: components["schemas"]["EvidencePassage"]
       /** @description [start, end) offsets into the passage text. */
@@ -1563,6 +1590,18 @@ export interface components {
        */
       readonly created_at: string
     }
+    OverrideRequest: {
+      verdict: components["schemas"]["VerdictEnum"]
+      reason: string
+    }
+    OverrideResult: {
+      verdict: components["schemas"]["VerdictEnum"]
+      suggested: string
+      reason: string
+      by: components["schemas"]["Decider"]
+      /** Format: date-time */
+      at: string
+    }
     Passage: {
       readonly id: number
       readonly page: number
@@ -1804,6 +1843,13 @@ export interface components {
             | components["schemas"]["NullEnum"]
           )
         | null
+      suggested:
+        | (
+            | components["schemas"]["VerdictEnum"]
+            | components["schemas"]["NullEnum"]
+          )
+        | null
+      override: components["schemas"]["OverrideResult"] | null
       signals: components["schemas"]["Signals"] | null
       evidence: components["schemas"]["Evidence"][]
     }
@@ -1871,6 +1917,7 @@ export interface components {
       points: number
       max_points: number
       weights: components["schemas"]["Weights"]
+      overrides: number
       requirements: components["schemas"]["RequirementResult"][]
     }
     /**
@@ -2383,6 +2430,56 @@ export interface operations {
       header?: never
       path: {
         id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Screening"]
+        }
+      }
+    }
+  }
+  applications_screening_requirements_override_update: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+        requirement_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OverrideRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["OverrideRequest"]
+        "multipart/form-data": components["schemas"]["OverrideRequest"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Screening"]
+        }
+      }
+    }
+  }
+  applications_screening_requirements_override_destroy: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+        requirement_id: number
       }
       cookie?: never
     }

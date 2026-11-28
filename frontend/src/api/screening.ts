@@ -96,3 +96,29 @@ export function saveEntry(id: number, body: DictionaryInput) {
 export function deleteEntry(id: number) {
   return unwrap(api.DELETE("/api/screening/dictionary/{id}/", path(id)))
 }
+
+export type OverrideInput = Schemas["OverrideRequest"]
+
+/** A person's verdict on one requirement, with the reason. Returns the screening. */
+export function decideVerdict(
+  id: number,
+  requirementId: number,
+  body: OverrideInput
+) {
+  return unwrap(
+    api.PUT(
+      "/api/applications/{id}/screening/requirements/{requirement_id}/override/",
+      { params: { path: { id, requirement_id: requirementId } }, body }
+    )
+  )
+}
+
+/** Back to Terna's suggestion. Returns the screening. */
+export function withdrawVerdict(id: number, requirementId: number) {
+  return unwrap(
+    api.DELETE(
+      "/api/applications/{id}/screening/requirements/{requirement_id}/override/",
+      { params: { path: { id, requirement_id: requirementId } } }
+    )
+  )
+}

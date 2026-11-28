@@ -7,7 +7,6 @@ worker moves on to the next résumé.
 """
 
 import logging
-from collections import Counter
 from dataclasses import dataclass
 from functools import partial
 
@@ -22,7 +21,7 @@ from candidates import storage
 from candidates.models import Application
 from events.models import EventType
 from events.outbox import emit
-from screening import dictionary, embeddings, matching, redaction, services
+from screening import dictionary, embeddings, matching, overrides, redaction, services
 from screening.analysis import AnalysisPassage, analysis_passages
 from screening.extraction import ExtractionError, extract
 from screening.models import (
@@ -31,7 +30,6 @@ from screening.models import (
     ResumeExtraction,
     ResumePassage,
     Screening,
-    Verdict,
 )
 from tenancy.context import all_company_ids, tenant_context
 
@@ -299,13 +297,8 @@ def _finish_screening(
                 )
                 for result in results
             )
-            counts = Counter((result.need.kind, result.verdict) for result in results)
-            row.must_total = sum(n for (kind, _), n in counts.items() if kind == "must")
-            row.must_meets = counts[("must", Verdict.MEETS)]
-            row.must_partial = counts[("must", Verdict.PARTIAL)]
-            row.nice_total = sum(n for (kind, _), n in counts.items() if kind == "nice")
-            row.nice_meets = counts[("nice", Verdict.MEETS)]
-            row.nice_partial = counts[("nice", Verdict.PARTIAL)]
+            # People's corrections still apply over the new suggestions.
+            overrides.recount(row)
             row.version = matching.VERSION
             row.completed_at = timezone.now()
         row.save()

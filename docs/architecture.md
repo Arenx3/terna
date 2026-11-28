@@ -33,6 +33,7 @@ Each worker consumes its own queue. A long transcription never delays an email o
 4. It computes an embedding for each passage and matches the passages against each requirement: keywords with Spanish and English synonyms, meaning (a local multilingual model over `pgvector`), and rules for years of experience and language levels. Everything that feeds a model reads passages through `screening.analysis`, which only hands out the redacted copy. See [ADR 0003](adr/0003-explainable-requirement-matching.md).
 5. Each requirement's verdict is saved with the signals behind it and the exact spans of the résumé that prove it. `screening.completed` updates the kanban card and the open profile live over WebSockets.
 6. When the job's requirements or the company's synonyms change, its candidates are screened again.
+7. Admins and recruiters can correct any verdict, with a required reason. The correction replaces Terna's suggestion in the summary and on the board, keeps the suggestion beside it, survives later screenings while the requirement keeps its text, and goes to the audit log (`screening.overridden`). `manage.py export_screening_cases` turns the corrections into labeled cases, redacted and without the reasons, for measuring the matching.
 
 ### Async screening answer
 
@@ -111,7 +112,7 @@ Models are downloaded once into a dedicated volume. No external API is called. T
 | Identity | `Company`, `User`, `Membership`, `Invitation` |
 | Jobs | `Job`, `Requirement`, `PipelineStage`, `QuestionSet`, `Question` |
 | Candidates | `Candidate` (unique per company by email), `Application` |
-| Screening | `Resume`, `ResumePassage` (text, redacted text, page, embedding), `Screening` (counts per application), `RequirementMatch` (verdict, signals, evidence), `RequirementVector`, `Synonym` |
+| Screening | `Resume`, `ResumePassage` (text, redacted text, page, embedding), `Screening` (counts per application), `RequirementMatch` (verdict, signals, evidence), `RequirementVector`, `Synonym`, `VerdictOverride` (a person's verdict, reason, suggestion at the time) |
 | Async answers | `Answer` (text, voice or video), `TranscriptSegment`, `Clip` |
 | Decision | `InterviewSlot`, `Interview`, `Scorecard`, `Shortlist` |
 | Collaboration | `Comment`, `Notification` |

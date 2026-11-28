@@ -3,16 +3,20 @@ import {
   CheckIcon,
   CircleAlertIcon,
   FileSearchIcon,
+  PencilIcon,
   RotateCwIcon,
+  Undo2Icon,
 } from "lucide-react"
-import { useId, type ReactNode } from "react"
+import { useId, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { errorMessage } from "@/api/errors"
 import {
+  decideVerdict,
   isScreening,
   rerunScreening,
   screeningQuery,
+  withdrawVerdict,
   type RequirementResult,
   type Screening,
   type Verdict,
@@ -27,6 +31,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
+import { Textarea } from "@/components/ui/textarea"
 import { relativeTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -150,6 +155,8 @@ export function ScreeningView({
             key={kind}
             kind={kind}
             items={items}
+            applicationId={applicationId}
+            canManage={canManage}
             onShowInResume={onShowInResume}
           />
         ) : null
@@ -212,6 +219,9 @@ function Summary({ data, action }: { data: Screening; action: ReactNode }) {
           ))}
         </ul>
         <p className="tabular-nums">
+          {data.overrides
+            ? `${t("screening.override.included", { count: data.overrides })} `
+            : null}
           {t("screening.points", {
             points: number.format(data.points),
             max: number.format(data.max_points),
@@ -243,10 +253,14 @@ function Summary({ data, action }: { data: Screening; action: ReactNode }) {
 function RequirementGroup({
   kind,
   items,
+  applicationId,
+  canManage,
   onShowInResume,
 }: {
   kind: "must" | "nice"
   items: RequirementResult[]
+  applicationId: number
+  canManage: boolean
   onShowInResume: (highlight: Highlight) => void
 }) {
   const { t } = useTranslation()
@@ -264,6 +278,8 @@ function RequirementGroup({
           <RequirementItem
             key={item.id}
             item={item}
+            applicationId={applicationId}
+            canManage={canManage}
             onShowInResume={onShowInResume}
           />
         ))}
@@ -311,13 +327,19 @@ function VerdictGlyph({ verdict }: { verdict: Verdict | null }) {
 
 function RequirementItem({
   item,
+  applicationId,
+  canManage,
   onShowInResume,
 }: {
   item: RequirementResult
+  applicationId: number
+  canManage: boolean
   onShowInResume: (highlight: Highlight) => void
 }) {
   const { t } = useTranslation()
+  const [correcting, setCorrecting] = useState(false)
   const verdict = item.verdict
+  const override = item.override
   return (
     <li className="grid grid-cols-[1rem_1fr] gap-x-3 gap-y-2">
       <VerdictGlyph verdict={verdict} />
@@ -325,47 +347,69 @@ function RequirementItem({
         <p className="text-sm font-medium text-pretty">{item.text}</p>
         <p
           className={cn(
-            "text-xs whitespace-nowrap",
+            "flex items-baseline gap-1.5 text-xs whitespace-nowrap",
             verdict === "meets" ? "text-foreground" : "text-muted-foreground"
           )}
         >
+          {override ? (
+            <span className="rounded-md border border-primary-edge/60 px-1 text-[11px] text-foreground">
+              {t("screening.override.corrected")}
+            </span>
+          ) : null}
           {verdict
             ? t(`screening.verdict.${verdict}`)
             : t("screening.verdict.pending")}
         </p>
       </div>
       <div className="col-start-2 flex min-w-0 flex-col gap-2.5">
+        {override ? (
+          <Decision
+            item={item}
+            applicationId={applicationId}
+            canManage={canManage}
+          />
+        ) : null}
         {item.signals ? <Signals item={item} /> : null}
         {item.evidence.length ? (
-          <>
-            <ul className="flex flex-col gap-2">
-              {item.evidence.map((evidence) => (
-                <li
-                  key={evidence.passage.id}
-                  className="flex flex-col gap-0.5 border-l-2 border-border pl-3"
-                >
-                  <span className="text-[11px] text-faint-foreground">
-                    {t(
-                      `profile.resume.text.section.${evidence.passage.section}`
-                    )}
-                    {" · "}
-                    <span className="font-mono tabular-nums">
-                      {t("profile.resume.text.page", {
-                        page: evidence.passage.page,
-                      })}
-                    </span>
+          <ul className="flex flex-col gap-2">
+            {item.evidence.map((evidence) => (
+              <li
+                key={evidence.passage.id}
+                className="flex flex-col gap-0.5 border-l-2 border-border pl-3"
+              >
+                <span className="text-[11px] text-faint-foreground">
+                  {t(`profile.resume.text.section.${evidence.passage.section}`)}
+                  {" · "}
+                  <span className="font-mono tabular-nums">
+                    {t("profile.resume.text.page", {
+                      page: evidence.passage.page,
+                    })}
                   </span>
-                  <span className="text-sm/relaxed text-pretty text-muted-foreground">
-                    <MarkedText
-                      text={evidence.passage.text}
-                      spans={evidence.spans}
-                      draw
-                    />
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <div>
+                </span>
+                <span className="text-sm/relaxed text-pretty text-muted-foreground">
+                  <MarkedText
+                    text={evidence.passage.text}
+                    spans={evidence.spans}
+                    draw
+                  />
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : item.suggested === "no_evidence" ? (
+          <p className="text-sm text-faint-foreground">
+            {t("screening.noEvidence")}
+          </p>
+        ) : null}
+        {correcting ? (
+          <OverrideForm
+            item={item}
+            applicationId={applicationId}
+            onDone={() => setCorrecting(false)}
+          />
+        ) : (
+          <div className="flex flex-wrap gap-1">
+            {item.evidence.length ? (
               <Button
                 variant="ghost"
                 size="xs"
@@ -382,15 +426,197 @@ function RequirementItem({
                 <FileSearchIcon data-icon="inline-start" aria-hidden="true" />
                 {t("screening.showInResume")}
               </Button>
-            </div>
-          </>
-        ) : verdict === "no_evidence" ? (
-          <p className="text-sm text-faint-foreground">
-            {t("screening.noEvidence")}
-          </p>
-        ) : null}
+            ) : null}
+            {canManage && verdict ? (
+              <Button
+                variant="ghost"
+                size="xs"
+                className={cn(
+                  "text-muted-foreground",
+                  !item.evidence.length && "-ml-2"
+                )}
+                aria-label={`${t("screening.override.action")}: ${item.text}`}
+                onClick={() => setCorrecting(true)}
+              >
+                <PencilIcon data-icon="inline-start" aria-hidden="true" />
+                {t("screening.override.action")}
+              </Button>
+            ) : null}
+          </div>
+        )}
       </div>
     </li>
+  )
+}
+
+/** Keeps a screening query in step with what a correction returned. */
+function useScreeningUpdate(applicationId: number) {
+  const { session } = useSession()
+  const queryClient = useQueryClient()
+  const key = screeningQuery(session?.company.id ?? "", applicationId).queryKey
+  return (data: Screening) => queryClient.setQueryData(key, data)
+}
+
+/** Who decided, what Terna had suggested, and why: always beside the verdict. */
+function Decision({
+  item,
+  applicationId,
+  canManage,
+}: {
+  item: RequirementResult
+  applicationId: number
+  canManage: boolean
+}) {
+  const { t, i18n } = useTranslation()
+  const update = useScreeningUpdate(applicationId)
+  const withdraw = useMutation({
+    mutationFn: () => withdrawVerdict(applicationId, item.id),
+    onSuccess: update,
+  })
+  const override = item.override
+  if (!override) return null
+  const time = relativeTime(override.at, i18n.language)
+  return (
+    <div className="flex flex-col gap-1.5 rounded-lg border border-dashed px-3 py-2 text-xs">
+      <p className="text-muted-foreground">
+        {override.suggested
+          ? t("screening.override.note", {
+              suggested: t(
+                `screening.verdict.${override.suggested as Verdict}`
+              ),
+              name: override.by.name,
+              time,
+            })
+          : t("screening.override.noteNoSuggestion", {
+              name: override.by.name,
+              time,
+            })}
+      </p>
+      <p className="text-sm text-pretty break-words text-foreground">
+        {override.reason}
+      </p>
+      {canManage ? (
+        <div>
+          <Button
+            variant="ghost"
+            size="xs"
+            className="-ml-2 text-muted-foreground"
+            disabled={withdraw.isPending}
+            onClick={() => withdraw.mutate()}
+          >
+            <Undo2Icon data-icon="inline-start" aria-hidden="true" />
+            {t("screening.override.withdraw")}
+          </Button>
+        </div>
+      ) : null}
+      {withdraw.isError ? (
+        <p role="alert" className="text-destructive">
+          {errorMessage(t, withdraw.error)}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+/** The person's verdict and why. The reason is required: it's what makes it a decision. */
+function OverrideForm({
+  item,
+  applicationId,
+  onDone,
+}: {
+  item: RequirementResult
+  applicationId: number
+  onDone: () => void
+}) {
+  const { t } = useTranslation()
+  const ids = { reason: useId(), hint: useId() }
+  const update = useScreeningUpdate(applicationId)
+  const [choice, setChoice] = useState<Verdict>(item.verdict ?? "meets")
+  const [reason, setReason] = useState(item.override?.reason ?? "")
+  const decide = useMutation({
+    mutationFn: () =>
+      decideVerdict(applicationId, item.id, {
+        verdict: choice,
+        reason: reason.trim(),
+      }),
+    onSuccess: (data) => {
+      update(data)
+      onDone()
+    },
+  })
+
+  return (
+    <form
+      className="flex flex-col gap-3 rounded-lg border bg-card p-3"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (reason.trim()) decide.mutate()
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") onDone()
+      }}
+    >
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-sm font-medium">
+          {t("screening.override.legend")}
+        </legend>
+        <div className="flex flex-wrap gap-1.5">
+          {VERDICTS.map((value) => (
+            <label
+              key={value}
+              className="flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm transition-colors hover:bg-muted has-checked:border-primary-edge has-checked:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring"
+            >
+              <input
+                type="radio"
+                name={`verdict-${item.id}`}
+                value={value}
+                checked={choice === value}
+                onChange={() => setChoice(value)}
+                className="sr-only"
+              />
+              <VerdictGlyph verdict={value} />
+              {t(`screening.verdict.${value}`)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={ids.reason} className="text-sm font-medium">
+          {t("screening.override.reason")}
+        </label>
+        <Textarea
+          id={ids.reason}
+          name="reason"
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          aria-describedby={ids.hint}
+          rows={2}
+          maxLength={1000}
+          required
+          autoFocus
+        />
+        <p id={ids.hint} className="text-xs text-faint-foreground">
+          {t("screening.override.reasonHint")}
+        </p>
+      </div>
+      {decide.isError ? (
+        <p role="alert" className="text-sm text-destructive">
+          {errorMessage(t, decide.error)}
+        </p>
+      ) : null}
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" size="sm" onClick={onDone}>
+          {t("screening.override.cancel")}
+        </Button>
+        <Button
+          type="submit"
+          size="sm"
+          disabled={decide.isPending || !reason.trim()}
+        >
+          {t("screening.override.save")}
+        </Button>
+      </div>
+    </form>
   )
 }
 

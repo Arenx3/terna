@@ -10,6 +10,8 @@ export type BoardUpdate = {
     | "application.submitted"
     | "application.stage_changed"
     | "screening.completed"
+    | "screening.overridden"
+    | "screening.override_withdrawn"
   application: JobApplication
   by: { id: string | null; name: string }
 }

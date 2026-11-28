@@ -81,12 +81,29 @@ class EvidenceSerializer(serializers.Serializer):
     signals = serializers.ListField(child=serializers.ChoiceField(choices=SIGNALS))
 
 
+class DeciderSerializer(serializers.Serializer):
+    id = serializers.UUIDField(source="decided_by_id", allow_null=True)
+    name = serializers.CharField(source="decided_by_name")
+
+
+class OverrideResultSerializer(serializers.Serializer):
+    verdict = serializers.ChoiceField(choices=Verdict.choices)
+    # Terna's verdict when the person decided; empty if there was none.
+    suggested = serializers.CharField(allow_blank=True)
+    reason = serializers.CharField()
+    by = DeciderSerializer(source="*")
+    at = serializers.DateTimeField(source="decided_at")
+
+
 class RequirementResultSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     text = serializers.CharField()
     kind = serializers.CharField()
-    # Null while a requirement added since the last screening waits for the next one.
+    # The decided verdict: a person's if they corrected it, Terna's otherwise. Null
+    # while a requirement added since the last screening waits for the next one.
     verdict = serializers.ChoiceField(choices=Verdict.choices, allow_null=True)
+    suggested = serializers.ChoiceField(choices=Verdict.choices, allow_null=True)
+    override = OverrideResultSerializer(allow_null=True)
     signals = SignalsSerializer(allow_null=True)
     evidence = EvidenceSerializer(many=True)
 
@@ -114,4 +131,6 @@ class ScreeningSerializer(serializers.Serializer):
     points = serializers.FloatField()
     max_points = serializers.IntegerField()
     weights = WeightsSerializer()
+    # How many verdicts people corrected; the counts above include them.
+    overrides = serializers.IntegerField()
     requirements = RequirementResultSerializer(many=True)

@@ -51,6 +51,11 @@ urlpatterns = [
         name="screening-rerun",
     ),
     path(
+        "api/applications/<int:pk>/screening/requirements/<int:requirement_id>/override/",
+        screening_views.OverrideView.as_view(),
+        name="screening-override",
+    ),
+    path(
         "api/screening/dictionary/",
         screening_views.DictionaryView.as_view(),
         name="screening-dictionary",
