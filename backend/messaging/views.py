@@ -9,6 +9,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from accounts.permissions import CompanyView, IsCompanyAdmin, IsCompanyMember
+from candidates import blind
 from candidates.access import can_manage, visible_applications
 from candidates.models import Application
 from jobs.views import CanSeeJobs
@@ -54,6 +55,24 @@ class EmailMessageSerializer(serializers.ModelSerializer):
             "created_at",
         )
         read_only_fields = fields
+
+
+def email_data(messages, application: Application, request: Request) -> list[dict]:
+    """Emails as the team reads them. In a blind review the address is hidden and the
+    candidate's name in the text becomes their alias; the email itself went out as is."""
+    data = EmailMessageSerializer(messages, many=True).data
+    if not blind.hidden(application):
+        return data
+    language = blind.language_of(request)
+    return [
+        {
+            **item,
+            "to": "",
+            "subject": blind.scrub(item["subject"], application, language),
+            "body": blind.scrub(item["body"], application, language),
+        }
+        for item in data
+    ]
 
 
 class DraftSerializer(serializers.Serializer):
@@ -157,7 +176,7 @@ class ApplicationEmailsView(ApplicationEmailsMixin):
     @extend_schema(responses={200: EmailMessageSerializer(many=True)}, tags=["emails"])
     def get(self, request: Request, pk: int) -> Response:
         application = self.application(request, pk)
-        return Response(EmailMessageSerializer(application.emails.all(), many=True).data)
+        return Response(email_data(application.emails.all(), application, request))
 
     @extend_schema(
         request=NewEmailSerializer, responses={201: EmailMessageSerializer}, tags=["emails"]
@@ -168,8 +187,13 @@ class ApplicationEmailsView(ApplicationEmailsMixin):
         form = NewEmailSerializer(data=request.data)
         form.is_valid(raise_exception=True)
         data = form.validated_data
+        # Variables are filled in now, with the real values: in a blind review the
+        # draft keeps {{ candidate.first_name }} so the team never sees the name.
+        values = sending.values_for(application)
+        subject = templates.render(data["subject"], values)
+        body = templates.render(data["body"], values)
         # What's sent is final text: leftover {{ }} would reach the candidate as is.
-        if "{{" in data["subject"] + data["body"] or "}}" in data["subject"] + data["body"]:
+        if "{{" in subject + body or "}}" in subject + body:
             raise exceptions.ValidationError(
                 {"body": [_("Replace the {{ variables }} before sending.")]},
                 code="unrendered_variable",
@@ -177,11 +201,12 @@ class ApplicationEmailsView(ApplicationEmailsMixin):
         message = sending.queue(
             application,
             kind=data["kind"],
-            subject=data["subject"],
-            body=data["body"],
+            subject=subject,
+            body=body,
             scheduled_for=data["scheduled_for"],
         )
-        return Response(EmailMessageSerializer(message).data, status=status.HTTP_201_CREATED)
+        [created] = email_data([message], application, request)
+        return Response(created, status=status.HTTP_201_CREATED)
 
 
 class DraftView(ApplicationEmailsMixin):
@@ -196,7 +221,7 @@ class DraftView(ApplicationEmailsMixin):
         if kind not in TemplateKind.values:
             raise exceptions.ValidationError({"kind": ["Unknown kind."]})
         language = sending.language_of(application)
-        text = sending.draft(application, kind, language)
+        text = sending.draft(application, kind, language, hide_candidate=blind.hidden(application))
         return Response(
             DraftSerializer(
                 {"kind": kind, "language": language, "subject": text.subject, "body": text.body}
@@ -211,7 +236,7 @@ class MessageActionView(ApplicationEmailsMixin):
         self.require_manager(request)
         message = (
             EmailMessage.objects.filter(pk=pk, application__in=visible_applications(request))
-            .select_related("application__candidate")
+            .select_related("application__candidate", "application__job")
             .first()
         )
         if message is None:
@@ -225,7 +250,8 @@ class RetryView(MessageActionView):
         message = self.message(request, pk)
         if message.status != EmailMessage.Status.FAILED:
             raise exceptions.ValidationError({"status": ["Only failed emails can be retried."]})
-        return Response(EmailMessageSerializer(sending.retry(message)).data)
+        [data] = email_data([sending.retry(message)], message.application, request)
+        return Response(data)
 
 
 class CancelView(MessageActionView):
@@ -234,4 +260,5 @@ class CancelView(MessageActionView):
         message = self.message(request, pk)
         if message.status != EmailMessage.Status.QUEUED:
             raise exceptions.ValidationError({"status": ["Only queued emails can be canceled."]})
-        return Response(EmailMessageSerializer(sending.cancel(message)).data)
+        [data] = email_data([sending.cancel(message)], message.application, request)
+        return Response(data)

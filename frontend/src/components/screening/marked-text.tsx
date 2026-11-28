@@ -1,10 +1,14 @@
 import type { ReactNode } from "react"
+import { useTranslation } from "react-i18next"
 
 /**
  * The marker over words inside a line: it keeps to the word, so the spaces and
  * the brackets around it stay visible ("de Kubernetes (GKE)").
  */
 export const INLINE = "marker bg-transparent mx-0! px-[0.08em]!"
+
+/** What the server puts where data is hidden (blind review): one per character. */
+const HIDDEN = /█+/g
 
 /** Spans as [start, end) pairs, sorted and merged where they touch. */
 export function mergeSpans(spans: number[][]): [number, number][] {
@@ -15,6 +19,28 @@ export function mergeSpans(spans: number[][]): [number, number][] {
     else out.push([start, end])
   }
   return out
+}
+
+/** Plain text, with each hidden stretch shown as a quiet chip instead of blocks. */
+function Plain({ text }: { text: string }) {
+  const { t } = useTranslation()
+  const parts: ReactNode[] = []
+  let cursor = 0
+  for (const match of text.matchAll(HIDDEN)) {
+    const start = match.index ?? 0
+    if (start > cursor) parts.push(text.slice(cursor, start))
+    parts.push(
+      <span
+        key={start}
+        className="rounded-sm border border-dashed border-muted-foreground/40 px-1 text-[0.6875rem] font-medium tracking-wide whitespace-nowrap text-muted-foreground uppercase"
+      >
+        {t("blind.hiddenChip")}
+      </span>
+    )
+    cursor = start + match[0].length
+  }
+  parts.push(text.slice(cursor))
+  return <>{parts}</>
 }
 
 /**
@@ -34,7 +60,8 @@ export function MarkedText({
   const parts: ReactNode[] = []
   let cursor = 0
   mergeSpans(spans).forEach(([start, end], index) => {
-    if (start > cursor) parts.push(text.slice(cursor, start))
+    if (start > cursor)
+      parts.push(<Plain key={`p${cursor}`} text={text.slice(cursor, start)} />)
     parts.push(
       <mark
         key={start}
@@ -46,6 +73,6 @@ export function MarkedText({
     )
     cursor = end
   })
-  parts.push(text.slice(cursor))
+  parts.push(<Plain key={`p${cursor}`} text={text.slice(cursor)} />)
   return <>{parts}</>
 }

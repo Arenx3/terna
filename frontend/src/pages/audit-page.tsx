@@ -336,6 +336,13 @@ function Entry({ entry }: { entry: AuditEvent }) {
       : "",
   })
   const sentence = t(`audit.events.${entry.type}`, {
+    // Blind review turned on or off.
+    context:
+      entry.type === "job.blind_review_changed"
+        ? (entry.payload as { on?: boolean } | null)?.on
+          ? "on"
+          : "off"
+        : undefined,
     role: role(payload.role),
     from: role(payload.from),
     to: typeof payload.to === "string" ? role(payload.to) : "",

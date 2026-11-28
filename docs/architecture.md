@@ -42,6 +42,15 @@ Each worker consumes its own queue. A long transcription never delays an email o
 3. `worker-ml` transcribes with `faster-whisper`. It produces word-level timestamps and detects the language.
 4. Transcript segments are indexed for full-text and semantic search. Text answers go straight to this step.
 
+### Blind review
+
+A job can be reviewed blind: the team judges the evidence, not who the person is.
+
+- Hidden on the way out of the API, never only in the browser: board, profile, timeline, comments, notifications, emails, audit log and live board updates show "Candidatura #A7F3" (an alias derived from the application id and the secret key), with no name, contact data or résumé file name.
+- The résumé comes as text only. Personal data and schools are blanked out, and the text keeps its length, so evidence still highlights the right words. The file itself waits for a reveal.
+- Free text the team wrote (comments, emails) has the candidate's name, email address and phone number replaced. Emails still reach the candidate by name: variables are filled in on sending.
+- Revealing a candidate needs a reason, applies to the whole team, and goes to the audit log (`candidate.revealed`). Turning blind review on or off is recorded too (`job.blind_review_changed`).
+
 ## Multi-tenancy
 
 Decision record: [ADR-0001](adr/0001-multi-tenancy-with-row-level-security.md).

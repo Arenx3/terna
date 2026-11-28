@@ -46,6 +46,7 @@ import {
   type Viewer,
 } from "@/hooks/use-board-channel"
 import { useDocumentTitle } from "@/hooks/use-document-title"
+import { useCandidateName } from "@/lib/candidate"
 import { initials } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -66,6 +67,7 @@ export function JobCandidatesPage() {
   const label = useStageLabel()
   const companyId = session?.company.id ?? ""
   const listKey = jobApplicationsQuery(companyId, jobId).queryKey
+  const candidateName = useCandidateName()
   const [announcement, setAnnouncement] = useState("")
   const [failure, setFailure] = useState<string | null>(null)
 
@@ -90,7 +92,7 @@ export function JobCandidatesPage() {
       queryClient.setQueryData(listKey, (list: JobApplication[] | undefined) =>
         upsert(list, update.application)
       )
-      const name = update.application.candidate.full_name
+      const name = candidateName(update.application)
       if (update.event.startsWith("screening.override")) {
         void queryClient.invalidateQueries({
           queryKey: screeningQuery(companyId, update.application.id).queryKey,
@@ -152,7 +154,7 @@ export function JobCandidatesPage() {
       )
       setAnnouncement(
         t("board.moved", {
-          name: application.candidate.full_name,
+          name: candidateName(application),
           stage: label(stage),
         })
       )
@@ -163,7 +165,7 @@ export function JobCandidatesPage() {
       setFailure(
         error instanceof ApiError && error.code === "stage_changed"
           ? errorMessage(t, error)
-          : t("board.moveFailed", { name: application.candidate.full_name })
+          : t("board.moveFailed", { name: candidateName(application) })
       )
       void queryClient.invalidateQueries({ queryKey: listKey })
     },

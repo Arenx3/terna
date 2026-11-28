@@ -159,14 +159,22 @@ def test_a_rejection_can_be_written_and_scheduled(acme, application, deliver):
     assert canceled.json()["status"] == "canceled"
 
 
-def test_text_still_holding_variables_is_not_sent(acme, application):
-    response = acme.client("recruiter").post(
+def test_known_variables_are_filled_in_on_sending_and_unknown_ones_refused(acme, application):
+    recruiter = acme.client("recruiter")
+    unknown = recruiter.post(
+        emails_url(application),
+        {"kind": "rejection", "subject": "Hola", "body": "Hola {{ candidate.salary }}"},
+        format="json",
+    )
+    assert unknown.status_code == 400
+
+    known = recruiter.post(
         emails_url(application),
         {"kind": "rejection", "subject": "Hola", "body": "Hola {{ candidate.first_name }}"},
         format="json",
     )
-
-    assert response.status_code == 400
+    assert known.status_code == 201
+    assert known.json()["body"] == "Hola Lucía"
 
 
 def test_a_failing_email_is_retried_then_parked_with_its_reason(

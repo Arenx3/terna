@@ -216,6 +216,9 @@ export const en = {
   },
   errors: {
     resume_reading: "We're already reading this résumé. Give it a few seconds.",
+    blind_review:
+      "This job is in blind review. Reveal the candidate to open their file.",
+    not_blind: "This candidate isn't hidden anymore.",
     screening_not_ready:
       "The screening hasn't finished, so there's nothing to correct yet.",
     term_exists:
@@ -349,6 +352,13 @@ export const en = {
       periods: { month: "Per month", year: "Per year" },
       owner: "Hiring manager",
       ownerHint: "Reviews the shortlist and makes the decision.",
+      blind: {
+        title: "Blind review",
+        hint: "Judge the evidence, not who the person is.",
+        label: "Review candidates blind",
+        description:
+          "The team sees “Candidate #A7F3” instead of names. Contact details, schools and the résumé file stay hidden until someone reveals a candidate, with a reason that goes to the audit log. Emails still reach candidates by name.",
+      },
       requirements: "Requirements",
       requirementsHint:
         "What the job needs. For every candidate, Terna looks for the line of the résumé that proves each one.",
@@ -472,6 +482,10 @@ export const en = {
         reopened: "{actor} reopened {subject}",
         closed: "{actor} closed {subject}",
         deleted: "{actor} deleted the draft {subject}",
+        blind_review_changed: "{actor} changed blind review on {subject}",
+        blind_review_changed_on: "{actor} turned on blind review for {subject}",
+        blind_review_changed_off:
+          "{actor} turned off blind review for {subject}",
         requirements_changed: "{actor} changed the requirements of {subject}",
       },
       member: {
@@ -489,7 +503,10 @@ export const en = {
         stage_changed: "{actor} moved {subject} to {{stage}}",
         assigned: "{actor} assigned interviewers to {subject}: {{names}}",
       },
-      candidate: { viewed: "{actor} viewed {subject}'s profile" },
+      candidate: {
+        viewed: "{actor} viewed {subject}'s profile",
+        revealed: "{actor} revealed {subject} in a blind review: “{{reason}}”",
+      },
       comment: { created: "{actor} commented on {subject}" },
       email: {
         queued: "{actor} wrote to {subject}: “{{title}}”",
@@ -693,6 +710,8 @@ export const en = {
         explainer:
           "This is how Terna reads this résumé. Screening cites these lines as evidence.",
         aiView: "What the AI sees",
+        blindExplainer:
+          "Blind review: name, contact details, personal data and schools are hidden. The evidence stays where it is.",
         aiExplainer_one:
           "The AI reads this same text with {{count}} personal detail hidden. You still see the original.",
         aiExplainer_other:
@@ -712,6 +731,7 @@ export const en = {
           nationality: "nationality",
           address: "address",
           location: "location",
+          school: "school",
         },
         reading: "Reading the résumé…",
         loadError: "Couldn't load the résumé text.",
@@ -757,6 +777,20 @@ export const en = {
     markAllRead: "Mark all as read",
     mention: "{actor} mentioned you on {candidate}",
     assigned: "{actor} assigned you to interview {candidate}",
+  },
+  blind: {
+    alias: "Candidate #{{code}}",
+    hiddenChip: "hidden",
+    badge: "Blind review",
+    notice: "Blind review: name, contact details and school are hidden.",
+    reveal: "Reveal",
+    revealTitle: "Reveal {{name}}?",
+    revealDescription:
+      "Everyone on this job will see who they are. The reason goes to the audit log with your name.",
+    reason: "Reason",
+    revealConfirm: "Reveal candidate",
+    cancel: "Cancel",
+    revealedBy: "Revealed by {{name}} {{time}}: “{{reason}}”",
   },
   screening: {
     loadError: "Couldn't load the screening.",
@@ -900,6 +934,8 @@ export const en = {
     none: "No emails yet.",
     write: "Write an email",
     composeTitle: "Email to {{name}}",
+    blindRecipient:
+      "Their address is hidden in a blind review; the email reaches them.",
     template: "Template",
     when: "When",
     now: "Now",

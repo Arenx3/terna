@@ -111,6 +111,9 @@ class Job(TenantModel):
     status = models.CharField(
         _("status"), max_length=6, choices=Status.choices, default=Status.DRAFT
     )
+    # Blind review: the team judges the evidence, not who the person is. Names,
+    # contact data and schools stay out of every response until someone reveals them.
+    blind_review = models.BooleanField(_("blind review"), default=False)
     hiring_manager = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,

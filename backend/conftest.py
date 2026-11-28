@@ -13,6 +13,7 @@ from rest_framework.test import APIClient
 from accounts.models import Membership, User
 from accounts.sessions import issue_refresh_token
 from core.storage import s3_client
+from events import dispatch
 from screening import embeddings
 from screening.models import DIMENSIONS
 from screening.redaction import fold
@@ -191,3 +192,14 @@ def test_bucket(settings):
     except ClientError:
         client.create_bucket(Bucket=TEST_BUCKET)
     return TEST_BUCKET
+
+
+@pytest.fixture
+def deliver(django_capture_on_commit_callbacks):
+    """Run the outbox and whatever it hands to the workers, the way production would."""
+
+    def run() -> None:
+        with django_capture_on_commit_callbacks(execute=True):
+            dispatch.dispatch_all()
+
+    return run

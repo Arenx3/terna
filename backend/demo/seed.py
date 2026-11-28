@@ -54,6 +54,7 @@ class DemoJob:
     description: str = ""
     salary: tuple[int, int] | None = None
     owner: str | None = None
+    blind: bool = False
 
 
 @dataclass(frozen=True)
@@ -118,6 +119,8 @@ COMPANIES = (
                 ),
                 salary=(55_000, 70_000),
                 owner="marta@acme.mx",
+                # Shows blind review: the team sees "Candidatura #…" until someone reveals.
+                blind=True,
             ),
             DemoJob(
                 title="Analista de datos",
@@ -239,6 +242,7 @@ def _job(demo: DemoJob, created_by: User) -> bool:
             "salary_min": low,
             "salary_max": high,
             "hiring_manager_id": owner.id if owner else None,
+            "blind_review": demo.blind,
         },
         requirements=[RequirementItem(text, "must") for text in demo.must]
         + [RequirementItem(text, "nice") for text in demo.nice],

@@ -9,7 +9,12 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core"
-import { CheckIcon, DownloadIcon, EllipsisVerticalIcon } from "lucide-react"
+import {
+  CheckIcon,
+  DownloadIcon,
+  EllipsisVerticalIcon,
+  EyeOffIcon,
+} from "lucide-react"
 import { useId, useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
@@ -48,7 +53,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { initials, relativeTime } from "@/lib/format"
+import { candidateInitials, useCandidateName } from "@/lib/candidate"
+import { relativeTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 export type BoardStage = Stage & { id: number }
@@ -240,7 +246,7 @@ function Card({
     data: { application },
     disabled: !canMove,
   })
-  const name = application.candidate.full_name
+  const name = useCandidateName()(application)
 
   async function download() {
     window.location.assign(await resumeLink(application.id))
@@ -295,10 +301,13 @@ function Card({
                       )
                     })}
                   </DropdownMenuGroup>
-                  {application.resume ? <DropdownMenuSeparator /> : null}
+                  {application.resume && !application.blind ? (
+                    <DropdownMenuSeparator />
+                  ) : null}
                 </>
               ) : null}
-              {application.resume ? (
+              {/* In a blind review the file waits for a reveal: it says who they are. */}
+              {application.resume && !application.blind ? (
                 <DropdownMenuItem onClick={() => void download()}>
                   <DownloadIcon aria-hidden="true" />
                   {t("candidates.downloadResume", { name })}
@@ -325,6 +334,7 @@ function CardBody({
 }) {
   const { t, i18n } = useTranslation()
   const { candidate } = application
+  const name = useCandidateName()(application)
   return (
     <div
       className={cn(
@@ -337,7 +347,7 @@ function CardBody({
           aria-hidden="true"
           className="mt-px grid size-6 shrink-0 place-items-center rounded-full border bg-muted text-[10px] font-medium"
         >
-          {initials(candidate.full_name)}
+          {candidateInitials(application)}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           {href ? (
@@ -346,16 +356,21 @@ function CardBody({
               to={href}
               className="truncate rounded-sm text-sm font-medium after:absolute after:inset-0 after:rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-              {candidate.full_name}
+              {name}
             </Link>
           ) : (
-            <span className="truncate text-sm font-medium">
-              {candidate.full_name}
+            <span className="truncate text-sm font-medium">{name}</span>
+          )}
+          {application.blind ? (
+            <span className="flex items-center gap-1 text-xs text-faint-foreground">
+              <EyeOffIcon aria-hidden="true" className="size-3" />
+              {t("blind.badge")}
+            </span>
+          ) : (
+            <span className="truncate text-xs text-muted-foreground">
+              {candidate.email}
             </span>
           )}
-          <span className="truncate text-xs text-muted-foreground">
-            {candidate.email}
-          </span>
         </span>
         {menu ? <span className="relative z-10">{menu}</span> : null}
       </div>
@@ -480,7 +495,7 @@ function RejectForm({
     subject: useId(),
     body: useId(),
   }
-  const name = request.application.candidate.full_name
+  const name = useCandidateName()(request.application)
 
   const draft = useQuery({
     queryKey: ["email-draft", request.application.id, "rejection"],

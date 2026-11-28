@@ -49,6 +49,16 @@ export function postComment(id: number, body: string, mentions: string[]) {
   )
 }
 
+/** Show a candidate to the team in a blind review. Returns the profile, now named. */
+export function revealCandidate(id: number, reason: string) {
+  return unwrap(
+    api.POST("/api/applications/{id}/reveal/", {
+      ...path(id),
+      body: { reason },
+    })
+  )
+}
+
 export function setInterviewers(id: number, users: string[]) {
   return unwrap(
     api.PUT("/api/applications/{id}/interviewers/", {

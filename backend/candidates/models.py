@@ -110,6 +110,18 @@ class Application(TenantModel):
         _("rejection reason"), max_length=20, choices=RejectionReason.choices, blank=True
     )
     rejection_note = models.TextField(_("rejection note"), blank=True, max_length=1000)
+    # In a blind review, who showed this candidate to the team, when and why.
+    revealed_at = models.DateTimeField(_("revealed at"), null=True, blank=True)
+    revealed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("revealed by"),
+    )
+    revealed_by_name = models.CharField(_("revealed by (name)"), max_length=150, blank=True)
+    reveal_reason = models.TextField(_("reveal reason"), blank=True, max_length=1000)
     created_at = models.DateTimeField(_("applied at"), auto_now_add=True)
     updated_at = models.DateTimeField(_("updated at"), auto_now=True)
 

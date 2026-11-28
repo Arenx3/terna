@@ -191,6 +191,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/api/applications/{id}/reveal/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description Show a candidate to the team, in a blind review. Explicit, with a reason, recorded. */
+    post: operations["applications_reveal_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/api/applications/{id}/screening/": {
     parameters: {
       query?: never
@@ -1056,6 +1073,8 @@ export interface components {
       readonly rejection_reason:
         | components["schemas"]["RejectionReasonEnum"]
         | components["schemas"]["BlankEnum"]
+      readonly blind: boolean
+      readonly alias: string
     }
     ApplicationStage: {
       readonly id: number
@@ -1263,6 +1282,7 @@ export interface components {
      *     * `job.closed` - Job closed
      *     * `job.deleted` - Draft job deleted
      *     * `job.requirements_changed` - Job requirements changed
+     *     * `job.blind_review_changed` - Blind review turned on or off
      *     * `member.joined` - Member joined
      *     * `member.role_changed` - Member role changed
      *     * `member.removed` - Member removed
@@ -1272,6 +1292,7 @@ export interface components {
      *     * `application.stage_changed` - Application moved
      *     * `application.assigned` - Interviewers assigned
      *     * `candidate.viewed` - Candidate profile viewed
+     *     * `candidate.revealed` - Candidate revealed in a blind review
      *     * `comment.created` - Comment added
      *     * `email.queued` - Email written to a candidate
      *     * `email.sent` - Email sent to a candidate
@@ -1288,6 +1309,7 @@ export interface components {
       | "job.closed"
       | "job.deleted"
       | "job.requirements_changed"
+      | "job.blind_review_changed"
       | "member.joined"
       | "member.role_changed"
       | "member.removed"
@@ -1297,6 +1319,7 @@ export interface components {
       | "application.stage_changed"
       | "application.assigned"
       | "candidate.viewed"
+      | "candidate.revealed"
       | "comment.created"
       | "email.queued"
       | "email.sent"
@@ -1426,6 +1449,7 @@ export interface components {
       salary_currency?: components["schemas"]["SalaryCurrencyEnum"]
       salary_period?: components["schemas"]["SalaryPeriodEnum"]
       readonly status: components["schemas"]["JobStatusEnum"]
+      blind_review?: boolean
       readonly hiring_manager: components["schemas"]["Person"] | null
       requirements?: components["schemas"]["Requirement"][]
       stages?: components["schemas"]["Stage"][]
@@ -1459,6 +1483,7 @@ export interface components {
       /** Currency */
       salary_currency?: components["schemas"]["SalaryCurrencyEnum"]
       salary_period?: components["schemas"]["SalaryPeriodEnum"]
+      blind_review?: boolean
       /** Format: uuid */
       hiring_manager_id?: string | null
       requirements?: components["schemas"]["RequirementRequest"][]
@@ -1636,6 +1661,7 @@ export interface components {
       /** Currency */
       salary_currency?: components["schemas"]["SalaryCurrencyEnum"]
       salary_period?: components["schemas"]["SalaryPeriodEnum"]
+      blind_review?: boolean
       /** Format: uuid */
       hiring_manager_id?: string | null
       requirements?: components["schemas"]["RequirementRequest"][]
@@ -1688,6 +1714,10 @@ export interface components {
       /** @description People who can open this candidate. */
       readonly team: components["schemas"]["Teammate"][]
       readonly can_manage: boolean
+      readonly blind: boolean
+      readonly alias: string
+      readonly blind_review: boolean
+      readonly revealed: components["schemas"]["Reveal"] | null
     }
     ProfileCandidate: {
       id: number
@@ -1784,6 +1814,7 @@ export interface components {
      *     * `nationality` - nationality
      *     * `address` - address
      *     * `location` - location
+     *     * `school` - school
      * @enum {string}
      */
     RedactionKindEnum:
@@ -1801,6 +1832,7 @@ export interface components {
       | "nationality"
       | "address"
       | "location"
+      | "school"
     /**
      * @description * `requirements` - Doesn't meet the requirements
      *     * `other_candidate` - Another candidate was chosen
@@ -1874,7 +1906,17 @@ export interface components {
       language: string
       /** Format: date-time */
       extracted_at: string | null
+      blind: boolean
       passages: components["schemas"]["Passage"][]
+    }
+    Reveal: {
+      /** Format: date-time */
+      at: string
+      by: string
+      reason: string
+    }
+    RevealRequestRequest: {
+      reason: string
     }
     /**
      * @description * `admin` - Admin
@@ -2420,6 +2462,33 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["ResumeText"]
+        }
+      }
+    }
+  }
+  applications_reveal_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RevealRequestRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["RevealRequestRequest"]
+        "multipart/form-data": components["schemas"]["RevealRequestRequest"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Profile"]
         }
       }
     }
