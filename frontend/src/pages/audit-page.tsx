@@ -12,6 +12,7 @@ import {
   type AuditFilters,
 } from "@/api/audit"
 import type { StageKind } from "@/api/jobs"
+import type { Verdict } from "@/api/screening"
 import { membersQuery, type Role } from "@/api/team"
 import { useRole } from "@/auth/roles"
 import { useSession } from "@/auth/session"
@@ -294,12 +295,26 @@ function DaySection({ day, entries }: { day: string; entries: AuditEvent[] }) {
   )
 }
 
-/** A screening's must-have count, as its event recorded it: [met, total]. */
-function screened(payload: unknown): { met: number; total: number } {
-  const must = (payload as { must?: unknown } | null)?.must
-  return Array.isArray(must) && must.length === 2
-    ? { met: Number(must[0]), total: Number(must[1]) }
-    : { met: 0, total: 0 }
+/** What a screening event recorded: its counts, and a correction's details. */
+function screened(payload: unknown) {
+  const data = (payload ?? {}) as {
+    must?: unknown
+    requirement?: unknown
+    suggested?: unknown
+    verdict?: unknown
+    reason?: unknown
+  }
+  const text = (value: unknown) => (typeof value === "string" ? value : "")
+  const must =
+    Array.isArray(data.must) && data.must.length === 2 ? data.must : [0, 0]
+  return {
+    met: Number(must[0]),
+    total: Number(must[1]),
+    requirement: text(data.requirement),
+    suggested: text(data.suggested),
+    verdict: text(data.verdict),
+    reason: text(data.reason),
+  }
 }
 
 function Entry({ entry }: { entry: AuditEvent }) {
@@ -310,6 +325,16 @@ function Entry({ entry }: { entry: AuditEvent }) {
   }
   const role = (value?: string) =>
     value ? t(`roles.${value as Role}`).toLowerCase() : ""
+  // Verdicts read in the reader's language, like stages and roles.
+  const screenedLabels = (data: ReturnType<typeof screened>) => ({
+    ...data,
+    suggested: data.suggested
+      ? t(`screening.verdict.${data.suggested as Verdict}`).toLowerCase()
+      : "",
+    verdict: data.verdict
+      ? t(`screening.verdict.${data.verdict as Verdict}`).toLowerCase()
+      : "",
+  })
   const sentence = t(`audit.events.${entry.type}`, {
     role: role(payload.role),
     from: role(payload.from),
@@ -324,7 +349,7 @@ function Entry({ entry }: { entry: AuditEvent }) {
       ? (entry.payload as { interviewers: string[] }).interviewers.join(", ")
       : "",
     title: typeof payload.subject === "string" ? payload.subject : "",
-    ...screened(entry.payload),
+    ...screenedLabels(screened(entry.payload)),
   })
   const actor = entry.actor_name || t("audit.system")
   const time = new Intl.DateTimeFormat(i18n.language, {

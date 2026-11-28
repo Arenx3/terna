@@ -91,6 +91,15 @@ export function JobCandidatesPage() {
         upsert(list, update.application)
       )
       const name = update.application.candidate.full_name
+      if (update.event.startsWith("screening.override")) {
+        void queryClient.invalidateQueries({
+          queryKey: screeningQuery(companyId, update.application.id).queryKey,
+        })
+        if (update.by.id !== session?.user.id) {
+          setAnnouncement(t("board.corrected", { by: update.by.name, name }))
+        }
+        return
+      }
       if (update.event === "screening.completed") {
         // An open profile shows the new verdicts without a reload.
         void queryClient.invalidateQueries({

@@ -221,6 +221,9 @@ export const es: Resources = {
   },
   errors: {
     resume_reading: "Ya estamos leyendo este CV. Espera unos segundos.",
+    screening_not_ready:
+      "El screening no ha terminado, así que todavía no hay nada que corregir.",
+    term_exists: "Tus sinónimos ya tienen este término. Edita esa entrada.",
     stage_changed:
       "Alguien más movió a este candidato. El tablero ya está al día.",
     form_expired:
@@ -510,6 +513,10 @@ export const es: Resources = {
       screening: {
         completed:
           "{actor} analizó a {subject}: cumple {{met}} de {{total}} obligatorios",
+        overridden:
+          "{actor} cambió «{{requirement}}» de {subject} de {{suggested}} a {{verdict}}: «{{reason}}»",
+        override_withdrawn:
+          "{actor} volvió al veredicto de Terna en «{{requirement}}» de {subject}",
       },
     },
   },
@@ -621,6 +628,7 @@ export const es: Resources = {
     added: "{{name}} se postuló.",
     screened:
       "Screening de {{name}}: cumple {{met}} de {{total}} obligatorios.",
+    corrected: "{{by}} corrigió el screening de {{name}}.",
     screening: {
       running: "Analizando…",
       failed: "Screening no disponible",
@@ -798,6 +806,21 @@ export const es: Resources = {
       partial: "En parte",
       no_evidence: "Sin evidencia",
       pending: "Sin analizar",
+    },
+    override: {
+      action: "Corregir",
+      legend: "Tu veredicto",
+      reason: "Motivo",
+      reasonHint:
+        "Queda en la bitácora con tu nombre. Por ejemplo: «Solo lo usó en staging».",
+      save: "Guardar corrección",
+      cancel: "Cancelar",
+      corrected: "Corregido",
+      note: "Terna sugirió «{{suggested}}». {{name}} lo cambió {{time}}:",
+      noteNoSuggestion: "{{name}} decidió {{time}}:",
+      withdraw: "Volver a la sugerencia de Terna",
+      included_one: "Incluye {{count}} corrección de tu equipo.",
+      included_other: "Incluye {{count}} correcciones de tu equipo.",
     },
     showInResume: "Ver en el CV",
     noEvidence: "Nada en el CV lo muestra.",

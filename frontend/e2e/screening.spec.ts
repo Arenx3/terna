@@ -120,4 +120,29 @@ test("each requirement gets a verdict with its evidence highlighted", async ({
   await expect(experience.locator("mark", { hasText: "Python" })).toBeVisible()
   await panel.getByRole("button", { name: "Clear" }).click()
   await expect(experience.locator("mark")).toHaveCount(0)
+
+  // The recruiter decides: a correction needs a reason, and stays on the record.
+  await panel.getByRole("tab", { name: "Screening" }).click()
+  await panel.getByRole("button", { name: "Correct: Contract law" }).click()
+  const choice = panel.getByRole("group", { name: "Your verdict" })
+  await choice.getByText("Partly").click()
+  await expect(choice.getByRole("radio", { name: "Partly" })).toBeChecked()
+  const save = panel.getByRole("button", { name: "Save correction" })
+  await expect(save).toBeDisabled()
+  await panel
+    .getByRole("textbox", { name: "Reason" })
+    .fill("Drafted supplier contracts at Acme; it's in her cover letter.")
+  await save.click()
+  const corrected = panel
+    .getByRole("listitem")
+    .filter({ hasText: "Contract law" })
+    .first()
+  await expect(corrected.getByText("Corrected", { exact: true })).toBeVisible()
+  await expect(
+    corrected.getByText(/Terna suggested “No evidence”\. Ana Pérez changed it/)
+  ).toBeVisible()
+  await expect(
+    panel.getByText("Includes 1 correction by your team.", { exact: false })
+  ).toBeVisible()
+  await expectNoAccessibilityViolations(page)
 })

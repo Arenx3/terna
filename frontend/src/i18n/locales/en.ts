@@ -216,6 +216,10 @@ export const en = {
   },
   errors: {
     resume_reading: "We're already reading this résumé. Give it a few seconds.",
+    screening_not_ready:
+      "The screening hasn't finished, so there's nothing to correct yet.",
+    term_exists:
+      "Your synonyms already have this term. Edit that entry instead.",
     stage_changed:
       "Someone else moved this candidate. The board is up to date now.",
     form_expired: "This form expired. Reload the page and try again.",
@@ -495,6 +499,10 @@ export const en = {
       screening: {
         completed:
           "{actor} screened {subject}: {{met}} of {{total}} must-haves met",
+        overridden:
+          "{actor} changed “{{requirement}}” for {subject} from {{suggested}} to {{verdict}}: “{{reason}}”",
+        override_withdrawn:
+          "{actor} went back to Terna's verdict on “{{requirement}}” for {subject}",
       },
     },
   },
@@ -604,6 +612,7 @@ export const en = {
     movedBy: "{{by}} moved {{name}} to {{stage}}.",
     added: "{{name}} applied.",
     screened: "{{name}} screened: {{met}} of {{total}} must-haves met.",
+    corrected: "{{by}} corrected the screening of {{name}}.",
     screening: {
       running: "Screening…",
       failed: "Screening unavailable",
@@ -780,6 +789,21 @@ export const en = {
       partial: "Partly",
       no_evidence: "No evidence",
       pending: "Not screened yet",
+    },
+    override: {
+      action: "Correct",
+      legend: "Your verdict",
+      reason: "Reason",
+      reasonHint:
+        "It goes to the audit log with your name. For example: “Only used it in staging.”",
+      save: "Save correction",
+      cancel: "Cancel",
+      corrected: "Corrected",
+      note: "Terna suggested “{{suggested}}”. {{name}} changed it {{time}}:",
+      noteNoSuggestion: "{{name}} decided {{time}}:",
+      withdraw: "Back to Terna's suggestion",
+      included_one: "Includes {{count}} correction by your team.",
+      included_other: "Includes {{count}} corrections by your team.",
     },
     showInResume: "Show in résumé",
     noEvidence: "Nothing in the résumé shows this.",

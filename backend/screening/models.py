@@ -1,4 +1,6 @@
+from django.conf import settings
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from pgvector.django import HnswIndex, VectorField
 
@@ -240,6 +242,55 @@ class RequirementMatch(TenantModel):
         constraints = [  # noqa: RUF012 (Django API)
             models.UniqueConstraint(
                 fields=["screening", "requirement"], name="screening_match_once"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.requirement_id}: {self.verdict}"
+
+
+class VerdictOverride(TenantModel):
+    """A person's verdict on one requirement, in place of Terna's suggestion.
+
+    Kept apart from the matches, which every screening run rewrites: a correction
+    outlives re-screenings for as long as the requirement says the same thing.
+    Once its text changes, the correction no longer applies.
+    """
+
+    application = models.ForeignKey(
+        Application,
+        on_delete=models.CASCADE,
+        related_name="verdict_overrides",
+        verbose_name=_("application"),
+    )
+    requirement = models.ForeignKey(
+        Requirement, on_delete=models.CASCADE, related_name="+", verbose_name=_("requirement")
+    )
+    # The requirement as it read when it was judged.
+    requirement_text = models.CharField(_("requirement text"), max_length=300)
+    verdict = models.CharField(_("verdict"), max_length=11, choices=Verdict.choices)
+    # Terna's verdict when the person decided.
+    suggested = models.CharField(
+        _("suggested verdict"), max_length=11, choices=Verdict.choices, blank=True
+    )
+    reason = models.TextField(_("reason"), max_length=1000)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="+",
+        verbose_name=_("decided by"),
+    )
+    # Copied, so the correction still says who made it after they leave.
+    decided_by_name = models.CharField(_("decided by (name)"), max_length=150)
+    decided_at = models.DateTimeField(_("decided at"), default=timezone.now)
+
+    class Meta:
+        verbose_name = _("verdict override")
+        verbose_name_plural = _("verdict overrides")
+        constraints = [  # noqa: RUF012 (Django API)
+            models.UniqueConstraint(
+                fields=["application", "requirement"], name="screening_override_once"
             ),
         ]
 

@@ -13,13 +13,15 @@ from candidates.access import can_manage
 from candidates.models import Application
 from candidates.profile import ApplicationView
 from jobs.views import CanSeeJobs
-from screening import dictionary, matching, redaction, services
+from screening import dictionary, matching, overrides, redaction, services
 from screening.models import (
     RequirementMatch,
     ResumeExtraction,
     ResumePassage,
     Screening,
     Synonym,
+    Verdict,
+    VerdictOverride,
 )
 from screening.serializers import ScreeningSerializer
 
@@ -125,12 +127,21 @@ class ReprocessView(ResumeTextMixin):
 # Screening
 
 
-def _result(requirement, match: RequirementMatch | None, passages: dict[int, ResumePassage]):
+def _result(
+    requirement,
+    match: RequirementMatch | None,
+    passages: dict[int, ResumePassage],
+    override: VerdictOverride | None,
+):
+    suggested = match.verdict if match else None
     result = {
         "id": requirement.id,
         "text": requirement.text,
         "kind": requirement.kind,
-        "verdict": None,
+        # A person's verdict wins; Terna's suggestion stays beside it.
+        "verdict": override.verdict if override else suggested,
+        "suggested": suggested,
+        "override": override,
         "signals": None,
         "evidence": [],
     }
@@ -141,7 +152,7 @@ def _result(requirement, match: RequirementMatch | None, passages: dict[int, Res
         for item in match.evidence
         if item["passage"] in passages  # gone if the résumé was read again: screened soon
     ]
-    return {**result, "verdict": match.verdict, "signals": match.signals, "evidence": evidence}
+    return {**result, "signals": match.signals, "evidence": evidence}
 
 
 def describe_screening(application: Application) -> dict:
@@ -156,10 +167,12 @@ def describe_screening(application: Application) -> dict:
     requirements = list(application.job.requirements.order_by("position"))
     matches: dict[int, RequirementMatch] = {}
     passages: dict[int, ResumePassage] = {}
+    decided: dict[int, VerdictOverride] = {}
     if screening.status == Screening.Status.READY:
         matches = {m.requirement_id: m for m in screening.matches.all()}
         ids = {item["passage"] for m in matches.values() for item in m.evidence}
         passages = {p.id: p for p in ResumePassage.objects.filter(id__in=ids)}
+        decided = overrides.active(application.id, requirements)
     weights, credit = matching.WEIGHTS, matching.PARTIAL_CREDIT
     must = screening.must_meets + credit * screening.must_partial
     nice = screening.nice_meets + credit * screening.nice_partial
@@ -178,7 +191,10 @@ def describe_screening(application: Application) -> dict:
         "max_points": weights["must"] * screening.must_total
         + weights["nice"] * screening.nice_total,
         "weights": {**weights, "partial": credit},
-        "requirements": [_result(r, matches.get(r.id), passages) for r in requirements],
+        "overrides": len(decided),
+        "requirements": [
+            _result(r, matches.get(r.id), passages, decided.get(r.id)) for r in requirements
+        ],
     }
 
 
@@ -206,6 +222,58 @@ class RescreenView(ApplicationView):
             ScreeningSerializer(describe_screening(application)).data,
             status=status.HTTP_202_ACCEPTED,
         )
+
+
+class OverrideSerializer(serializers.Serializer):
+    verdict = serializers.ChoiceField(choices=Verdict.choices)
+    reason = serializers.CharField(max_length=1000)
+
+
+class NotScreened(exceptions.APIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = "There is no screening to correct yet. Wait for it to finish."
+    default_code = "screening_not_ready"
+
+
+class OverrideView(ApplicationView):
+    """A recruiter's verdict on one requirement, with the reason; or back to Terna's."""
+
+    def targets(self, request: Request, pk: int, requirement_id: int):
+        if not can_manage(request):
+            raise exceptions.PermissionDenied
+        application = self.get_application(request, pk)
+        requirement = application.job.requirements.filter(pk=requirement_id).first()
+        if requirement is None:
+            raise exceptions.NotFound
+        return application, requirement
+
+    @extend_schema(
+        request=OverrideSerializer, responses={200: ScreeningSerializer}, tags=["applications"]
+    )
+    def put(self, request: Request, pk: int, requirement_id: int) -> Response:
+        application, requirement = self.targets(request, pk, requirement_id)
+        form = OverrideSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        try:
+            overrides.decide(
+                application,
+                requirement,
+                form.validated_data["verdict"],
+                form.validated_data["reason"],
+                request.user,
+            )
+        except overrides.NotScreenedError as exc:
+            raise NotScreened from exc
+        return Response(ScreeningSerializer(describe_screening(application)).data)
+
+    @extend_schema(request=None, responses={200: ScreeningSerializer}, tags=["applications"])
+    def delete(self, request: Request, pk: int, requirement_id: int) -> Response:
+        application, requirement = self.targets(request, pk, requirement_id)
+        try:
+            overrides.withdraw(application, requirement)
+        except overrides.NotScreenedError as exc:
+            raise NotScreened from exc
+        return Response(ScreeningSerializer(describe_screening(application)).data)
 
 
 # The dictionary
