@@ -7,6 +7,7 @@ import {
   CircleIcon,
   EllipsisIcon,
   ExternalLinkIcon,
+  EyeOffIcon,
   LockIcon,
 } from "lucide-react"
 import {
@@ -109,6 +110,7 @@ type Draft = {
   salary_currency: Currency
   salary_period: Period
   owner: string
+  blind_review: boolean
   requirements: DraftRequirement[]
   stages: DraftStage[]
 }
@@ -139,6 +141,7 @@ function fromJob(job: Job): Draft {
     salary_currency: job.salary_currency ?? "MXN",
     salary_period: job.salary_period ?? "month",
     owner: job.hiring_manager?.id ?? NO_OWNER,
+    blind_review: job.blind_review ?? false,
     requirements: (job.requirements ?? []).map((item) => ({
       key: `req-${item.id}`,
       id: item.id,
@@ -164,6 +167,7 @@ function blankDraft(stages: Stage[], language: Language): Draft {
     salary_currency: "MXN",
     salary_period: "month",
     owner: NO_OWNER,
+    blind_review: false,
     requirements: [],
     // A new job never reuses template row ids.
     stages: fromStages(stages.map((stage) => ({ ...stage, id: null }))),
@@ -190,6 +194,7 @@ function toInput(draft: Draft): JobInput {
     salary_currency: draft.salary_currency,
     salary_period: draft.salary_period,
     hiring_manager_id: draft.owner === NO_OWNER ? null : draft.owner,
+    blind_review: draft.blind_review,
     requirements: draft.requirements
       .filter((item) => item.text.trim())
       .map((item) => ({
@@ -751,6 +756,33 @@ function JobEditor({
                 {t("jobs.editor.checkRequirements")}
               </p>
             ) : null}
+          </Section>
+
+          <Section
+            title={t("jobs.editor.blind.title")}
+            hint={t("jobs.editor.blind.hint")}
+          >
+            <label className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors has-checked:border-primary-edge has-checked:bg-muted/60 has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:cursor-default">
+              <input
+                type="checkbox"
+                name="blind_review"
+                checked={draft.blind_review}
+                onChange={(event) =>
+                  edit({ blind_review: event.target.checked })
+                }
+                disabled={readOnly}
+                className="mt-0.5 size-4 shrink-0 accent-[var(--primary-edge)]"
+              />
+              <span className="flex flex-col gap-0.5">
+                <span className="flex items-center gap-1.5 text-sm font-medium">
+                  <EyeOffIcon aria-hidden="true" className="size-4" />
+                  {t("jobs.editor.blind.label")}
+                </span>
+                <span className="text-[13px] text-pretty text-muted-foreground">
+                  {t("jobs.editor.blind.description")}
+                </span>
+              </span>
+            </label>
           </Section>
 
           <Section

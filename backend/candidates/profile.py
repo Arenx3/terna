@@ -3,17 +3,17 @@
 from django.core.cache import cache
 from django.db.models import Q
 from django.utils import timezone
-from drf_spectacular.utils import OpenApiParameter, extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_field
 from rest_framework import exceptions, serializers, status
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from accounts.models import User
 from accounts.permissions import CompanyView
-from candidates import collaboration, storage
+from candidates import blind, collaboration, storage
 from candidates.access import can_manage, people_who_can_see, visible_applications
 from candidates.models import Application, Comment, Notification
-from candidates.views import ApplicationStageSerializer, ResumeFileSerializer
+from candidates.views import ApplicationStageSerializer, ResumeFileSerializer, hide_candidate
 from events.models import AuditEvent, EventType
 from events.outbox import emit
 from jobs.models import Job
@@ -61,6 +61,12 @@ class OtherApplicationSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class RevealSerializer(serializers.Serializer):
+    at = serializers.DateTimeField(source="revealed_at")
+    by = serializers.CharField(source="revealed_by_name")
+    reason = serializers.CharField(source="reveal_reason")
+
+
 class ProfileSerializer(serializers.ModelSerializer):
     candidate = ProfileCandidateSerializer(read_only=True)
     job = ProfileJobSerializer(read_only=True)
@@ -75,6 +81,12 @@ class ProfileSerializer(serializers.ModelSerializer):
         many=True, read_only=True, help_text="People who can open this candidate."
     )
     can_manage = serializers.BooleanField(read_only=True)
+    # Blind review: the candidate's name and contact data come empty; see `alias`.
+    blind = serializers.SerializerMethodField()
+    alias = serializers.SerializerMethodField()
+    # Whether the job is in blind review at all, revealed or not.
+    blind_review = serializers.BooleanField(source="job.blind_review", read_only=True)
+    revealed = serializers.SerializerMethodField()
 
     class Meta:
         model = Application
@@ -93,8 +105,32 @@ class ProfileSerializer(serializers.ModelSerializer):
             "interviewers",
             "team",
             "can_manage",
+            "blind",
+            "alias",
+            "blind_review",
+            "revealed",
         )
         read_only_fields = fields
+
+    def get_blind(self, application: Application) -> bool:
+        return blind.hidden(application)
+
+    def get_alias(self, application: Application) -> str:
+        return blind.code(application)
+
+    @extend_schema_field(RevealSerializer(allow_null=True))
+    def get_revealed(self, application: Application) -> dict | None:
+        if application.revealed_at is None:
+            return None
+        return RevealSerializer(application).data
+
+    def to_representation(self, application: Application) -> dict:
+        data = super().to_representation(application)
+        if not data["blind"]:
+            return data
+        language = self.context.get("language", "es")
+        data["rejection_note"] = blind.scrub(data["rejection_note"], application, language)
+        return hide_candidate(data)
 
 
 class ResumeLinkSerializer(serializers.Serializer):
@@ -125,7 +161,7 @@ class InterviewersSerializer(serializers.Serializer):
 
 
 class NotificationSerializer(serializers.ModelSerializer):
-    candidate = serializers.CharField(source="application.candidate.full_name", read_only=True)
+    candidate = serializers.SerializerMethodField()
     job_id = serializers.UUIDField(source="application.job_id", read_only=True)
 
     class Meta:
@@ -141,6 +177,12 @@ class NotificationSerializer(serializers.ModelSerializer):
             "read_at",
         )
         read_only_fields = fields
+
+    def get_candidate(self, notification: Notification) -> str:
+        application = notification.application
+        if blind.hidden(application):
+            return blind.label(application, self.context.get("language", "es"))
+        return application.candidate.full_name
 
 
 class InboxSerializer(serializers.Serializer):
@@ -179,22 +221,24 @@ class ProfileView(ApplicationView):
                 label=application.candidate.full_name,
                 payload={"job_id": str(application.job_id)},
             )
-        application.other_applications = (
-            visible_applications(request)
-            .filter(candidate_id=application.candidate_id)
-            .exclude(pk=application.pk)
-            .select_related("job", "stage")
-            .order_by("-created_at")
-        )
-        application.interviewers = [
-            assignment.user
-            for assignment in application.assignments.select_related("user").order_by(
-                "user__full_name"
-            )
-        ]
-        application.team = people_who_can_see(application)
-        application.can_manage = can_manage(request)
-        return Response(ProfileSerializer(application).data)
+        return Response(profile_data(request, application))
+
+
+def profile_data(request: Request, application: Application) -> dict:
+    application.other_applications = (
+        visible_applications(request)
+        .filter(candidate_id=application.candidate_id)
+        .exclude(pk=application.pk)
+        .select_related("job", "stage")
+        .order_by("-created_at")
+    )
+    application.interviewers = [
+        assignment.user
+        for assignment in application.assignments.select_related("user").order_by("user__full_name")
+    ]
+    application.team = people_who_can_see(application)
+    application.can_manage = can_manage(request)
+    return ProfileSerializer(application, context={"language": blind.language_of(request)}).data
 
 
 class TimelineView(ApplicationView):
@@ -212,14 +256,21 @@ class TimelineView(ApplicationView):
         events = AuditEvent.objects.filter(
             Q(entity_type="application") & Q(entity_id__in=ids) & Q(type__in=TIMELINE_EVENTS)
         ).order_by("-occurred_at")[:200]
-        return Response(TimelineEventSerializer(events, many=True).data)
+        data = TimelineEventSerializer(events, many=True).data
+        if blind.hidden(application):
+            # The whole timeline is about this person: every label is their name.
+            language = blind.language_of(request)
+            for event in data:
+                hide_in_event(event, application, language)
+        return Response(data)
 
 
 class CommentsView(ApplicationView):
     @extend_schema(responses={200: CommentSerializer(many=True)}, tags=["applications"])
     def get(self, request: Request, pk: int) -> Response:
         application = self.get_application(request, pk)
-        return Response(CommentSerializer(application.comments.all(), many=True).data)
+        data = CommentSerializer(application.comments.all(), many=True).data
+        return Response(scrub_comments(data, application, request))
 
     @extend_schema(
         request=NewCommentSerializer, responses={201: CommentSerializer}, tags=["applications"]
@@ -231,7 +282,8 @@ class CommentsView(ApplicationView):
         comment = collaboration.add_comment(
             application, request.user, form.validated_data["body"], form.validated_data["mentions"]
         )
-        return Response(CommentSerializer(comment).data, status=status.HTTP_201_CREATED)
+        [data] = scrub_comments([CommentSerializer(comment).data], application, request)
+        return Response(data, status=status.HTTP_201_CREATED)
 
 
 class InterviewersView(ApplicationView):
@@ -268,6 +320,9 @@ class ResumeView(ApplicationView):
         resume = application.resume
         if resume is None:
             raise exceptions.NotFound
+        if blind.hidden(application):
+            # The file has the name, the photo, the school: it waits for a reveal.
+            raise BlindReview
         inline = request.query_params.get("inline") in ("1", "true")
         return Response(
             {"url": storage.download_url(resume.storage_key, resume.filename, inline=inline)}
@@ -278,10 +333,13 @@ class InboxView(CompanyView):
     @extend_schema(responses={200: InboxSerializer}, tags=["notifications"])
     def get(self, request: Request) -> Response:
         mine = Notification.objects.filter(recipient_id=request.user.id)
-        items = mine.select_related("application__candidate").order_by("-created_at")[:30]
+        items = mine.select_related("application__candidate", "application__job").order_by(
+            "-created_at"
+        )[:30]
         return Response(
             InboxSerializer(
-                {"unread": mine.filter(read_at__isnull=True).count(), "items": items}
+                {"unread": mine.filter(read_at__isnull=True).count(), "items": items},
+                context={"language": blind.language_of(request)},
             ).data
         )
 
@@ -296,3 +354,114 @@ class MarkReadView(CompanyView):
             unread = unread.filter(id__in=form.validated_data["ids"])
         unread.update(read_at=timezone.now())
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class BlindReview(exceptions.APIException):
+    status_code = status.HTTP_403_FORBIDDEN
+    default_detail = "This job is in blind review. Reveal the candidate to see their file."
+    default_code = "blind_review"
+
+
+def hide_in_event(event: dict, application: Application, language: str) -> dict:
+    """A timeline or audit entry about a hidden candidate, without their name."""
+    alias = blind.label(application, language)
+    event["entity_label"] = alias
+    if not event.get("actor_id") and event.get("type") == EventType.APPLICATION_SUBMITTED:
+        event["actor_name"] = alias  # they sent the application themselves
+    # Free text in the payload (an email's subject, a rejection note) may name them too.
+    event["payload"] = _scrub_value(event.get("payload"), application, language)
+    return event
+
+
+def _scrub_value(value, application: Application, language: str):
+    if isinstance(value, str):
+        return blind.scrub(value, application, language)
+    if isinstance(value, dict):
+        return {key: _scrub_value(item, application, language) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_scrub_value(item, application, language) for item in value]
+    return value
+
+
+def hide_in_audit(entries: list, request: Request) -> None:
+    """Audit log presenter: entries about hidden candidates show their alias."""
+    ids = {
+        int(entry["entity_id"])
+        for entry in entries
+        if entry["entity_type"] == "application" and str(entry["entity_id"]).isdigit()
+    }
+    if not ids:
+        return
+    hidden = {
+        application.id: application
+        for application in Application.objects.filter(id__in=ids).select_related("candidate", "job")
+        if blind.hidden(application)
+    }
+    language = blind.language_of(request)
+    for entry in entries:
+        application = (
+            hidden.get(int(entry["entity_id"]))
+            if entry["entity_type"] == "application" and str(entry["entity_id"]).isdigit()
+            else None
+        )
+        if application is not None:
+            hide_in_event(entry, application, language)
+
+
+def scrub_comments(comments: list, application: Application, request: Request) -> list:
+    if not blind.hidden(application):
+        return comments
+    language = blind.language_of(request)
+    return [
+        {**comment, "body": blind.scrub(comment["body"], application, language)}
+        for comment in comments
+    ]
+
+
+class RevealRequestSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=1000)
+
+
+class NotBlind(exceptions.APIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = (
+        "This candidate isn't hidden: the job isn't in blind review, or they're revealed."
+    )
+    default_code = "not_blind"
+
+
+class RevealView(ApplicationView):
+    """Show a candidate to the team, in a blind review. Explicit, with a reason, recorded."""
+
+    @extend_schema(
+        request=RevealRequestSerializer, responses={200: ProfileSerializer}, tags=["applications"]
+    )
+    def post(self, request: Request, pk: int) -> Response:
+        if not can_manage(request):
+            raise exceptions.PermissionDenied
+        application = self.get_application(request, pk)
+        form = RevealRequestSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        if not blind.hidden(application):
+            raise NotBlind
+        application.revealed_at = timezone.now()
+        application.revealed_by = request.user
+        application.revealed_by_name = request.user.full_name
+        application.reveal_reason = form.validated_data["reason"]
+        application.save(
+            update_fields=[
+                "revealed_at",
+                "revealed_by",
+                "revealed_by_name",
+                "reveal_reason",
+                "updated_at",
+            ]
+        )
+        emit(
+            EventType.CANDIDATE_REVEALED,
+            entity_type="application",
+            entity_id=application.id,
+            label=application.candidate.full_name,
+            payload={"job_id": str(application.job_id), "reason": application.reveal_reason},
+        )
+        return Response(profile_data(request, application))

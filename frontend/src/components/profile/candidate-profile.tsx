@@ -3,6 +3,8 @@ import {
   ArrowRightIcon,
   CircleAlertIcon,
   DownloadIcon,
+  EyeIcon,
+  EyeOffIcon,
   InboxIcon,
   MailIcon,
   UserPlusIcon,
@@ -13,13 +15,14 @@ import { useTranslation } from "react-i18next"
 import { Link, useSearchParams } from "react-router"
 
 import type { RejectionReason } from "@/api/applications"
-import { ApiError } from "@/api/errors"
+import { ApiError, errorMessage } from "@/api/errors"
 import type { StageKind } from "@/api/jobs"
 import {
   commentsQuery,
   postComment,
   profileQuery,
   resumeUrl,
+  revealCandidate,
   setInterviewers,
   timelineQuery,
   type CandidateComment,
@@ -42,6 +45,15 @@ import {
   mentionedIn,
   MentionTextarea,
 } from "@/components/profile/mention-textarea"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -53,7 +65,9 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Textarea } from "@/components/ui/textarea"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { candidateInitials, useCandidateName } from "@/lib/candidate"
 import { initials, relativeTime, shortDate } from "@/lib/format"
 
 type Stage = { name: string; kind: StageKind }
@@ -120,6 +134,7 @@ function ProfileBody({
   const { t, i18n } = useTranslation()
   const stageLabel = useStageLabel()
   const { candidate } = profile
+  const name = useCandidateName()(profile)
   // The screening first: it's what a recruiter opens a candidate to check. A link
   // can ask for another tab (a notification opens the activity).
   const [params, setParams] = useSearchParams()
@@ -141,32 +156,45 @@ function ProfileBody({
             aria-hidden="true"
             className="grid size-11 shrink-0 place-items-center rounded-full border bg-muted text-sm font-medium"
           >
-            {initials(candidate.full_name)}
+            {candidateInitials(profile)}
           </span>
           <div className="flex min-w-0 flex-col gap-1">
             <Heading
               id={headingId}
               className="text-2xl leading-tight font-semibold tracking-[-0.025em] break-words"
             >
-              {candidate.full_name}
+              {name}
             </Heading>
-            <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
-              <a
-                href={`mailto:${candidate.email}`}
-                className="underline-offset-4 hover:text-foreground hover:underline"
-                translate="no"
-              >
-                {candidate.email}
-              </a>
-              {candidate.phone ? (
+            {profile.blind ? (
+              <BlindNotice profile={profile} />
+            ) : (
+              <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
                 <a
-                  href={`tel:${candidate.phone}`}
+                  href={`mailto:${candidate.email}`}
                   className="underline-offset-4 hover:text-foreground hover:underline"
+                  translate="no"
                 >
-                  {candidate.phone}
+                  {candidate.email}
                 </a>
-              ) : null}
-            </p>
+                {candidate.phone ? (
+                  <a
+                    href={`tel:${candidate.phone}`}
+                    className="underline-offset-4 hover:text-foreground hover:underline"
+                  >
+                    {candidate.phone}
+                  </a>
+                ) : null}
+              </p>
+            )}
+            {profile.revealed ? (
+              <p className="text-xs text-pretty text-faint-foreground">
+                {t("blind.revealedBy", {
+                  name: profile.revealed.by,
+                  time: relativeTime(profile.revealed.at, i18n.language),
+                  reason: profile.revealed.reason,
+                })}
+              </p>
+            ) : null}
           </div>
         </div>
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
@@ -610,6 +638,17 @@ function ResumeViewer({
     )
   }
   const isPdf = resume.format === "pdf"
+  if (profile.blind) {
+    // The file says who they are: only the text, with that data hidden, until a reveal.
+    return (
+      <ResumeTextView
+        applicationId={profile.id}
+        canManage={profile.can_manage}
+        highlight={highlight}
+        onClearHighlight={onClearHighlight}
+      />
+    )
+  }
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -771,6 +810,98 @@ function ProfileSkeleton() {
       </div>
       <Skeleton className="h-16 w-full" />
       <Skeleton className="h-64 w-full" />
+    </div>
+  )
+}
+
+/**
+ * Blind review: who they are stays hidden from everyone on the job. Revealing
+ * them is a decision with a reason, and it's recorded.
+ */
+function BlindNotice({ profile }: { profile: Profile }) {
+  const { t } = useTranslation()
+  const { session } = useSession()
+  const companyId = session?.company.id ?? ""
+  const queryClient = useQueryClient()
+  const [open, setOpen] = useState(false)
+  const [reason, setReason] = useState("")
+  const reasonId = useId()
+  const reveal = useMutation({
+    mutationFn: () => revealCandidate(profile.id, reason.trim()),
+    onSuccess: () => {
+      setOpen(false)
+      // Everything about them comes back named: the profile, the résumé, the board.
+      void queryClient.invalidateQueries({
+        queryKey: ["applications", companyId],
+      })
+    },
+  })
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+      <span className="flex items-center gap-1.5">
+        <EyeOffIcon aria-hidden="true" className="size-4" />
+        {t("blind.notice")}
+      </span>
+      {profile.can_manage ? (
+        <Button variant="outline" size="xs" onClick={() => setOpen(true)}>
+          <EyeIcon data-icon="inline-start" aria-hidden="true" />
+          {t("blind.reveal")}
+        </Button>
+      ) : null}
+      <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialogContent>
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (reason.trim()) reveal.mutate()
+            }}
+          >
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {t("blind.revealTitle", {
+                  name: t("blind.alias", { code: profile.alias }),
+                })}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {t("blind.revealDescription")}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={reasonId} className="text-sm font-medium">
+                {t("blind.reason")}
+              </label>
+              <Textarea
+                id={reasonId}
+                name="reason"
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                rows={2}
+                maxLength={1000}
+                required
+                autoFocus
+              />
+            </div>
+            {reveal.isError ? (
+              <p role="alert" className="text-sm text-destructive">
+                {errorMessage(t, reveal.error)}
+              </p>
+            ) : null}
+            <AlertDialogFooter>
+              <AlertDialogCancel type="button">
+                {t("blind.cancel")}
+              </AlertDialogCancel>
+              <Button
+                type="submit"
+                disabled={reveal.isPending || !reason.trim()}
+              >
+                {t("blind.revealConfirm")}
+              </Button>
+            </AlertDialogFooter>
+          </form>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

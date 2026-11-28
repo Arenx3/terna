@@ -9,6 +9,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from accounts.permissions import CompanyView, IsCompanyMember
+from candidates import blind
 from candidates.access import can_manage
 from candidates.models import Application
 from candidates.profile import ApplicationView
@@ -34,7 +35,7 @@ class PeriodSerializer(serializers.Serializer):
 
 
 class RedactionSerializer(serializers.Serializer):
-    kind = serializers.ChoiceField(choices=redaction.KINDS)
+    kind = serializers.ChoiceField(choices=redaction.HIDDEN_KINDS)
     start = serializers.IntegerField()
     end = serializers.IntegerField()
 
@@ -65,6 +66,9 @@ class ResumeTextSerializer(serializers.Serializer):
     pages = serializers.IntegerField()
     language = serializers.CharField(allow_blank=True)
     extracted_at = serializers.DateTimeField(allow_null=True)
+    # Blind review: personal data and schools are blanked out of `text`, and each blank
+    # is listed in `redactions`. The original never leaves the server.
+    blind = serializers.BooleanField()
     passages = PassageSerializer(many=True)
 
 
@@ -74,6 +78,10 @@ def describe(application: Application) -> dict:
     if extraction is None:  # not picked up yet
         extraction = ResumeExtraction(resume=resume)
     ready = extraction.status == ResumeExtraction.Status.READY
+    passages = ResumePassage.objects.filter(resume=resume) if ready else []
+    hidden = blind.hidden(application)
+    if hidden:
+        passages = [blind_passage_data(passage) for passage in passages]
     return {
         "status": extraction.status,
         "reason": extraction.reason,
@@ -81,8 +89,17 @@ def describe(application: Application) -> dict:
         "pages": extraction.pages,
         "language": extraction.language,
         "extracted_at": extraction.extracted_at,
-        "passages": ResumePassage.objects.filter(resume=resume) if ready else [],
+        "blind": hidden,
+        "passages": passages,
     }
+
+
+def blind_passage_data(passage: ResumePassage) -> dict:
+    data = PassageSerializer(passage).data
+    data["text"], data["redactions"] = blind.blind_passage(passage.text, passage.redactions)
+    # The AI's copy names schools: in a blind review, people get the blanked text only.
+    data["redacted"] = data["text"]
+    return data
 
 
 class ResumeTextMixin(ApplicationView):
@@ -173,6 +190,10 @@ def describe_screening(application: Application) -> dict:
         ids = {item["passage"] for m in matches.values() for item in m.evidence}
         passages = {p.id: p for p in ResumePassage.objects.filter(id__in=ids)}
         decided = overrides.active(application.id, requirements)
+        if blind.hidden(application):
+            # Evidence is shown in place, so the blanks keep every position as it was.
+            for passage in passages.values():
+                passage.text, _ = blind.blind_passage(passage.text, passage.redactions)
     weights, credit = matching.WEIGHTS, matching.PARTIAL_CREDIT
     must = screening.must_meets + credit * screening.must_partial
     nice = screening.nice_meets + credit * screening.nice_partial

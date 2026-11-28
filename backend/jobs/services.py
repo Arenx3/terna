@@ -87,8 +87,17 @@ def update_job(
     requirements: Sequence[RequirementItem] | None = None,
     stages: Sequence[Stage] | None = None,
 ) -> Job:
+    blind_before = job.blind_review
     for name, value in fields.items():
         setattr(job, name, value)
+    if job.blind_review != blind_before:
+        emit(
+            EventType.JOB_BLIND_REVIEW_CHANGED,
+            entity_type="job",
+            entity_id=job.id,
+            label=job.title,
+            payload={"on": job.blind_review},
+        )
     if requirements is not None:
         before = _requirement_rows(job)
         _sync(

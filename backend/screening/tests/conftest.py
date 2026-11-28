@@ -1,6 +1,5 @@
 import io
 
-import pytest
 from docx import Document
 
 from candidates.tests.conftest import (  # noqa: F401 (pytest fixtures)
@@ -9,7 +8,6 @@ from candidates.tests.conftest import (  # noqa: F401 (pytest fixtures)
     open_job,
     visitor,
 )
-from events import dispatch
 
 DOCX_TEXT = {
     "es": {
@@ -97,14 +95,3 @@ def docx_from_lines(lines: list[str], header_lines: int = 2) -> bytes:
     buffer = io.BytesIO()
     document.save(buffer)
     return buffer.getvalue()
-
-
-@pytest.fixture
-def deliver(django_capture_on_commit_callbacks):
-    """Run the outbox and whatever it hands to the workers, the way production would."""
-
-    def run() -> None:
-        with django_capture_on_commit_callbacks(execute=True):
-            dispatch.dispatch_all()
-
-    return run

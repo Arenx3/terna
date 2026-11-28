@@ -181,7 +181,9 @@ function ReadText({
   onClearHighlight?: () => void
 }) {
   const { t } = useTranslation()
-  const [aiView, setAiView] = useState(false)
+  const [aiViewChosen, setAiView] = useState(false)
+  // In a blind review the server only sends the hidden version: show it as hidden.
+  const aiView = data.blind || aiViewChosen
   const container = useRef<HTMLDivElement>(null)
 
   // Bring the first highlighted line into view, where the recruiter can check it.
@@ -227,22 +229,26 @@ function ReadText({
             {t("profile.resume.text.summary", { pages, passages })}
           </p>
           <p className="text-xs text-pretty text-muted-foreground">
-            {aiView
-              ? t("profile.resume.text.aiExplainer", { count: hidden })
-              : t("profile.resume.text.explainer")}
+            {data.blind
+              ? t("profile.resume.text.blindExplainer")
+              : aiView
+                ? t("profile.resume.text.aiExplainer", { count: hidden })
+                : t("profile.resume.text.explainer")}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Toggle
-            variant="outline"
-            size="sm"
-            pressed={aiView}
-            onPressedChange={setAiView}
-            className="data-pressed:bg-secondary"
-          >
-            <ScanEyeIcon data-icon="inline-start" aria-hidden="true" />
-            {t("profile.resume.text.aiView")}
-          </Toggle>
+          {data.blind ? null : (
+            <Toggle
+              variant="outline"
+              size="sm"
+              pressed={aiView}
+              onPressedChange={setAiView}
+              className="data-pressed:bg-secondary"
+            >
+              <ScanEyeIcon data-icon="inline-start" aria-hidden="true" />
+              {t("profile.resume.text.aiView")}
+            </Toggle>
+          )}
           {action}
         </div>
       </div>

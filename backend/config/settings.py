@@ -215,7 +215,7 @@ SPECTACULAR_SETTINGS = {
         "ExtractionStatusEnum": "screening.models.ResumeExtraction.Status",
         "ExtractionReasonEnum": "screening.models.ResumeExtraction.Reason",
         "SectionEnum": "screening.models.Section",
-        "RedactionKindEnum": "screening.redaction.KINDS",
+        "RedactionKindEnum": "screening.redaction.HIDDEN_KINDS",
         "ScreeningStatusEnum": "screening.models.Screening.Status",
         "VerdictEnum": "screening.models.Verdict",
         "SignalLevelEnum": "screening.serializers.SIGNAL_LEVELS",

@@ -155,7 +155,7 @@ def broadcast(event: OutboxEvent) -> None:
 
     try:
         application = (
-            Application.objects.select_related("candidate", "stage", "resume", "screening")
+            Application.objects.select_related("candidate", "stage", "resume", "screening", "job")
             .filter(pk=int(event.entity_id))
             .first()
         )

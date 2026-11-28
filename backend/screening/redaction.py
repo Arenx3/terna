@@ -64,6 +64,8 @@ PLACEHOLDERS = {
     },
 }
 KINDS = tuple(PLACEHOLDERS["es"])
+# What a person may see hidden in a résumé: the AI's kinds, and schools in a blind review.
+HIDDEN_KINDS = (*KINDS, "school")
 # When two findings overlap, the more specific one names the span.
 PRIORITY = {
     "email": 0,

@@ -221,6 +221,9 @@ export const es: Resources = {
   },
   errors: {
     resume_reading: "Ya estamos leyendo este CV. Espera unos segundos.",
+    blind_review:
+      "Esta vacante está en revisión ciega. Revela la candidatura para abrir su archivo.",
+    not_blind: "Esta candidatura ya no está oculta.",
     screening_not_ready:
       "El screening no ha terminado, así que todavía no hay nada que corregir.",
     term_exists: "Tus sinónimos ya tienen este término. Edita esa entrada.",
@@ -363,6 +366,13 @@ export const es: Resources = {
       periods: { month: "Mensual", year: "Anual" },
       owner: "Responsable de la contratación",
       ownerHint: "Revisa la terna final y toma la decisión.",
+      blind: {
+        title: "Revisión ciega",
+        hint: "Evalúa la evidencia, no a la persona.",
+        label: "Revisar candidaturas a ciegas",
+        description:
+          "El equipo ve «Candidatura #A7F3» en lugar de nombres. El contacto, las escuelas y el archivo del CV quedan ocultos hasta que alguien revela una candidatura, con un motivo que queda en la bitácora. Los correos siguen llegando con su nombre.",
+      },
       requirements: "Requisitos",
       requirementsHint:
         "Lo que la vacante necesita. En cada candidato, Terna busca la línea del CV que demuestra cada uno.",
@@ -487,6 +497,11 @@ export const es: Resources = {
         reopened: "{actor} reabrió {subject}",
         closed: "{actor} cerró {subject}",
         deleted: "{actor} eliminó el borrador {subject}",
+        blind_review_changed: "{actor} cambió la revisión ciega de {subject}",
+        blind_review_changed_on:
+          "{actor} activó la revisión ciega en {subject}",
+        blind_review_changed_off:
+          "{actor} desactivó la revisión ciega en {subject}",
         requirements_changed: "{actor} cambió los requisitos de {subject}",
       },
       member: {
@@ -503,7 +518,11 @@ export const es: Resources = {
         stage_changed: "{actor} movió a {subject} a {{stage}}",
         assigned: "{actor} asignó entrevistadores a {subject}: {{names}}",
       },
-      candidate: { viewed: "{actor} vio el perfil de {subject}" },
+      candidate: {
+        viewed: "{actor} vio el perfil de {subject}",
+        revealed:
+          "{actor} reveló a {subject} en una revisión ciega: «{{reason}}»",
+      },
       comment: { created: "{actor} comentó sobre {subject}" },
       email: {
         queued: "{actor} escribió a {subject}: «{{title}}»",
@@ -710,6 +729,8 @@ export const es: Resources = {
         explainer:
           "Así lee Terna este CV. El screening cita estas líneas como evidencia.",
         aiView: "Lo que ve la IA",
+        blindExplainer:
+          "Revisión ciega: nombre, contacto, datos personales y escuelas están ocultos. La evidencia sigue en su lugar.",
         aiExplainer_one:
           "La IA lee este mismo texto con {{count}} dato personal oculto. Tú sigues viendo el original.",
         aiExplainer_other:
@@ -729,6 +750,7 @@ export const es: Resources = {
           nationality: "nacionalidad",
           address: "dirección",
           location: "ubicación",
+          school: "escuela",
         },
         reading: "Leyendo el CV…",
         loadError: "No pudimos cargar el texto del CV.",
@@ -774,6 +796,20 @@ export const es: Resources = {
     markAllRead: "Marcar todo como leído",
     mention: "{actor} te mencionó en {candidate}",
     assigned: "{actor} te asignó para entrevistar a {candidate}",
+  },
+  blind: {
+    alias: "Candidatura #{{code}}",
+    hiddenChip: "oculto",
+    badge: "Revisión ciega",
+    notice: "Revisión ciega: nombre, contacto y escuela ocultos.",
+    reveal: "Revelar",
+    revealTitle: "¿Revelar {{name}}?",
+    revealDescription:
+      "Todo el equipo de esta vacante verá quién es. El motivo queda en la bitácora con tu nombre.",
+    reason: "Motivo",
+    revealConfirm: "Revelar candidatura",
+    cancel: "Cancelar",
+    revealedBy: "Revelada por {{name}} {{time}}: «{{reason}}»",
   },
   screening: {
     loadError: "No pudimos cargar el screening.",
@@ -917,6 +953,8 @@ export const es: Resources = {
     none: "Aún no hay correos.",
     write: "Escribir correo",
     composeTitle: "Correo para {{name}}",
+    blindRecipient:
+      "Su dirección está oculta por la revisión ciega; el correo le llega igual.",
     template: "Plantilla",
     when: "Cuándo",
     now: "Ahora",

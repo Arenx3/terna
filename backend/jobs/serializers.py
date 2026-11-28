@@ -91,6 +91,7 @@ class JobSerializer(serializers.ModelSerializer):
             "salary_currency",
             "salary_period",
             "status",
+            "blind_review",
             "hiring_manager",
             "hiring_manager_id",
             "requirements",

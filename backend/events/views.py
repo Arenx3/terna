@@ -1,5 +1,7 @@
 """The audit log, for admins: what happened in the company, who did it and when."""
 
+from collections.abc import Callable
+
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import serializers
 from rest_framework.permissions import IsAuthenticated
@@ -11,6 +13,11 @@ from events.models import AuditEvent, EventType
 
 DEFAULT_LIMIT = 50
 MAX_LIMIT = 200
+
+# Apps that change how their entries read, per viewer, before they're sent: blind
+# review swaps a hidden candidate's name for their alias. Each gets the serialized
+# entries and the request, and edits the entries in place.
+PRESENTERS: list[Callable[[list[dict], Request], None]] = []
 
 
 class AuditEventSerializer(serializers.ModelSerializer):
@@ -95,8 +102,9 @@ class AuditLogView(CompanyView):
         page = list(events.order_by("-id")[: limit + 1])
         more = len(page) > limit
         page = page[:limit]
-        return Response(
-            AuditPageSerializer(
-                {"results": page, "next_before": page[-1].id if more else None}
-            ).data
-        )
+        data = AuditPageSerializer(
+            {"results": page, "next_before": page[-1].id if more else None}
+        ).data
+        for present in PRESENTERS:
+            present(data["results"], request)
+        return Response(data)

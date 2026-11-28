@@ -48,11 +48,23 @@ def language_of(application: Application) -> str:
     )
 
 
-def draft(application: Application, kind: str, language: str | None = None) -> templates.Text:
-    """The email as it would go out now, ready to be edited before sending."""
+def draft(
+    application: Application,
+    kind: str,
+    language: str | None = None,
+    *,
+    hide_candidate: bool = False,
+) -> templates.Text:
+    """The email as it would go out now, ready to be edited before sending.
+
+    `hide_candidate` (blind review) leaves the candidate's variables unfilled:
+    the team edits the email without seeing the name, which is filled in on sending.
+    """
     language = language or language_of(application)
     text, _ = effective(kind, language)
     values = values_for(application)
+    if hide_candidate:
+        values = {key: value for key, value in values.items() if not key.startswith("candidate.")}
     return templates.Text(
         templates.render(text.subject, values), templates.render(text.body, values)
     )

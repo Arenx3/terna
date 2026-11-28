@@ -31,6 +31,7 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { relativeTime } from "@/lib/format"
+import { useCandidateName } from "@/lib/candidate"
 import { cn } from "@/lib/utils"
 
 export type When = "now" | "tomorrow" | "inThreeDays"
@@ -205,6 +206,7 @@ function ComposeDialog({
   onSent: () => void
 }) {
   const { t } = useTranslation()
+  const candidateName = useCandidateName()
   const ids = { kind: useId(), subject: useId(), body: useId(), when: useId() }
   const [kind, setKind] = useState<TemplateKind>("interview_invitation")
   const [subject, setSubject] = useState("")
@@ -248,9 +250,13 @@ function ComposeDialog({
         >
           <DialogHeader>
             <DialogTitle>
-              {t("emails.composeTitle", { name: profile.candidate.full_name })}
+              {t("emails.composeTitle", { name: candidateName(profile) })}
             </DialogTitle>
-            <DialogDescription>{profile.candidate.email}</DialogDescription>
+            <DialogDescription>
+              {profile.blind
+                ? t("emails.blindRecipient")
+                : profile.candidate.email}
+            </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">

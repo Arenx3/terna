@@ -7,7 +7,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from accounts.permissions import CompanyView, IsCompanyMember
-from candidates import pipeline
+from candidates import blind, pipeline
 from candidates.models import Application, Candidate, Resume
 from jobs.models import PipelineStage
 from jobs.views import CanSeeJobs, visible_jobs
@@ -45,6 +45,10 @@ class ApplicationSerializer(serializers.ModelSerializer):
     rejection_reason = serializers.ChoiceField(
         choices=Application.RejectionReason.choices, allow_blank=True, read_only=True
     )
+    # In a blind review the candidate's name and contact data come empty: show
+    # "Candidatura #<alias>" instead.
+    blind = serializers.SerializerMethodField()
+    alias = serializers.SerializerMethodField()
 
     class Meta:
         model = Application
@@ -58,8 +62,31 @@ class ApplicationSerializer(serializers.ModelSerializer):
             "created_at",
             "stage_entered_at",
             "rejection_reason",
+            "blind",
+            "alias",
         )
         read_only_fields = fields
+
+    def get_blind(self, application: Application) -> bool:
+        return blind.hidden(application)
+
+    def get_alias(self, application: Application) -> str:
+        return blind.code(application)
+
+    def to_representation(self, application: Application) -> dict:
+        data = super().to_representation(application)
+        return hide_candidate(data) if data["blind"] else data
+
+
+def hide_candidate(data: dict) -> dict:
+    """The application without who it is: no name, contact data or file name."""
+    data["candidate"] = {**data["candidate"], "full_name": "", "email": "", "phone": ""}
+    if data.get("resume"):
+        data["resume"] = {
+            **data["resume"],
+            "filename": blind.generic_filename(data["resume"]["filename"]),
+        }
+    return data
 
 
 class JobApplicationsView(CompanyView):
@@ -72,7 +99,7 @@ class JobApplicationsView(CompanyView):
             raise exceptions.NotFound
         applications = (
             Application.objects.filter(job=job)
-            .select_related("candidate", "stage", "resume", "screening")
+            .select_related("candidate", "stage", "resume", "screening", "job")
             .order_by("-created_at")
         )
         return Response(ApplicationSerializer(applications, many=True).data)

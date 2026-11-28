@@ -29,6 +29,9 @@ urlpatterns = [
         name="job-applications",
     ),
     path("api/applications/<int:pk>/", profile.ProfileView.as_view(), name="application"),
+    path(
+        "api/applications/<int:pk>/reveal/", profile.RevealView.as_view(), name="reveal-candidate"
+    ),
     path("api/applications/<int:pk>/resume/", profile.ResumeView.as_view(), name="resume-link"),
     path(
         "api/applications/<int:pk>/resume/text/",
