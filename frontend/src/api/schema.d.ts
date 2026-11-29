@@ -4,6 +4,71 @@
  */
 
 export interface paths {
+  "/api/answers/{token}/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["answers_retrieve"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/answers/{token}/questions/{question_id}/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** @description One answer. Text goes here; audio and video arrive by upload (see #53). */
+    put: operations["answers_questions_update"]
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/answers/{token}/start/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["answers_start_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/answers/{token}/submit/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["answers_submit_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/api/applications/{id}/": {
     parameters: {
       query?: never
@@ -19,6 +84,44 @@ export interface paths {
     get: operations["applications_retrieve"]
     put?: never
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/applications/{id}/answers/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * @description Base for views over the active company's data: members only.
+     *
+     *     Events emitted during the request are attributed to the caller.
+     */
+    get: operations["applications_answers_retrieve"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/applications/{id}/answers/invite/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description Send the candidate their link. Again, if they lost it: a new link, same answers. */
+    post: operations["applications_answers_invite_create"]
     delete?: never
     options?: never
     head?: never
@@ -1046,6 +1149,57 @@ export interface components {
       full_name?: string
       password?: string
     }
+    Answer: {
+      readonly format: components["schemas"]["AnswerFormatEnum"]
+      readonly text: string
+      /** Format: date-time */
+      readonly updated_at: string
+    }
+    /**
+     * @description * `text` - Text
+     *     * `audio` - Audio
+     *     * `video` - Video
+     * @enum {string}
+     */
+    AnswerFormatEnum: "text" | "audio" | "video"
+    AnswersCompany: {
+      name: string
+    }
+    AnswersJob: {
+      title: string
+      language: string
+    }
+    /** @description Where a candidate's answers stand. `status` is null until they're invited. */
+    AnswersState: {
+      status:
+        | (
+            | components["schemas"]["AnswersStatusEnum"]
+            | components["schemas"]["NullEnum"]
+          )
+        | null
+      expired: boolean
+      /** Format: date-time */
+      invited_at: string | null
+      invited_by: string
+      /** Format: date-time */
+      expires_at: string | null
+      /** Format: date-time */
+      started_at: string | null
+      /** Format: date-time */
+      submitted_at: string | null
+      questions: components["schemas"]["QuestionWithAnswer"][]
+    }
+    /**
+     * @description * `invited` - Invited
+     *     * `started` - Started
+     *     * `submitted` - Submitted
+     * @enum {string}
+     */
+    AnswersStatusEnum: "invited" | "started" | "submitted"
+    AnswersSummary: {
+      status: components["schemas"]["AnswersStatusEnum"]
+      expired: boolean
+    }
     Applicant: {
       readonly id: number
       readonly full_name: string
@@ -1075,6 +1229,7 @@ export interface components {
         | components["schemas"]["BlankEnum"]
       readonly blind: boolean
       readonly alias: string
+      readonly answers: components["schemas"]["AnswersSummary"] | null
     }
     ApplicationStage: {
       readonly id: number
@@ -1298,6 +1453,8 @@ export interface components {
      *     * `email.sent` - Email sent to a candidate
      *     * `email.failed` - Email to a candidate failed
      *     * `screening.completed` - Screening completed
+     *     * `answers.invited` - Invited to answer questions
+     *     * `answers.submitted` - Answers sent
      *     * `screening.overridden` - Screening verdict corrected
      *     * `screening.override_withdrawn` - Screening correction withdrawn
      * @enum {string}
@@ -1325,6 +1482,8 @@ export interface components {
       | "email.sent"
       | "email.failed"
       | "screening.completed"
+      | "answers.invited"
+      | "answers.submitted"
       | "screening.overridden"
       | "screening.override_withdrawn"
     Evidence: {
@@ -1360,12 +1519,6 @@ export interface components {
      */
     ExtractionStatusEnum:
       "pending" | "processing" | "ready" | "needs_review" | "failed"
-    /**
-     * @description * `pdf` - PDF
-     *     * `docx` - DOCX
-     * @enum {string}
-     */
-    FormatEnum: "pdf" | "docx"
     FoundTerm: {
       /** @description As the requirement writes it. */
       term: string
@@ -1453,6 +1606,7 @@ export interface components {
       readonly hiring_manager: components["schemas"]["Person"] | null
       requirements?: components["schemas"]["Requirement"][]
       stages?: components["schemas"]["Stage"][]
+      questions?: components["schemas"]["Question"][]
       /** Format: date-time */
       readonly created_at: string
       /** Format: date-time */
@@ -1488,6 +1642,7 @@ export interface components {
       hiring_manager_id?: string | null
       requirements?: components["schemas"]["RequirementRequest"][]
       stages?: components["schemas"]["StageRequest"][]
+      questions?: components["schemas"]["QuestionRequest"][]
     }
     /**
      * @description * `draft` - Draft
@@ -1666,6 +1821,7 @@ export interface components {
       hiring_manager_id?: string | null
       requirements?: components["schemas"]["RequirementRequest"][]
       stages?: components["schemas"]["StageRequest"][]
+      questions?: components["schemas"]["QuestionRequest"][]
     }
     PatchedRoleRequest: {
       role?: components["schemas"]["RoleEnum"]
@@ -1735,6 +1891,15 @@ export interface components {
       readonly title: string
       readonly status: components["schemas"]["JobStatusEnum"]
     }
+    PublicAnswers: {
+      company: components["schemas"]["AnswersCompany"]
+      job: components["schemas"]["AnswersJob"]
+      first_name: string
+      status: components["schemas"]["AnswersStatusEnum"]
+      /** Format: date-time */
+      expires_at: string
+      questions: components["schemas"]["QuestionWithAnswer"][]
+    }
     PublicCompany: {
       name: string
       slug: string
@@ -1793,6 +1958,42 @@ export interface components {
       max: number
       currency: string
       period: components["schemas"]["SalaryPeriodEnum"]
+    }
+    Question: {
+      id?: number | null
+      text: string
+      formats: components["schemas"]["AnswerFormatEnum"][]
+      /** @default 30 */
+      prep_seconds: number
+      /** @default 120 */
+      max_seconds: number
+      /** @default 1500 */
+      max_chars: number
+      /** @default 2 */
+      attempts: number
+    }
+    QuestionRequest: {
+      id?: number | null
+      text: string
+      formats: components["schemas"]["AnswerFormatEnum"][]
+      /** @default 30 */
+      prep_seconds: number
+      /** @default 120 */
+      max_seconds: number
+      /** @default 1500 */
+      max_chars: number
+      /** @default 2 */
+      attempts: number
+    }
+    QuestionWithAnswer: {
+      id: number
+      text: string
+      formats: components["schemas"]["AnswerFormatEnum"][]
+      prep_seconds: number
+      max_seconds: number
+      max_chars: number
+      attempts: number
+      answer: components["schemas"]["Answer"] | null
     }
     Redaction: {
       kind: components["schemas"]["RedactionKindEnum"]
@@ -1888,10 +2089,16 @@ export interface components {
     ResumeFile: {
       /** File name */
       readonly filename: string
-      readonly format: components["schemas"]["FormatEnum"]
+      readonly format: components["schemas"]["ResumeFileFormatEnum"]
       /** Size in bytes */
       readonly size: number
     }
+    /**
+     * @description * `pdf` - PDF
+     *     * `docx` - DOCX
+     * @enum {string}
+     */
+    ResumeFileFormatEnum: "pdf" | "docx"
     ResumeLink: {
       /** Format: uri */
       url: string
@@ -2065,6 +2272,8 @@ export interface components {
       /** @default  */
       name: string
       kind: components["schemas"]["StageKindEnum"]
+      /** @default false */
+      invites_to_answer: boolean
     }
     /**
      * @description * `applied` - Applied
@@ -2088,6 +2297,8 @@ export interface components {
       /** @default  */
       name: string
       kind: components["schemas"]["StageKindEnum"]
+      /** @default false */
+      invites_to_answer: boolean
     }
     SwitchCompanyRequest: {
       /** Format: uuid */
@@ -2121,6 +2332,7 @@ export interface components {
      *     * `stage_advanced` - Moved forward
      *     * `rejection` - Not moving forward
      *     * `interview_invitation` - Interview invitation
+     *     * `answers_invitation` - Invitation to answer questions
      * @enum {string}
      */
     TemplateKindEnum:
@@ -2128,6 +2340,11 @@ export interface components {
       | "stage_advanced"
       | "rejection"
       | "interview_invitation"
+      | "answers_invitation"
+    TextAnswerRequest: {
+      format: components["schemas"]["AnswerFormatEnum"]
+      text: string
+    }
     TimelineEvent: {
       readonly id: number
       readonly type: components["schemas"]["EventTypeEnum"]
@@ -2202,6 +2419,97 @@ export interface components {
 }
 export type $defs = Record<string, never>
 export interface operations {
+  answers_retrieve: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PublicAnswers"]
+        }
+      }
+    }
+  }
+  answers_questions_update: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        question_id: number
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TextAnswerRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["TextAnswerRequest"]
+        "multipart/form-data": components["schemas"]["TextAnswerRequest"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PublicAnswers"]
+        }
+      }
+    }
+  }
+  answers_start_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PublicAnswers"]
+        }
+      }
+    }
+  }
+  answers_submit_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PublicAnswers"]
+        }
+      }
+    }
+  }
   applications_retrieve: {
     parameters: {
       query?: never
@@ -2219,6 +2527,48 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["Profile"]
+        }
+      }
+    }
+  }
+  applications_answers_retrieve: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["AnswersState"]
+        }
+      }
+    }
+  }
+  applications_answers_invite_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["AnswersState"]
         }
       }
     }
@@ -2323,6 +2673,7 @@ export interface operations {
     parameters: {
       query: {
         kind:
+          | "answers_invitation"
           | "application_received"
           | "interview_invitation"
           | "rejection"

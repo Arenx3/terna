@@ -39,6 +39,8 @@ BOARD_EVENTS = {
     EventType.SCREENING_COMPLETED,
     EventType.SCREENING_OVERRIDDEN,
     EventType.SCREENING_OVERRIDE_WITHDRAWN,
+    EventType.ANSWERS_INVITED,
+    EventType.ANSWERS_SUBMITTED,
 }
 
 
@@ -155,7 +157,9 @@ def broadcast(event: OutboxEvent) -> None:
 
     try:
         application = (
-            Application.objects.select_related("candidate", "stage", "resume", "screening", "job")
+            Application.objects.select_related(
+                "candidate", "stage", "resume", "screening", "job", "answer_request"
+            )
             .filter(pk=int(event.entity_id))
             .first()
         )

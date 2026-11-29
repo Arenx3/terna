@@ -11,6 +11,7 @@ class TemplateKind(models.TextChoices):
     STAGE_ADVANCED = "stage_advanced", _("Moved forward")
     REJECTION = "rejection", _("Not moving forward")
     INTERVIEW_INVITATION = "interview_invitation", _("Interview invitation")
+    ANSWERS_INVITATION = "answers_invitation", _("Invitation to answer questions")
 
 
 class EmailTemplate(TenantModel):

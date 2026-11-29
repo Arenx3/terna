@@ -32,6 +32,8 @@ class EventType(models.TextChoices):
     EMAIL_SENT = "email.sent", _("Email sent to a candidate")
     EMAIL_FAILED = "email.failed", _("Email to a candidate failed")
     SCREENING_COMPLETED = "screening.completed", _("Screening completed")
+    ANSWERS_INVITED = "answers.invited", _("Invited to answer questions")
+    ANSWERS_SUBMITTED = "answers.submitted", _("Answers sent")
     SCREENING_OVERRIDDEN = "screening.overridden", _("Screening verdict corrected")
     SCREENING_OVERRIDE_WITHDRAWN = (
         "screening.override_withdrawn",

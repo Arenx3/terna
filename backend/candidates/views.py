@@ -1,12 +1,13 @@
 """Applications, for the people who work on the job."""
 
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import extend_schema, extend_schema_field
 from rest_framework import exceptions, serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from accounts.permissions import CompanyView, IsCompanyMember
+from answers.models import AnswerRequest
 from candidates import blind, pipeline
 from candidates.models import Application, Candidate, Resume
 from jobs.models import PipelineStage
@@ -35,6 +36,11 @@ class ResumeFileSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class AnswersSummarySerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=AnswerRequest.Status.choices)
+    expired = serializers.BooleanField()
+
+
 class ApplicationSerializer(serializers.ModelSerializer):
     candidate = ApplicantSerializer(read_only=True)
     stage = ApplicationStageSerializer(read_only=True)
@@ -49,6 +55,8 @@ class ApplicationSerializer(serializers.ModelSerializer):
     # "Candidatura #<alias>" instead.
     blind = serializers.SerializerMethodField()
     alias = serializers.SerializerMethodField()
+    # Null until the candidate is invited to answer the job's questions.
+    answers = serializers.SerializerMethodField()
 
     class Meta:
         model = Application
@@ -64,8 +72,16 @@ class ApplicationSerializer(serializers.ModelSerializer):
             "rejection_reason",
             "blind",
             "alias",
+            "answers",
         )
         read_only_fields = fields
+
+    @extend_schema_field(AnswersSummarySerializer(allow_null=True))
+    def get_answers(self, application: Application) -> dict | None:
+        request = getattr(application, "answer_request", None)
+        if request is None:
+            return None
+        return {"status": request.status, "expired": request.expired}
 
     def get_blind(self, application: Application) -> bool:
         return blind.hidden(application)
@@ -99,7 +115,7 @@ class JobApplicationsView(CompanyView):
             raise exceptions.NotFound
         applications = (
             Application.objects.filter(job=job)
-            .select_related("candidate", "stage", "resume", "screening", "job")
+            .select_related("candidate", "stage", "resume", "screening", "job", "answer_request")
             .order_by("-created_at")
         )
         return Response(ApplicationSerializer(applications, many=True).data)

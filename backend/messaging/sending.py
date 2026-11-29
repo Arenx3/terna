@@ -54,6 +54,7 @@ def draft(
     language: str | None = None,
     *,
     hide_candidate: bool = False,
+    extra: dict[str, str] | None = None,
 ) -> templates.Text:
     """The email as it would go out now, ready to be edited before sending.
 
@@ -62,7 +63,7 @@ def draft(
     """
     language = language or language_of(application)
     text, _ = effective(kind, language)
-    values = values_for(application)
+    values = {**values_for(application), **(extra or {})}
     if hide_candidate:
         values = {key: value for key, value in values.items() if not key.startswith("candidate.")}
     return templates.Text(
@@ -108,10 +109,17 @@ def queue(
     return message
 
 
-def queue_from_template(application: Application, kind: str) -> EmailMessage:
-    """An automatic email (no one wrote it): the template, as Terna itself."""
-    text = draft(application, kind)
-    return queue(application, kind=kind, subject=text.subject, body=text.body, actor=None)
+def queue_from_template(
+    application: Application,
+    kind: str,
+    *,
+    extra: dict[str, str] | None = None,
+    actor=None,
+) -> EmailMessage:
+    """An email straight from the template, no one editing it: by default as Terna
+    itself. `extra` fills variables only this email has, like a private link."""
+    text = draft(application, kind, extra=extra)
+    return queue(application, kind=kind, subject=text.subject, body=text.body, actor=actor)
 
 
 def retry(message: EmailMessage) -> EmailMessage:

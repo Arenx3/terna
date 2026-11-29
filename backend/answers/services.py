@@ -1,0 +1,183 @@
+"""Inviting a candidate to answer the job's questions, and their answers.
+
+The candidate has no account: a private link is the key. It opens only their
+own application's questions, and stops working when it expires. Formats are
+checked here, not only in the browser.
+"""
+
+import hashlib
+import secrets
+from datetime import timedelta
+from types import SimpleNamespace
+
+from django.db import connection, transaction
+from django.utils import timezone
+
+from answers.models import Answer, AnswerRequest
+from candidates.models import Application
+from events.models import EventType, OutboxEvent
+from events.outbox import current_actor, emit
+from jobs.models import AnswerFormat, Question
+
+LOOKUP_FUNCTION = "app_answer_request_by_token"
+VALID_FOR = timedelta(days=7)
+
+
+class NoQuestionsError(Exception):
+    """The job has no questions to answer."""
+
+
+class AlreadySubmittedError(Exception):
+    """The candidate already sent their answers."""
+
+
+class ClosedError(Exception):
+    """The link expired, or the answers were already sent."""
+
+
+class FormatNotAllowedError(Exception):
+    """The question doesn't take answers in that format."""
+
+
+class TooLongError(Exception):
+    """The text answer is longer than the question allows."""
+
+
+def hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def answers_url(token: str) -> str:
+    from django.conf import settings
+
+    return f"{settings.PUBLIC_APP_URL.rstrip('/')}/answers/{token}"
+
+
+def invite(application: Application, *, by=None) -> tuple[AnswerRequest, str]:
+    """Send the candidate a link to answer. Inviting again sends a new link, valid for
+    another week, and keeps what they already answered."""
+    from messaging import sending
+    from messaging.models import TemplateKind
+
+    if not Question.objects.filter(job_id=application.job_id).exists():
+        raise NoQuestionsError
+    token = secrets.token_urlsafe(32)
+    actor = current_actor() if by is None else by
+    with transaction.atomic():
+        request = AnswerRequest.objects.select_for_update().filter(application=application).first()
+        if request is not None and request.status == AnswerRequest.Status.SUBMITTED:
+            raise AlreadySubmittedError
+        if request is None:
+            request = AnswerRequest(application=application)
+        request.token_hash = hash_token(token)
+        request.invited_at = timezone.now()
+        request.expires_at = request.invited_at + VALID_FOR
+        request.invited_by_name = getattr(actor, "full_name", "")
+        request.save()
+        sending.queue_from_template(
+            application,
+            TemplateKind.ANSWERS_INVITATION,
+            extra={
+                "answers.url": answers_url(token),
+                "answers.deadline": request.expires_at.date().isoformat(),
+            },
+            actor=actor,
+        )
+        emit(
+            EventType.ANSWERS_INVITED,
+            entity_type="application",
+            entity_id=application.id,
+            label=application.candidate.full_name,
+            payload={"job_id": str(application.job_id), "expires_at": request.expires_at},
+            actor=actor,
+        )
+    return request, token
+
+
+def on_event(event: OutboxEvent) -> None:
+    """Outbox consumer: entering a stage that invites to answer sends the link."""
+    if event.type != EventType.APPLICATION_STAGE_CHANGED:
+        return
+    application = (
+        Application.objects.select_related("stage", "candidate", "job")
+        .filter(id=event.entity_id)
+        .first()
+    )
+    if application is None or not application.stage.invites_to_answer:
+        return
+    if AnswerRequest.objects.filter(application=application).exists():
+        return  # invited before: inviting again is a person's call
+    try:
+        invite(application, by=SimpleNamespace(id=None, full_name=""))
+    except NoQuestionsError:
+        return
+
+
+def lookup(token: str) -> tuple[str, int] | None:
+    """(company id, request id) for a link token, across companies: the candidate
+    opening it has no active company. Only one exact hash ever matches."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f"SELECT company_id, id FROM {LOOKUP_FUNCTION}(%s)",  # noqa: S608 (constant)
+            [hash_token(token)],
+        )
+        row = cursor.fetchone()
+    return (str(row[0]), row[1]) if row else None
+
+
+def start(request: AnswerRequest) -> AnswerRequest:
+    if request.expired or request.status == AnswerRequest.Status.SUBMITTED:
+        raise ClosedError
+    if request.status == AnswerRequest.Status.INVITED:
+        request.status = AnswerRequest.Status.STARTED
+        request.started_at = timezone.now()
+        request.save(update_fields=["status", "started_at"])
+    return request
+
+
+def answer_text(request: AnswerRequest, question: Question, text: str) -> Answer:
+    start(request)
+    if AnswerFormat.TEXT not in question.formats:
+        raise FormatNotAllowedError
+    if len(text) > question.max_chars:
+        raise TooLongError
+    answer, _ = Answer.objects.update_or_create(
+        request=request,
+        question=question,
+        defaults={
+            "company_id": request.company_id,
+            "question_text": question.text,
+            "format": AnswerFormat.TEXT,
+            "text": text,
+        },
+    )
+    return answer
+
+
+class MissingAnswersError(Exception):
+    """Some questions have no answer yet."""
+
+
+def submit(request: AnswerRequest) -> AnswerRequest:
+    """Send the answers to the team. After this, the link only shows they were sent."""
+    start(request)
+    questions = set(
+        Question.objects.filter(job_id=request.application.job_id).values_list("id", flat=True)
+    )
+    answered = set(request.answers.values_list("question_id", flat=True))
+    if questions - answered:
+        raise MissingAnswersError
+    request.status = AnswerRequest.Status.SUBMITTED
+    request.submitted_at = timezone.now()
+    request.save(update_fields=["status", "submitted_at"])
+    candidate = request.application.candidate
+    emit(
+        EventType.ANSWERS_SUBMITTED,
+        entity_type="application",
+        entity_id=request.application_id,
+        label=candidate.full_name,
+        payload={"job_id": str(request.application.job_id), "answers": len(answered)},
+        # The candidate sent them: they have no account, the event names them.
+        actor=SimpleNamespace(id=None, full_name=candidate.full_name),
+    )
+    return request

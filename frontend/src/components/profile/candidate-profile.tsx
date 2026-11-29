@@ -34,6 +34,7 @@ import { membersQuery } from "@/api/team"
 import { useRole } from "@/auth/roles"
 import { useSession } from "@/auth/session"
 import { JobStatusBadge } from "@/components/jobs/job-status-badge"
+import { CandidateAnswers } from "@/components/profile/candidate-answers"
 import { CandidateEmails } from "@/components/profile/candidate-emails"
 import { ResumeTextView } from "@/components/profile/resume-text"
 import {
@@ -74,6 +75,7 @@ type Stage = { name: string; kind: StageKind }
 
 const PROFILE_TABS = [
   "screening",
+  "answers",
   "activity",
   "resume",
   "emails",
@@ -246,6 +248,7 @@ function ProfileBody({
               {t("profile.tabs.screening")}
             </TabsTrigger>
           ) : null}
+          <TabsTrigger value="answers">{t("profile.tabs.answers")}</TabsTrigger>
           <TabsTrigger value="activity">
             {t("profile.tabs.activity")}
           </TabsTrigger>
@@ -277,6 +280,9 @@ function ProfileBody({
             />
           </TabsContent>
         ) : null}
+        <TabsContent value="answers">
+          <CandidateAnswers profile={profile} />
+        </TabsContent>
         <TabsContent value="activity">
           <Activity profile={profile} />
         </TabsContent>

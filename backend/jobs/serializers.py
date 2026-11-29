@@ -2,11 +2,12 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 from accounts.models import Membership, User
-from jobs.models import Job, Requirement, StageKind
+from jobs.models import AnswerFormat, Job, Requirement, StageKind
 from jobs.pipeline import MAX_STAGES, Stage
-from jobs.services import RequirementItem
+from jobs.services import QuestionItem, RequirementItem
 
 MAX_REQUIREMENTS = 30
+MAX_QUESTIONS = 10
 
 
 class PersonSerializer(serializers.ModelSerializer):
@@ -25,6 +26,23 @@ class StageSerializer(serializers.Serializer):
     id = serializers.IntegerField(required=False, allow_null=True)
     name = serializers.CharField(max_length=60, allow_blank=True, default="", trim_whitespace=True)
     kind = serializers.ChoiceField(choices=StageKind.choices)
+    invites_to_answer = serializers.BooleanField(default=False)
+
+
+class QuestionSerializer(serializers.Serializer):
+    id = serializers.IntegerField(required=False, allow_null=True)
+    text = serializers.CharField(max_length=500, trim_whitespace=True)
+    formats = serializers.ListField(
+        child=serializers.ChoiceField(choices=AnswerFormat.choices), min_length=1, max_length=3
+    )
+    prep_seconds = serializers.IntegerField(min_value=0, max_value=300, default=30)
+    max_seconds = serializers.IntegerField(min_value=15, max_value=600, default=120)
+    max_chars = serializers.IntegerField(min_value=100, max_value=5000, default=1500)
+    attempts = serializers.IntegerField(min_value=1, max_value=5, default=2)
+
+    def validate_formats(self, value: list[str]) -> list[str]:
+        # Each once, in a stable order.
+        return [choice for choice in AnswerFormat.values if choice in value]
 
 
 class StageListSerializer(serializers.Serializer):
@@ -73,6 +91,7 @@ class JobSerializer(serializers.ModelSerializer):
     hiring_manager_id = serializers.UUIDField(write_only=True, required=False, allow_null=True)
     requirements = RequirementSerializer(many=True, required=False, max_length=MAX_REQUIREMENTS)
     stages = StageSerializer(many=True, required=False, max_length=MAX_STAGES)
+    questions = QuestionSerializer(many=True, required=False, max_length=MAX_QUESTIONS)
 
     class Meta:
         model = Job
@@ -96,6 +115,7 @@ class JobSerializer(serializers.ModelSerializer):
             "hiring_manager_id",
             "requirements",
             "stages",
+            "questions",
             "created_at",
             "updated_at",
             "published_at",
@@ -107,6 +127,7 @@ class JobSerializer(serializers.ModelSerializer):
         data = super().to_representation(instance)
         data["requirements"] = RequirementSerializer(instance.requirements.all(), many=True).data
         data["stages"] = StageSerializer(instance.stages.all(), many=True).data
+        data["questions"] = QuestionSerializer(instance.questions.all(), many=True).data
         return data
 
     def validate_hiring_manager_id(self, value):
@@ -143,13 +164,17 @@ class JobSerializer(serializers.ModelSerializer):
             )
         return attrs
 
-    def split(self) -> tuple[dict, list[RequirementItem] | None, list[Stage] | None]:
-        """Job fields, requirements and stages, each in the shape the services take."""
+    def split(
+        self,
+    ) -> tuple[dict, list[RequirementItem] | None, list[Stage] | None, list[QuestionItem] | None]:
+        """Job fields, requirements, stages and questions, as the services take them."""
         data = dict(self.validated_data)
         requirements = data.pop("requirements", None)
         stages = data.pop("stages", None)
+        questions = data.pop("questions", None)
         return (
             data,
             None if requirements is None else [RequirementItem(**item) for item in requirements],
             None if stages is None else [Stage(**item) for item in stages],
+            None if questions is None else [QuestionItem(**item) for item in questions],
         )

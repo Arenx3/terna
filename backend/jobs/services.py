@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from events.models import EventType
 from events.outbox import emit
-from jobs.models import Job, PipelineStage, Requirement, StageTemplate
+from jobs.models import Job, PipelineStage, Question, Requirement, StageTemplate
 from jobs.pipeline import DEFAULT_PIPELINE, Stage, check_shape
 
 
@@ -18,6 +18,21 @@ class RequirementItem:
     text: str
     kind: str
     id: int | None = None
+
+
+@dataclass(frozen=True)
+class QuestionItem:
+    text: str
+    formats: list[str]
+    prep_seconds: int = 30
+    max_seconds: int = 120
+    max_chars: int = 1500
+    attempts: int = 2
+    id: int | None = None
+
+
+QUESTION_FIELDS = ("text", "formats", "prep_seconds", "max_seconds", "max_chars", "attempts")
+STAGE_FIELDS = ("name", "kind", "invites_to_answer")
 
 
 class UnknownItemError(ValueError):
@@ -43,15 +58,16 @@ class NotDraftError(Exception):
 def template_stages() -> list[Stage]:
     """The company's default pipeline, or Terna's until an admin changes it."""
     rows = StageTemplate.objects.order_by("position")
-    return [Stage(kind=row.kind, name=row.name, id=row.id) for row in rows] or list(
-        DEFAULT_PIPELINE
-    )
+    return [
+        Stage(kind=row.kind, name=row.name, id=row.id, invites_to_answer=row.invites_to_answer)
+        for row in rows
+    ] or list(DEFAULT_PIPELINE)
 
 
 @transaction.atomic
 def save_template(stages: Sequence[Stage]) -> list[Stage]:
     check_shape(stages)
-    _sync(StageTemplate.objects.all(), stages, StageTemplate, ("name", "kind"), "stages")
+    _sync(StageTemplate.objects.all(), stages, StageTemplate, STAGE_FIELDS, "stages")
     return template_stages()
 
 
@@ -62,6 +78,7 @@ def create_job(
     fields: dict,
     requirements: Sequence[RequirementItem] = (),
     stages: Sequence[Stage] | None = None,
+    questions: Sequence[QuestionItem] = (),
 ) -> Job:
     job = Job.objects.create(created_by=created_by, **fields)
     # New rows only: ids from the payload (or the template) mean nothing for a new job.
@@ -72,9 +89,19 @@ def create_job(
         ("text", "kind"),
         "requirements",
     )
-    pipeline = [Stage(kind=s.kind, name=s.name) for s in (stages or template_stages())]
+    pipeline = [
+        Stage(kind=s.kind, name=s.name, invites_to_answer=s.invites_to_answer)
+        for s in (stages or template_stages())
+    ]
     check_shape(pipeline)
-    _sync(job.stages.none(), pipeline, lambda: PipelineStage(job=job), ("name", "kind"), "stages")
+    _sync(job.stages.none(), pipeline, lambda: PipelineStage(job=job), STAGE_FIELDS, "stages")
+    _sync(
+        job.questions.none(),
+        [QuestionItem(**{**vars(item), "id": None}) for item in questions],
+        lambda: Question(job=job),
+        QUESTION_FIELDS,
+        "questions",
+    )
     _emit(EventType.JOB_CREATED, job)
     return job
 
@@ -86,6 +113,7 @@ def update_job(
     fields: dict,
     requirements: Sequence[RequirementItem] | None = None,
     stages: Sequence[Stage] | None = None,
+    questions: Sequence[QuestionItem] | None = None,
 ) -> Job:
     blind_before = job.blind_review
     for name, value in fields.items():
@@ -112,7 +140,11 @@ def update_job(
             _emit(EventType.JOB_REQUIREMENTS_CHANGED, job)
     if stages is not None:
         check_shape(stages)
-        _sync(job.stages.all(), stages, lambda: PipelineStage(job=job), ("name", "kind"), "stages")
+        _sync(job.stages.all(), stages, lambda: PipelineStage(job=job), STAGE_FIELDS, "stages")
+    if questions is not None:
+        _sync(
+            job.questions.all(), questions, lambda: Question(job=job), QUESTION_FIELDS, "questions"
+        )
     if job.status == Job.Status.OPEN and not _has_must_have(job):
         raise PublishBlockedError
     job.save()

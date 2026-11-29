@@ -221,6 +221,14 @@ export const es: Resources = {
   },
   errors: {
     resume_reading: "Ya estamos leyendo este CV. Espera unos segundos.",
+    no_questions:
+      "Esta vacante aún no tiene preguntas. Agrégalas en su configuración.",
+    answers_submitted: "La candidatura ya envió sus respuestas.",
+    answers_expired: "Este enlace venció. Pide uno nuevo a la empresa.",
+    answers_missing: "Responde todas las preguntas antes de enviar.",
+    format_not_allowed: "Esta pregunta no acepta ese tipo de respuesta.",
+    upload_required: "Las grabaciones se suben, no se envían como texto.",
+    too_long: "Es más largo de lo que permite esta pregunta.",
     blind_review:
       "Esta vacante está en revisión ciega. Revela la candidatura para abrir su archivo.",
     not_blind: "Esta candidatura ya no está oculta.",
@@ -366,6 +374,26 @@ export const es: Resources = {
       periods: { month: "Mensual", year: "Anual" },
       owner: "Responsable de la contratación",
       ownerHint: "Revisa la terna final y toma la decisión.",
+      invitesToAnswer: "La etapa {{n}} invita a responder las preguntas",
+      invitesToAnswerHint:
+        "A quien entra a esta etapa le llega el enlace para responder las preguntas de la vacante.",
+      questions: {
+        title: "Preguntas de preselección",
+        hint: "Se responden cuando le acomode a la persona, por escrito, con audio o con video.",
+        empty:
+          "Aún no hay preguntas. No se pedirá nada antes de la entrevista.",
+        add: "Agregar pregunta",
+        text: "Pregunta {{n}}",
+        placeholder: "¿Qué quieres escuchar de la persona?",
+        up: "Subir la pregunta {{n}}",
+        down: "Bajar la pregunta {{n}}",
+        remove: "Quitar la pregunta {{n}}",
+        formats: "Responder en",
+        prep: "Preparación (s)",
+        max: "Máximo (s)",
+        attempts: "Intentos",
+        chars: "Máx. caracteres",
+      },
       blind: {
         title: "Revisión ciega",
         hint: "Evalúa la evidencia, no a la persona.",
@@ -475,6 +503,7 @@ export const es: Resources = {
       comment: "Comentarios",
       email: "Correos",
       screening: "Screening",
+      answers: "Respuestas",
     },
     person: "Persona",
     everyone: "Todas las personas",
@@ -524,6 +553,10 @@ export const es: Resources = {
           "{actor} reveló a {subject} en una revisión ciega: «{{reason}}»",
       },
       comment: { created: "{actor} comentó sobre {subject}" },
+      answers: {
+        invited: "{actor} invitó a {subject} a responder las preguntas",
+        submitted: "{actor} envió sus respuestas",
+      },
       email: {
         queued: "{actor} escribió a {subject}: «{{title}}»",
         sent: "{actor} envió a {subject} «{{title}}»",
@@ -645,6 +678,13 @@ export const es: Resources = {
     moved: "{{name}} pasó a {{stage}}.",
     movedBy: "{{by}} movió a {{name}} a {{stage}}.",
     added: "{{name}} se postuló.",
+    answered: "{{name}} envió sus respuestas.",
+    answers: {
+      invited: "Preguntas enviadas",
+      started: "Respondiendo",
+      submitted: "Respondió",
+      expired: "Enlace vencido",
+    },
     screened:
       "Screening de {{name}}: cumple {{met}} de {{total}} obligatorios.",
     corrected: "{{by}} corrigió el screening de {{name}}.",
@@ -682,6 +722,7 @@ export const es: Resources = {
     rejectedFor: "Descartado: {{reason}}",
     tabs: {
       screening: "Screening",
+      answers: "Respuestas",
       activity: "Actividad",
       emails: "Correos",
       resume: "CV",
@@ -796,6 +837,23 @@ export const es: Resources = {
     markAllRead: "Marcar todo como leído",
     mention: "{actor} te mencionó en {candidate}",
     assigned: "{actor} te asignó para entrevistar a {candidate}",
+  },
+  answers: {
+    format: { text: "Texto", audio: "Audio", video: "Video" },
+    loadError: "No pudimos cargar las respuestas.",
+    invite: "Invitar a responder",
+    resend: "Enviar un enlace nuevo",
+    noQuestions:
+      "Esta vacante no tiene preguntas. Agrégalas en su configuración.",
+    notYet: "Sin respuesta todavía.",
+    state: {
+      none: "Aún no se le invita a responder.",
+      invited: "{{by}} envió el enlace {{time}}. Funciona hasta el {{until}}.",
+      started:
+        "Respondiendo desde que {{by}} envió el enlace {{time}}. Funciona hasta el {{until}}.",
+      submitted: "Envió sus respuestas {{time}}.",
+      expired: "El enlace venció antes de que respondiera.",
+    },
   },
   blind: {
     alias: "Candidatura #{{code}}",
@@ -918,12 +976,15 @@ export const es: Resources = {
       stage_advanced: "Avance de etapa",
       rejection: "Descarte",
       interview_invitation: "Invitación a entrevista",
+      answers_invitation: "Invitación a responder preguntas",
     },
     kindHints: {
       application_received: "Se envía sola cuando alguien se postula.",
       stage_advanced: "Para avisar que alguien pasó a la siguiente etapa.",
       rejection: "Se ofrece al descartar a alguien desde el tablero.",
       interview_invitation: "Para invitar a alguien a una entrevista.",
+      answers_invitation:
+        "El enlace privado para responder las preguntas de la vacante.",
     },
     subject: "Asunto",
     body: "Mensaje",

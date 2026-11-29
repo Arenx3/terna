@@ -17,6 +17,8 @@ class Stage:
     kind: str
     name: str = ""
     id: int | None = None
+    # Candidates who enter this stage are invited to answer the job's questions.
+    invites_to_answer: bool = False
 
 
 # Names left blank: each reader sees the kind's label in their own language.
