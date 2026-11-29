@@ -1,13 +1,15 @@
 """Answers to a job's questions: the team invites and reads, the candidate answers
 through their private link."""
 
+from contextlib import contextmanager
+
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import exceptions, serializers, status
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from answers import services
+from answers import media, services
 from answers.models import Answer, AnswerRequest
 from candidates import blind
 from candidates.access import can_manage
@@ -19,10 +21,18 @@ from tenancy.context import tenant_context
 
 
 class AnswerSerializer(serializers.ModelSerializer):
+    # A short-lived link to play the recording; null for text, and in a blind review.
+    media_url = serializers.SerializerMethodField()
+
     class Meta:
         model = Answer
-        fields = ("format", "text", "updated_at")
+        fields = ("format", "text", "duration_seconds", "media_url", "updated_at")
         read_only_fields = fields
+
+    def get_media_url(self, answer: Answer) -> str | None:
+        if not answer.storage_key or self.context.get("hide_media"):
+            return None
+        return media.playback_url(answer.storage_key, answer.content_type)
 
 
 class QuestionWithAnswerSerializer(serializers.Serializer):
@@ -33,6 +43,8 @@ class QuestionWithAnswerSerializer(serializers.Serializer):
     max_seconds = serializers.IntegerField()
     max_chars = serializers.IntegerField()
     attempts = serializers.IntegerField()
+    # Recording takes started so far, saved or not.
+    takes_used = serializers.IntegerField()
     answer = AnswerSerializer(allow_null=True)
 
 
@@ -60,6 +72,7 @@ def questions_with_answers(application: Application, request: AnswerRequest | No
             "max_seconds": q.max_seconds,
             "max_chars": q.max_chars,
             "attempts": q.attempts,
+            "takes_used": services.takes_used(request, q) if request else 0,
             "answer": answers.get(q.id),
         }
         for q in Question.objects.filter(job_id=application.job_id).order_by("position")
@@ -96,8 +109,10 @@ class AnswersView(ApplicationView):
     @extend_schema(responses={200: AnswersStateSerializer}, tags=["applications"])
     def get(self, request: Request, pk: int) -> Response:
         application = self.get_application(request, pk)
-        data = AnswersStateSerializer(describe(application)).data
-        if blind.hidden(application):
+        hidden = blind.hidden(application)
+        # A voice or a face says who someone is: in a blind review, text only.
+        data = AnswersStateSerializer(describe(application), context={"hide_media": hidden}).data
+        if hidden:
             language = blind.language_of(request)
             for question in data["questions"]:
                 if question["answer"]:
@@ -147,9 +162,43 @@ class PublicAnswersSerializer(serializers.Serializer):
     questions = QuestionWithAnswerSerializer(many=True)
 
 
-class TextAnswerSerializer(serializers.Serializer):
+class AnswerInputSerializer(serializers.Serializer):
+    """A written answer (`text`), or a recording already uploaded (`upload` ticket)."""
+
     format = serializers.ChoiceField(choices=AnswerFormat.choices)
-    text = serializers.CharField(max_length=5000, trim_whitespace=True)
+    text = serializers.CharField(max_length=5000, trim_whitespace=True, required=False)
+    upload = serializers.CharField(max_length=1000, required=False)
+    duration_seconds = serializers.IntegerField(min_value=1, max_value=900, required=False)
+
+    def validate(self, attrs: dict) -> dict:
+        if attrs["format"] == AnswerFormat.TEXT:
+            if not attrs.get("text"):
+                raise serializers.ValidationError({"text": ["Write your answer."]}, code="blank")
+        elif not attrs.get("upload") or not attrs.get("duration_seconds"):
+            raise serializers.ValidationError(
+                {"upload": ["Upload the recording first."]}, code="upload_required"
+            )
+        return attrs
+
+
+# What a take can be recorded in; text is written, not recorded.
+RECORDING_FORMATS = [AnswerFormat.AUDIO.value, AnswerFormat.VIDEO.value]
+
+
+class TakeSerializer(serializers.Serializer):
+    format = serializers.ChoiceField(choices=RECORDING_FORMATS)
+
+
+class RecordingUploadRequestSerializer(serializers.Serializer):
+    format = serializers.ChoiceField(choices=RECORDING_FORMATS)
+    content_type = serializers.CharField(max_length=100)
+    size = serializers.IntegerField(min_value=1)
+
+
+class RecordingUploadSerializer(serializers.Serializer):
+    upload_url = serializers.URLField()
+    ticket = serializers.CharField()
+    content_type = serializers.CharField()
 
 
 class Expired(exceptions.APIException):
@@ -216,43 +265,164 @@ class PublicStartView(PublicAnswersMixin):
             return Response(self.page(answer_request))
 
 
-class PublicAnswerView(PublicAnswersMixin):
-    """One answer. Text goes here; audio and video arrive by upload (see #53)."""
+def _question(answer_request: AnswerRequest, question_id: int) -> Question:
+    question = Question.objects.filter(
+        pk=question_id, job_id=answer_request.application.job_id
+    ).first()
+    if question is None:
+        raise exceptions.NotFound
+    return question
+
+
+class NoTakesLeft(exceptions.APIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = "You used every take this question allows."
+    default_code = "no_takes_left"
+
+
+class TakeNotStarted(exceptions.APIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = "Start a take before uploading a recording."
+    default_code = "take_not_started"
+
+
+class Refused(exceptions.APIException):
+    """A 400 with a `code`, so the candidate's page can say what went wrong."""
+
+    status_code = status.HTTP_400_BAD_REQUEST
+
+
+@contextmanager
+def refusals(question: Question, fmt: str):
+    """The reasons the services refuse an answer, as the API says them."""
+    try:
+        yield
+    except services.ClosedError as exc:
+        raise Closed from exc
+    except services.NoTakesLeftError as exc:
+        raise NoTakesLeft from exc
+    except services.TakeNotStartedError as exc:
+        raise TakeNotStarted from exc
+    except services.FormatNotAllowedError as exc:
+        raise Refused(
+            "This question doesn't take that kind of answer.", "format_not_allowed"
+        ) from exc
+    except services.TooLongError as exc:
+        limit = (
+            f"{question.max_chars} characters"
+            if fmt == AnswerFormat.TEXT
+            else f"{question.max_seconds} seconds"
+        )
+        raise Refused(f"Keep it under {limit}.", "too_long") from exc
+
+
+class PublicTakeView(PublicAnswersMixin):
+    """A take starts: it counts now, so a reload doesn't give it back."""
 
     @extend_schema(
-        request=TextAnswerSerializer, responses={200: PublicAnswersSerializer}, tags=["answers"]
+        request=TakeSerializer, responses={200: PublicAnswersSerializer}, tags=["answers"]
+    )
+    def post(self, request: Request, token: str, question_id: int) -> Response:
+        company_id, request_id = self.found(token)
+        form = TakeSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        fmt = form.validated_data["format"]
+        with tenant_context(company_id):
+            answer_request = self.load(request_id)
+            question = _question(answer_request, question_id)
+            with refusals(question, fmt):
+                services.start_take(answer_request, question, fmt)
+            return Response(self.page(answer_request))
+
+
+class PublicUploadView(PublicAnswersMixin):
+    """Where the browser uploads a recording: a signed URL straight to storage."""
+
+    @extend_schema(
+        request=RecordingUploadRequestSerializer,
+        responses={201: RecordingUploadSerializer},
+        tags=["answers"],
+    )
+    def post(self, request: Request, token: str, question_id: int) -> Response:
+        company_id, request_id = self.found(token)
+        form = RecordingUploadRequestSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        fmt = form.validated_data["format"]
+        content_type = media.content_type_for(fmt, form.validated_data["content_type"])
+        if content_type is None:
+            raise Refused("Record in WebM, Ogg or MP4.", "unsupported_recording")
+        if form.validated_data["size"] > media.MAX_BYTES[fmt]:
+            raise Refused("The recording is too large.", "recording_too_large")
+        with tenant_context(company_id):
+            answer_request = self.load(request_id)
+            question = _question(answer_request, question_id)
+            with refusals(question, fmt):
+                services.check_recording(answer_request, question, fmt)
+            signed = media.ticket(
+                request_id=answer_request.id,
+                question_id=question.id,
+                fmt=fmt,
+                content_type=content_type,
+                company_id=company_id,
+            )
+        return Response(
+            RecordingUploadSerializer({**signed, "content_type": content_type}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class PublicAnswerView(PublicAnswersMixin):
+    """One answer: written here, or a recording uploaded before (`upload` ticket)."""
+
+    @extend_schema(
+        request=AnswerInputSerializer, responses={200: PublicAnswersSerializer}, tags=["answers"]
     )
     def put(self, request: Request, token: str, question_id: int) -> Response:
         company_id, request_id = self.found(token)
-        form = TextAnswerSerializer(data=request.data)
+        form = AnswerInputSerializer(data=request.data)
         form.is_valid(raise_exception=True)
+        data = form.validated_data
         with tenant_context(company_id):
             answer_request = self.load(request_id)
-            question = Question.objects.filter(
-                pk=question_id, job_id=answer_request.application.job_id
-            ).first()
-            if question is None:
-                raise exceptions.NotFound
-            if form.validated_data["format"] != AnswerFormat.TEXT:
-                raise exceptions.ValidationError(
-                    {"format": ["Audio and video answers are uploaded, not sent as text."]},
-                    code="upload_required",
-                )
-            try:
-                services.answer_text(answer_request, question, form.validated_data["text"])
-            except services.ClosedError as exc:
-                raise Closed from exc
-            except services.FormatNotAllowedError as exc:
-                raise exceptions.ValidationError(
-                    {"format": ["This question doesn't take written answers."]},
-                    code="format_not_allowed",
-                ) from exc
-            except services.TooLongError as exc:
-                raise exceptions.ValidationError(
-                    {"text": [f"Keep it under {question.max_chars} characters."]},
-                    code="too_long",
-                ) from exc
+            question = _question(answer_request, question_id)
+            with refusals(question, data["format"]):
+                if data["format"] == AnswerFormat.TEXT:
+                    services.answer_text(answer_request, question, data["text"])
+                else:
+                    self.save_recording(answer_request, question, data, company_id)
             return Response(self.page(answer_request))
+
+    def save_recording(self, answer_request, question, data: dict, company_id) -> None:
+        try:
+            upload = media.read_ticket(
+                data["upload"], request_id=answer_request.id, question_id=question.id
+            )
+            if upload["f"] != data["format"]:
+                raise media.InvalidRecordingError("bad_ticket")
+            # Refuse before moving the file, so a refusal leaves nothing behind.
+            services.check_recording(
+                answer_request, question, upload["f"], data["duration_seconds"]
+            )
+            size = media.inspect(upload["k"], upload["f"], upload["t"])
+        except media.InvalidRecordingError as exc:
+            raise Refused(
+                "This isn't a recording we can use. Record it again.", "invalid_recording"
+            ) from exc
+        extension = media.CONTENT_TYPES[upload["f"]][upload["t"]]
+        key = media.promote(upload["k"], company_id, extension)
+        try:
+            services.answer_recording(
+                answer_request,
+                question,
+                fmt=upload["f"],
+                storage_key=key,
+                content_type=upload["t"],
+                size=size,
+                duration_seconds=data["duration_seconds"],
+            )
+        except Exception:
+            media.discard(key)
+            raise
 
 
 class PublicSubmitView(PublicAnswersMixin):

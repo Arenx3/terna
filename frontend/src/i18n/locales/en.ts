@@ -224,6 +224,12 @@ export const en = {
     format_not_allowed: "This question doesn't take that kind of answer.",
     upload_required: "Recordings are uploaded, not sent as text.",
     too_long: "That's longer than this question allows.",
+    no_takes_left: "You used every take this question allows.",
+    take_not_started: "Start a take before saving a recording.",
+    invalid_recording: "We couldn't use that recording. Record it again.",
+    unsupported_recording:
+      "This browser records in a format we can't take. Try a recent Chrome, Firefox or Safari.",
+    recording_too_large: "The recording is too large. Record a shorter one.",
     blind_review:
       "This job is in blind review. Reveal the candidate to open their file.",
     not_blind: "This candidate isn't hidden anymore.",
@@ -833,6 +839,90 @@ export const en = {
         "Answering since {{by}} sent the link {{time}}. It works until {{until}}.",
       submitted: "Answers sent {{time}}.",
       expired: "The link expired before they answered.",
+    },
+  },
+  respond: {
+    title: "Questions for {{job}}",
+    titleShort: "Your answers",
+    missingTitle: "This link doesn't work",
+    missingHint:
+      "Check that you copied the whole link from the email, or ask the company for a new one.",
+    expiredTitle: "This link expired",
+    expiredHint:
+      "Write to the company and ask for a new one. Your answers so far are kept.",
+    hello: "Hi, {{name}}",
+    intro_one:
+      "{{company}} would like to hear from you before the interview: {{count}} question, about {{minutes}} minutes.",
+    intro_other:
+      "{{company}} would like to hear from you before the interview: {{count}} questions, about {{minutes}} minutes.",
+    tips: {
+      formats:
+        "Answer each one in writing, audio or video, whichever the question allows and you prefer.",
+      prepare:
+        "Before recording you get time to prepare, and you can see and hear yourself first. A take counts once it starts.",
+      pause:
+        "You can stop and come back later with the same link; what you saved stays.",
+      until: "The link works until {{date}}.",
+    },
+    privacy:
+      "Your answers are seen only by the people hiring for this job, and kept as the privacy notice you accepted says.",
+    begin: "Start",
+    counter: "Question {{n}} of {{total}}",
+    how: "How do you want to answer?",
+    yourAnswer: "Your answer",
+    chars: "{{count}} / {{max}}",
+    save: "Save answer",
+    update: "Save changes",
+    saved: "Saved.",
+    recordingSaved: "Recording saved ({{time}}).",
+    recordAgain_one: "Record again ({{count}} take left)",
+    recordAgain_other: "Record again ({{count}} takes left)",
+    noTakes:
+      "You used every take this question allows. Your last recording is the one saved.",
+    noTakesLost:
+      "You used every take of this question without saving one. Ask the company to send you the link again to get them back.",
+    uploading: "Uploading… {{percent}}%",
+    navigation: "Questions",
+    previous: "Previous",
+    next: "Next",
+    toReview: "Review and send",
+    reviewTitle: "Review your answers",
+    missing: "Not answered",
+    change: "Change",
+    answer: "Answer",
+    send: "Send answers",
+    progress: "{{answered}} of {{total}} answered",
+    sentTitle: "Your answers were sent",
+    sentHint:
+      "Thank you. The team at {{company}} will review them and write to you.",
+    recorder: {
+      camera: "Your camera",
+      clock: "{{elapsed}} / {{max}}",
+      asking: "Allow the camera and microphone when your browser asks.",
+      level: "Microphone level",
+      levelHint: "Speak to check the microphone picks you up.",
+      prepare: "Prepare and record",
+      start: "Start recording",
+      startNow: "Start now",
+      stop: "Stop",
+      keep: "Use this recording",
+      again_one: "Record again ({{count}} left)",
+      again_other: "Record again ({{count}} left)",
+      limits_one: "Up to {{time}} · {{count}} take left",
+      limits_other: "Up to {{time}} · {{count}} takes left",
+      noneLeft: "No takes left for this question.",
+      preparing: "Get ready: recording starts in {{seconds}} seconds.",
+      recording: "Recording. You have up to {{time}}.",
+      tenLeft: "10 seconds left.",
+      done: "Recording finished: {{time}}. Watch it back before keeping it.",
+      problem: {
+        permission:
+          "Your browser didn't allow the camera or microphone. Allow them in the address bar, or choose another way to answer.",
+        device:
+          "We couldn't find a camera or microphone. Connect one, or choose another way to answer.",
+        unsupported:
+          "This browser can't record. Try a recent Chrome, Firefox or Safari, or choose another way to answer.",
+      },
     },
   },
   blind: {

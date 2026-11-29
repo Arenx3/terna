@@ -28,9 +28,43 @@ export interface paths {
       cookie?: never
     }
     get?: never
-    /** @description One answer. Text goes here; audio and video arrive by upload (see #53). */
+    /** @description One answer: written here, or a recording uploaded before (`upload` ticket). */
     put: operations["answers_questions_update"]
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/answers/{token}/questions/{question_id}/takes/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description A take starts: it counts now, so a reload doesn't give it back. */
+    post: operations["answers_questions_takes_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/answers/{token}/questions/{question_id}/upload/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description Where the browser uploads a recording: a signed URL straight to storage. */
+    post: operations["answers_questions_upload_create"]
     delete?: never
     options?: never
     head?: never
@@ -1152,6 +1186,9 @@ export interface components {
     Answer: {
       readonly format: components["schemas"]["AnswerFormatEnum"]
       readonly text: string
+      /** Duration */
+      readonly duration_seconds: number
+      readonly media_url: string | null
       /** Format: date-time */
       readonly updated_at: string
     }
@@ -1162,6 +1199,13 @@ export interface components {
      * @enum {string}
      */
     AnswerFormatEnum: "text" | "audio" | "video"
+    /** @description A written answer (`text`), or a recording already uploaded (`upload` ticket). */
+    AnswerInputRequest: {
+      format: components["schemas"]["AnswerFormatEnum"]
+      text?: string
+      upload?: string
+      duration_seconds?: number
+    }
     AnswersCompany: {
       name: string
     }
@@ -1993,7 +2037,25 @@ export interface components {
       max_seconds: number
       max_chars: number
       attempts: number
+      takes_used: number
       answer: components["schemas"]["Answer"] | null
+    }
+    /**
+     * @description * `audio` - audio
+     *     * `video` - video
+     * @enum {string}
+     */
+    RecordingFormatEnum: "audio" | "video"
+    RecordingUpload: {
+      /** Format: uri */
+      upload_url: string
+      ticket: string
+      content_type: string
+    }
+    RecordingUploadRequestRequest: {
+      format: components["schemas"]["RecordingFormatEnum"]
+      content_type: string
+      size: number
     }
     Redaction: {
       kind: components["schemas"]["RedactionKindEnum"]
@@ -2304,6 +2366,9 @@ export interface components {
       /** Format: uuid */
       company_id: string
     }
+    TakeRequest: {
+      format: components["schemas"]["RecordingFormatEnum"]
+    }
     Teammate: {
       /** Format: uuid */
       readonly id: string
@@ -2341,10 +2406,6 @@ export interface components {
       | "rejection"
       | "interview_invitation"
       | "answers_invitation"
-    TextAnswerRequest: {
-      format: components["schemas"]["AnswerFormatEnum"]
-      text: string
-    }
     TimelineEvent: {
       readonly id: number
       readonly type: components["schemas"]["EventTypeEnum"]
@@ -2452,9 +2513,9 @@ export interface operations {
     }
     requestBody: {
       content: {
-        "application/json": components["schemas"]["TextAnswerRequest"]
-        "application/x-www-form-urlencoded": components["schemas"]["TextAnswerRequest"]
-        "multipart/form-data": components["schemas"]["TextAnswerRequest"]
+        "application/json": components["schemas"]["AnswerInputRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["AnswerInputRequest"]
+        "multipart/form-data": components["schemas"]["AnswerInputRequest"]
       }
     }
     responses: {
@@ -2464,6 +2525,62 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["PublicAnswers"]
+        }
+      }
+    }
+  }
+  answers_questions_takes_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        question_id: number
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TakeRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["TakeRequest"]
+        "multipart/form-data": components["schemas"]["TakeRequest"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PublicAnswers"]
+        }
+      }
+    }
+  }
+  answers_questions_upload_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        question_id: number
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RecordingUploadRequestRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["RecordingUploadRequestRequest"]
+        "multipart/form-data": components["schemas"]["RecordingUploadRequestRequest"]
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["RecordingUpload"]
         }
       }
     }

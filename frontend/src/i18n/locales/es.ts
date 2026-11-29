@@ -229,6 +229,12 @@ export const es: Resources = {
     format_not_allowed: "Esta pregunta no acepta ese tipo de respuesta.",
     upload_required: "Las grabaciones se suben, no se envían como texto.",
     too_long: "Es más largo de lo que permite esta pregunta.",
+    no_takes_left: "Usaste todos los intentos que permite esta pregunta.",
+    take_not_started: "Empieza un intento antes de guardar una grabación.",
+    invalid_recording: "No pudimos usar esa grabación. Grábala de nuevo.",
+    unsupported_recording:
+      "Este navegador graba en un formato que no aceptamos. Prueba un Chrome, Firefox o Safari reciente.",
+    recording_too_large: "La grabación pesa demasiado. Graba una más corta.",
     blind_review:
       "Esta vacante está en revisión ciega. Revela la candidatura para abrir su archivo.",
     not_blind: "Esta candidatura ya no está oculta.",
@@ -853,6 +859,90 @@ export const es: Resources = {
         "Respondiendo desde que {{by}} envió el enlace {{time}}. Funciona hasta el {{until}}.",
       submitted: "Envió sus respuestas {{time}}.",
       expired: "El enlace venció antes de que respondiera.",
+    },
+  },
+  respond: {
+    title: "Preguntas para {{job}}",
+    titleShort: "Tus respuestas",
+    missingTitle: "Este enlace no funciona",
+    missingHint:
+      "Revisa que copiaste el enlace completo del correo, o pide uno nuevo a la empresa.",
+    expiredTitle: "Este enlace venció",
+    expiredHint:
+      "Escribe a la empresa para pedir uno nuevo. Lo que ya respondiste se conserva.",
+    hello: "Hola, {{name}}",
+    intro_one:
+      "En {{company}} queremos escucharte antes de la entrevista: {{count}} pregunta, unos {{minutes}} minutos.",
+    intro_other:
+      "En {{company}} queremos escucharte antes de la entrevista: {{count}} preguntas, unos {{minutes}} minutos.",
+    tips: {
+      formats:
+        "Responde cada una por escrito, con audio o con video, según lo que permita la pregunta y prefieras.",
+      prepare:
+        "Antes de grabar tienes tiempo para prepararte, y puedes verte y escucharte primero. Cada intento cuenta desde que empieza.",
+      pause:
+        "Puedes parar y volver después con el mismo enlace; lo que guardaste se queda.",
+      until: "El enlace funciona hasta el {{date}}.",
+    },
+    privacy:
+      "Tus respuestas solo las ve el equipo que contrata para esta vacante, y se guardan como dice el aviso de privacidad que aceptaste.",
+    begin: "Empezar",
+    counter: "Pregunta {{n}} de {{total}}",
+    how: "¿Cómo quieres responder?",
+    yourAnswer: "Tu respuesta",
+    chars: "{{count}} / {{max}}",
+    save: "Guardar respuesta",
+    update: "Guardar cambios",
+    saved: "Guardada.",
+    recordingSaved: "Grabación guardada ({{time}}).",
+    recordAgain_one: "Grabar de nuevo (te queda {{count}} intento)",
+    recordAgain_other: "Grabar de nuevo (te quedan {{count}} intentos)",
+    noTakes:
+      "Usaste todos los intentos de esta pregunta. Se queda tu última grabación.",
+    noTakesLost:
+      "Usaste todos los intentos de esta pregunta sin guardar una grabación. Pide a la empresa que te envíe el enlace de nuevo para recuperarlos.",
+    uploading: "Subiendo… {{percent}} %",
+    navigation: "Preguntas",
+    previous: "Anterior",
+    next: "Siguiente",
+    toReview: "Revisar y enviar",
+    reviewTitle: "Revisa tus respuestas",
+    missing: "Sin responder",
+    change: "Cambiar",
+    answer: "Responder",
+    send: "Enviar respuestas",
+    progress: "{{answered}} de {{total}} respondidas",
+    sentTitle: "Enviaste tus respuestas",
+    sentHint: "Gracias. El equipo de {{company}} las revisará y te escribirá.",
+    recorder: {
+      camera: "Tu cámara",
+      clock: "{{elapsed}} / {{max}}",
+      asking:
+        "Permite la cámara y el micrófono cuando tu navegador lo pregunte.",
+      level: "Nivel del micrófono",
+      levelHint: "Habla para revisar que el micrófono te escuche.",
+      prepare: "Prepararme y grabar",
+      start: "Empezar a grabar",
+      startNow: "Empezar ya",
+      stop: "Detener",
+      keep: "Usar esta grabación",
+      again_one: "Grabar de nuevo (queda {{count}})",
+      again_other: "Grabar de nuevo (quedan {{count}})",
+      limits_one: "Hasta {{time}} · te queda {{count}} intento",
+      limits_other: "Hasta {{time}} · te quedan {{count}} intentos",
+      noneLeft: "Ya no quedan intentos para esta pregunta.",
+      preparing: "Prepárate: la grabación empieza en {{seconds}} segundos.",
+      recording: "Grabando. Tienes hasta {{time}}.",
+      tenLeft: "Quedan 10 segundos.",
+      done: "Terminó la grabación: {{time}}. Mírala antes de guardarla.",
+      problem: {
+        permission:
+          "Tu navegador no permitió la cámara o el micrófono. Permítelos en la barra de direcciones, o elige otra forma de responder.",
+        device:
+          "No encontramos cámara o micrófono. Conecta uno, o elige otra forma de responder.",
+        unsupported:
+          "Este navegador no puede grabar. Prueba un Chrome, Firefox o Safari reciente, o elige otra forma de responder.",
+      },
     },
   },
   blind: {

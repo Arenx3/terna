@@ -55,7 +55,8 @@ def answers_url(token: str) -> str:
 
 def invite(application: Application, *, by=None) -> tuple[AnswerRequest, str]:
     """Send the candidate a link to answer. Inviting again sends a new link, valid for
-    another week, and keeps what they already answered."""
+    another week, and keeps what they already answered; takes spent on a question
+    they haven't answered come back."""
     from messaging import sending
     from messaging.models import TemplateKind
 
@@ -69,6 +70,9 @@ def invite(application: Application, *, by=None) -> tuple[AnswerRequest, str]:
             raise AlreadySubmittedError
         if request is None:
             request = AnswerRequest(application=application)
+        else:
+            answered = {str(pk) for pk in request.answers.values_list("question_id", flat=True)}
+            request.takes = {pk: n for pk, n in request.takes.items() if pk in answered}
         request.token_hash = hash_token(token)
         request.invited_at = timezone.now()
         request.expires_at = request.invited_at + VALID_FOR
@@ -141,6 +145,11 @@ def answer_text(request: AnswerRequest, question: Question, text: str) -> Answer
         raise FormatNotAllowedError
     if len(text) > question.max_chars:
         raise TooLongError
+    previous = (
+        Answer.objects.filter(request=request, question=question)
+        .values_list("storage_key", flat=True)
+        .first()
+    )
     answer, _ = Answer.objects.update_or_create(
         request=request,
         question=question,
@@ -149,8 +158,104 @@ def answer_text(request: AnswerRequest, question: Question, text: str) -> Answer
             "question_text": question.text,
             "format": AnswerFormat.TEXT,
             "text": text,
+            "storage_key": "",
+            "content_type": "",
+            "size": 0,
+            "duration_seconds": 0,
         },
     )
+    if previous:
+        from answers import media
+
+        transaction.on_commit(lambda: media.discard(previous))
+    return answer
+
+
+class NoTakesLeftError(Exception):
+    """Every take this question allows was already started."""
+
+
+class TakeNotStartedError(Exception):
+    """A recording arrived for a question nobody started a take of."""
+
+
+def takes_used(request: AnswerRequest, question: Question) -> int:
+    return int(request.takes.get(str(question.id), 0))
+
+
+def _check_recordable(question: Question, fmt: str) -> None:
+    if fmt not in question.formats or fmt == AnswerFormat.TEXT:
+        raise FormatNotAllowedError
+
+
+def start_take(request: AnswerRequest, question: Question, fmt: str) -> AnswerRequest:
+    """Count a take as it starts, not when it's saved: a reload doesn't give it back."""
+    _check_recordable(question, fmt)
+    with transaction.atomic():
+        request.takes = (
+            AnswerRequest.objects.select_for_update()
+            .values_list("takes", flat=True)
+            .get(pk=request.pk)
+        )
+        start(request)
+        used = takes_used(request, question)
+        if used >= question.attempts:
+            raise NoTakesLeftError
+        request.takes = {**request.takes, str(question.id): used + 1}
+        request.save(update_fields=["takes"])
+    return request
+
+
+def check_recording(
+    request: AnswerRequest, question: Question, fmt: str, duration_seconds: int = 0
+) -> None:
+    """Before an upload, and before keeping it: the request is open, the format
+    allowed, a take started, and the recording within the limit."""
+    from answers import media
+
+    start(request)
+    _check_recordable(question, fmt)
+    if not takes_used(request, question):
+        raise TakeNotStartedError
+    if duration_seconds > question.max_seconds + media.DURATION_GRACE_SECONDS:
+        raise TooLongError
+
+
+def answer_recording(
+    request: AnswerRequest,
+    question: Question,
+    *,
+    fmt: str,
+    storage_key: str,
+    content_type: str,
+    size: int,
+    duration_seconds: int,
+) -> Answer:
+    """Keep an uploaded recording as the answer. A new take replaces the last one."""
+    from answers import media
+
+    check_recording(request, question, fmt, duration_seconds)
+    previous = (
+        Answer.objects.filter(request=request, question=question)
+        .values_list("storage_key", flat=True)
+        .first()
+    )
+    answer, _ = Answer.objects.update_or_create(
+        request=request,
+        question=question,
+        defaults={
+            "company_id": request.company_id,
+            "question_text": question.text,
+            "format": fmt,
+            "text": "",
+            "storage_key": storage_key,
+            "content_type": content_type,
+            "size": size,
+            "duration_seconds": duration_seconds,
+        },
+    )
+    if previous and previous != storage_key:
+        transaction.on_commit(lambda: media.discard(previous))
     return answer
 
 

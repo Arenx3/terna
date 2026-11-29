@@ -8,6 +8,7 @@ import { GuestOnly, RequireAuth } from "@/components/route-guards"
 import { AcceptInvitationPage } from "@/pages/accept-invitation-page"
 import { ApplicationPage } from "@/pages/application-page"
 import { AuditPage } from "@/pages/audit-page"
+import { AnswersPage } from "@/pages/answers-page"
 import { CareersPage } from "@/pages/careers-page"
 import { DictionaryPage } from "@/pages/dictionary-page"
 import { EmailsPage } from "@/pages/emails-page"
@@ -53,6 +54,8 @@ export const router = createBrowserRouter([
       },
     ],
   },
+  // A candidate answering the job's questions, from their private link.
+  { path: "answers/:token", element: <AnswersPage /> },
   {
     // Public: no session needed, and none is restored.
     path: "careers/:slug",
