@@ -1,4 +1,10 @@
-import { expect, test, type Browser, type Page } from "@playwright/test"
+import {
+  expect,
+  test,
+  type Browser,
+  type Page,
+  type Route,
+} from "@playwright/test"
 
 import {
   applyAs,
@@ -187,6 +193,164 @@ test.describe("without a camera", () => {
     await expect(
       candidate.getByRole("heading", { name: "Your answers were sent" })
     ).toBeVisible()
+    await candidate.close()
+  })
+})
+
+/** Swap the take kept in the browser for an 11 MB WebM: three parts to upload. */
+async function enlargePendingTake(page: Page) {
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("terna", 1)
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    // EBML, then the DocType "webm": what storage checks the file starts with.
+    const header = new Uint8Array([
+      0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81, 0x01, 0x42, 0x82, 0x84,
+      0x77, 0x65, 0x62, 0x6d,
+    ])
+    const blob = new Blob([header, new Uint8Array(11 * 1024 * 1024)], {
+      type: "video/webm",
+    })
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction("pending-takes", "readwrite")
+      const cursor = transaction.objectStore("pending-takes").openCursor()
+      cursor.onsuccess = () => {
+        if (!cursor.result) return
+        cursor.result.update({ ...cursor.result.value, blob })
+        cursor.result.continue()
+      }
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error)
+    })
+    db.close()
+  })
+}
+
+const pendingTakeCount = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const request = indexedDB.open("terna", 1)
+        request.onsuccess = () => {
+          const count = request.result
+            .transaction("pending-takes")
+            .objectStore("pending-takes")
+            .count()
+          count.onsuccess = () => resolve(count.result)
+        }
+      })
+  )
+
+test.describe("on a bad connection", () => {
+  test("a take survives a reload, and a cut upload resumes where it stopped", async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(180_000)
+    const { link } = await invitedCandidate(page, browser, "respond-resume")
+    const context = await browser.newContext({
+      permissions: ["camera", "microphone"],
+    })
+    const candidate = await context.newPage()
+
+    // Every part PUT to storage, by number; part 2 is where things go wrong.
+    const sent = new Map<number, number>()
+    const finished = new Set<number>()
+    let onPart2: ((route: Route) => Promise<void>) | null = null
+    await candidate.route(/[?&]partNumber=\d+/, async (route) => {
+      if (route.request().method() !== "PUT") return route.continue()
+      const part = Number(
+        new URL(route.request().url()).searchParams.get("partNumber")
+      )
+      sent.set(part, (sent.get(part) ?? 0) + 1)
+      if (part === 2 && onPart2) {
+        const trouble = onPart2
+        onPart2 = null
+        return trouble(route)
+      }
+      const response = await route.fetch()
+      await route.fulfill({ response })
+      finished.add(part)
+    })
+    const partsOneAndThree = () =>
+      expect.poll(() => finished.has(1) && finished.has(3)).toBe(true)
+
+    await candidate.goto(link)
+    await candidate.getByRole("button", { name: "Start" }).click()
+    await candidate
+      .getByRole("group", { name: "How do you want to answer?" })
+      .getByText("Video")
+      .click()
+    await candidate.getByRole("button", { name: "Prepare and record" }).click()
+    // The countdown starts it.
+    await expect(candidate.getByRole("button", { name: "Stop" })).toBeVisible()
+    await candidate.waitForTimeout(1_500)
+    await candidate.getByRole("button", { name: "Stop" }).click()
+    await expect(
+      candidate.getByRole("button", { name: "Use this recording" })
+    ).toBeVisible()
+
+    // The page goes away before the take is saved: it's still there, take spent.
+    await candidate.reload()
+    await expect(
+      candidate.getByRole("heading", { name: QUESTION })
+    ).toBeVisible()
+    await expect(
+      candidate.getByText(/We kept the recording you made before/)
+    ).toBeVisible()
+    await expect(
+      candidate.getByRole("button", { name: "Record again (1 left)" })
+    ).toBeVisible()
+
+    // A longer take, three parts. The connection drops while part 2 goes.
+    await enlargePendingTake(candidate)
+    await candidate.reload()
+    onPart2 = async (route) => {
+      await partsOneAndThree()
+      await context.setOffline(true)
+      await route.abort("internetdisconnected")
+    }
+    await candidate.getByRole("button", { name: "Use this recording" }).click()
+    await expect(candidate.getByText(/No connection/)).toBeVisible()
+    await context.setOffline(false)
+    await expect(candidate.getByText(/Recording saved/)).toBeVisible({
+      timeout: 30_000,
+    })
+    // Back online, only what was missing went again.
+    expect(Object.fromEntries(sent)).toEqual({ 1: 1, 2: 2, 3: 1 })
+    expect(await pendingTakeCount(candidate)).toBe(0)
+
+    // The last take: the page reloads halfway through its upload, and goes on.
+    sent.clear()
+    finished.clear()
+    await candidate
+      .getByRole("button", { name: "Record again (1 take left)" })
+      .click()
+    await candidate.getByRole("button", { name: "Prepare and record" }).click()
+    // The countdown starts it.
+    await expect(candidate.getByRole("button", { name: "Stop" })).toBeVisible()
+    await candidate.waitForTimeout(1_500)
+    await candidate.getByRole("button", { name: "Stop" }).click()
+    await expect(
+      candidate.getByRole("button", { name: "Use this recording" })
+    ).toBeVisible()
+    await enlargePendingTake(candidate)
+    await candidate.reload()
+    let held: Route | null = null
+    onPart2 = async (route) => {
+      held = route
+    }
+    await candidate.getByRole("button", { name: "Use this recording" }).click()
+    await partsOneAndThree()
+    await expect.poll(() => held !== null).toBe(true)
+    await candidate.reload()
+    await (held as Route | null)?.abort().catch(() => undefined)
+    await expect(candidate.getByText(/Recording saved/)).toBeVisible({
+      timeout: 30_000,
+    })
+    expect(Object.fromEntries(sent)).toEqual({ 1: 1, 2: 2, 3: 1 })
     await candidate.close()
   })
 })

@@ -196,9 +196,29 @@ class RecordingUploadRequestSerializer(serializers.Serializer):
 
 
 class RecordingUploadSerializer(serializers.Serializer):
-    upload_url = serializers.URLField()
     ticket = serializers.CharField()
     content_type = serializers.CharField()
+    part_size = serializers.IntegerField()
+    part_count = serializers.IntegerField()
+
+
+class UploadTicketSerializer(serializers.Serializer):
+    ticket = serializers.CharField(max_length=2000)
+
+
+class PartUrlSerializer(serializers.Serializer):
+    part_number = serializers.IntegerField()
+    url = serializers.URLField()
+
+
+class UploadProgressSerializer(serializers.Serializer):
+    """The parts storage has (`uploaded`), and where to send the next missing ones.
+    No `urls` left means every part arrived."""
+
+    part_size = serializers.IntegerField()
+    part_count = serializers.IntegerField()
+    uploaded = serializers.ListField(child=serializers.IntegerField())
+    urls = PartUrlSerializer(many=True)
 
 
 class Expired(exceptions.APIException):
@@ -292,6 +312,22 @@ class Refused(exceptions.APIException):
     status_code = status.HTTP_400_BAD_REQUEST
 
 
+class UploadGone(exceptions.APIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = "This upload can't resume any more. Start it again."
+    default_code = "recording_upload_expired"
+
+
+class UploadIncomplete(exceptions.APIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = "Some parts of the recording haven't arrived yet."
+    default_code = "upload_incomplete"
+
+
+def _invalid() -> Refused:
+    return Refused("This isn't a recording we can use. Record it again.", "invalid_recording")
+
+
 @contextmanager
 def refusals(question: Question, fmt: str):
     """The reasons the services refuse an answer, as the API says them."""
@@ -336,7 +372,8 @@ class PublicTakeView(PublicAnswersMixin):
 
 
 class PublicUploadView(PublicAnswersMixin):
-    """Where the browser uploads a recording: a signed URL straight to storage."""
+    """An upload opens in storage. The browser sends the recording there in parts,
+    straight, and asks `parts/` where to send each one."""
 
     @extend_schema(
         request=RecordingUploadRequestSerializer,
@@ -358,17 +395,56 @@ class PublicUploadView(PublicAnswersMixin):
             question = _question(answer_request, question_id)
             with refusals(question, fmt):
                 services.check_recording(answer_request, question, fmt)
-            signed = media.ticket(
+            size = form.validated_data["size"]
+            ticket = media.begin(
                 request_id=answer_request.id,
                 question_id=question.id,
                 fmt=fmt,
                 content_type=content_type,
+                size=size,
                 company_id=company_id,
             )
         return Response(
-            RecordingUploadSerializer({**signed, "content_type": content_type}).data,
+            RecordingUploadSerializer(
+                {
+                    "ticket": ticket,
+                    "content_type": content_type,
+                    "part_size": media.PART_BYTES,
+                    "part_count": media.part_count(size),
+                }
+            ).data,
             status=status.HTTP_201_CREATED,
         )
+
+
+class PublicUploadPartsView(PublicAnswersMixin):
+    """Where an upload stands, by what storage has, not by what the browser remembers:
+    after a cut or a reload, it goes on from the last part that arrived."""
+
+    @extend_schema(
+        request=UploadTicketSerializer, responses={200: UploadProgressSerializer}, tags=["answers"]
+    )
+    def post(self, request: Request, token: str, question_id: int) -> Response:
+        company_id, request_id = self.found(token)
+        form = UploadTicketSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        with tenant_context(company_id):
+            answer_request = self.load(request_id)
+            question = _question(answer_request, question_id)
+            try:
+                upload = media.read_ticket(
+                    form.validated_data["ticket"],
+                    request_id=answer_request.id,
+                    question_id=question.id,
+                )
+                with refusals(question, upload["f"]):
+                    services.check_recording(answer_request, question, upload["f"])
+                state = media.progress(upload)
+            except media.UploadGoneError as exc:
+                raise UploadGone from exc
+            except media.InvalidRecordingError as exc:
+                raise _invalid() from exc
+        return Response(UploadProgressSerializer(state).data)
 
 
 class PublicAnswerView(PublicAnswersMixin):
@@ -399,17 +475,31 @@ class PublicAnswerView(PublicAnswersMixin):
             )
             if upload["f"] != data["format"]:
                 raise media.InvalidRecordingError("bad_ticket")
-            # Refuse before moving the file, so a refusal leaves nothing behind.
-            services.check_recording(
-                answer_request, question, upload["f"], data["duration_seconds"]
-            )
-            size = media.inspect(upload["k"], upload["f"], upload["t"])
+        except media.UploadGoneError as exc:
+            raise UploadGone from exc
         except media.InvalidRecordingError as exc:
-            raise Refused(
-                "This isn't a recording we can use. Record it again.", "invalid_recording"
-            ) from exc
-        extension = media.CONTENT_TYPES[upload["f"]][upload["t"]]
-        key = media.promote(upload["k"], company_id, extension)
+            raise _invalid() from exc
+        # Kept already: a retry after the answer to the first request was lost.
+        if Answer.objects.filter(
+            request=answer_request,
+            question=question,
+            storage_key=media.final_key(upload, company_id),
+        ).exists():
+            return
+        # Refuse before joining or moving the file, so a refusal leaves nothing behind.
+        services.check_recording(answer_request, question, upload["f"], data["duration_seconds"])
+        try:
+            media.complete(upload)
+        except media.UploadGoneError as exc:
+            raise UploadGone from exc
+        except media.IncompleteUploadError as exc:
+            raise UploadIncomplete from exc
+        try:
+            size = media.inspect(upload)
+        except media.InvalidRecordingError as exc:
+            media.discard(upload["k"])
+            raise _invalid() from exc
+        key = media.promote(upload, company_id)
         try:
             services.answer_recording(
                 answer_request,

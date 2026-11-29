@@ -1,18 +1,29 @@
-"""Recorded answers in object storage. The browser uploads straight to storage with a
-signed URL; Django signs it, then reads a few bytes to check the file is really audio
-or video, as the résumés are checked."""
+"""Recorded answers in object storage. The browser uploads straight to storage, in
+parts, with signed URLs; Django never sees the bytes. A cut connection, or a reload,
+resumes from the last part storage confirmed. Keeping the recording checks a few of
+its bytes, so it's really audio or video, as the résumés are checked."""
 
+import math
+import re
 import uuid
+from datetime import timedelta
 
 from botocore.exceptions import ClientError
 from django.conf import settings
 from django.core import signing
+from django.utils import timezone
 
-from candidates.storage import INCOMING_PREFIX, download_url, upload_url
+from candidates.storage import INCOMING_PREFIX, download_url
 from core.storage import s3_client
 
 TICKET_SALT = "answers.recording-upload"
-TICKET_MAX_AGE = 60 * 60
+# An upload can resume for this long; after it, storage drops its parts.
+TICKET_MAX_AGE = 12 * 60 * 60
+# Storage's smallest part (all but the last). Small parts lose less when a connection drops.
+PART_BYTES = 5 * 1024 * 1024
+# Signed part URLs handed out at a time: each round asks storage again what arrived.
+PARTS_PER_ROUND = 10
+PART_URL_SECONDS = 60 * 60
 # Generous for a few minutes of browser video (VP8/VP9 or H.264), tight for audio.
 MAX_BYTES = {"video": 200 * 1024 * 1024, "audio": 30 * 1024 * 1024}
 # What browsers' MediaRecorder produces: WebM in Chrome and Firefox, MP4 in Safari.
@@ -22,10 +33,21 @@ CONTENT_TYPES = {
 }
 # Recordings may run a moment past the limit: the timer and the recorder stop apart.
 DURATION_GRACE_SECONDS = 5
+HEAD_BYTES = 64
+# The EBML DocType element saying the Matroska file is a WebM.
+WEBM_DOCTYPE = re.compile(rb"\x42\x82[\x80-\xff]webm")
 
 
 class InvalidRecordingError(ValueError):
     """The upload is missing, empty, too big, or not really audio or video."""
+
+
+class UploadGoneError(Exception):
+    """The upload expired, or storage dropped it: start a new one."""
+
+
+class IncompleteUploadError(Exception):
+    """Some parts haven't arrived yet."""
 
 
 def content_type_for(fmt: str, content_type: str) -> str | None:
@@ -34,19 +56,44 @@ def content_type_for(fmt: str, content_type: str) -> str | None:
     return base if base in CONTENT_TYPES.get(fmt, {}) else None
 
 
-def ticket(*, request_id: int, question_id: int, fmt: str, content_type: str, company_id) -> dict:
+def part_count(size: int) -> int:
+    return max(1, math.ceil(size / PART_BYTES))
+
+
+def _part_bytes(number: int, size: int) -> int:
+    """How big part `number` must be: full parts, then whatever is left."""
+    count = part_count(size)
+    return PART_BYTES if number < count else size - PART_BYTES * (count - 1)
+
+
+def begin(
+    *, request_id: int, question_id: int, fmt: str, content_type: str, size: int, company_id
+) -> str:
+    """Open an upload in storage; the ticket says which, and what it may hold."""
     extension = CONTENT_TYPES[fmt][content_type]
     key = f"{INCOMING_PREFIX}{company_id}/{uuid.uuid4()}.{extension}"
-    signed = signing.dumps(
-        {"k": key, "r": request_id, "q": question_id, "f": fmt, "t": content_type},
+    upload_id = s3_client().create_multipart_upload(
+        Bucket=settings.STORAGE_BUCKET, Key=key, ContentType=content_type
+    )["UploadId"]
+    return signing.dumps(
+        {
+            "k": key,
+            "u": upload_id,
+            "r": request_id,
+            "q": question_id,
+            "f": fmt,
+            "t": content_type,
+            "s": size,
+        },
         salt=TICKET_SALT,
     )
-    return {"upload_url": upload_url(key, content_type), "ticket": signed}
 
 
 def read_ticket(value: str, *, request_id: int, question_id: int) -> dict:
     try:
         data = signing.loads(value, salt=TICKET_SALT, max_age=TICKET_MAX_AGE)
+    except signing.SignatureExpired as exc:
+        raise UploadGoneError from exc
     except signing.BadSignature as exc:
         raise InvalidRecordingError("bad_ticket") from exc
     if data["r"] != request_id or data["q"] != question_id:
@@ -54,16 +101,110 @@ def read_ticket(value: str, *, request_id: int, question_id: int) -> dict:
     return data
 
 
+def _gone(exc: ClientError) -> bool:
+    return exc.response.get("Error", {}).get("Code") in {"NoSuchUpload", "NoSuchKey", "404"}
+
+
+def _arrived(upload: dict) -> dict[int, str]:
+    """The parts storage has, by number, with their ETags. A part of the wrong size
+    doesn't count: the browser sends it again."""
+    client = s3_client()
+    arrived: dict[int, str] = {}
+    marker = 0
+    try:
+        while True:
+            page = client.list_parts(
+                Bucket=settings.STORAGE_BUCKET,
+                Key=upload["k"],
+                UploadId=upload["u"],
+                PartNumberMarker=marker,
+            )
+            for part in page.get("Parts", []):
+                number = part["PartNumber"]
+                if number <= part_count(upload["s"]) and part["Size"] == _part_bytes(
+                    number, upload["s"]
+                ):
+                    arrived[number] = part["ETag"]
+            if not page.get("IsTruncated"):
+                return arrived
+            marker = page["NextPartNumberMarker"]
+    except ClientError as exc:
+        if _gone(exc):
+            raise UploadGoneError from exc
+        raise
+
+
+def progress(upload: dict) -> dict:
+    """Where an upload stands, and signed URLs for the next parts it's missing."""
+    arrived = _arrived(upload)
+    missing = [n for n in range(1, part_count(upload["s"]) + 1) if n not in arrived]
+    public = s3_client(public=True)
+    urls = [
+        {
+            "part_number": number,
+            "url": public.generate_presigned_url(
+                "upload_part",
+                Params={
+                    "Bucket": settings.STORAGE_BUCKET,
+                    "Key": upload["k"],
+                    "UploadId": upload["u"],
+                    "PartNumber": number,
+                },
+                ExpiresIn=PART_URL_SECONDS,
+            ),
+        }
+        for number in missing[:PARTS_PER_ROUND]
+    ]
+    return {
+        "part_size": PART_BYTES,
+        "part_count": part_count(upload["s"]),
+        "uploaded": sorted(arrived),
+        "urls": urls,
+    }
+
+
+def _exists(key: str) -> bool:
+    try:
+        s3_client().head_object(Bucket=settings.STORAGE_BUCKET, Key=key)
+    except ClientError:
+        return False
+    return True
+
+
+def complete(upload: dict) -> None:
+    """Join the parts into one file, once every one has arrived."""
+    try:
+        arrived = _arrived(upload)
+    except UploadGoneError:
+        # Joined already, by a request whose answer never reached the browser.
+        if _exists(upload["k"]):
+            return
+        raise
+    if len(arrived) != part_count(upload["s"]):
+        raise IncompleteUploadError
+    s3_client().complete_multipart_upload(
+        Bucket=settings.STORAGE_BUCKET,
+        Key=upload["k"],
+        UploadId=upload["u"],
+        MultipartUpload={
+            "Parts": [{"PartNumber": n, "ETag": etag} for n, etag in sorted(arrived.items())]
+        },
+    )
+
+
 def _looks_like(head: bytes, content_type: str) -> bool:
     if content_type.endswith("webm"):
-        return head.startswith(b"\x1a\x45\xdf\xa3")  # EBML, the WebM/Matroska header
+        # EBML, the Matroska header, declaring a WebM.
+        return head.startswith(b"\x1a\x45\xdf\xa3") and bool(WEBM_DOCTYPE.search(head))
     if content_type == "audio/ogg":
         return head.startswith(b"OggS")
     return head[4:8] == b"ftyp"  # MP4 and M4A
 
 
-def inspect(key: str, fmt: str, content_type: str) -> int:
-    """The upload's size, after checking its bytes say what its type says."""
+def inspect(upload: dict) -> int:
+    """The upload's size, after checking it's what was announced, and that its bytes
+    say what its type says."""
+    key, fmt, content_type = upload["k"], upload["f"], upload["t"]
     client = s3_client()
     try:
         size = client.head_object(Bucket=settings.STORAGE_BUCKET, Key=key)["ContentLength"]
@@ -71,31 +212,59 @@ def inspect(key: str, fmt: str, content_type: str) -> int:
         raise InvalidRecordingError("missing") from exc
     if size == 0:
         raise InvalidRecordingError("empty")
-    if size > MAX_BYTES[fmt]:
-        raise InvalidRecordingError("too_large")
-    head = client.get_object(Bucket=settings.STORAGE_BUCKET, Key=key, Range="bytes=0-15")[
-        "Body"
-    ].read()
+    if size > MAX_BYTES[fmt] or size != upload["s"]:
+        raise InvalidRecordingError("wrong_size")
+    head = client.get_object(
+        Bucket=settings.STORAGE_BUCKET, Key=key, Range=f"bytes=0-{HEAD_BYTES - 1}"
+    )["Body"].read()
     if not _looks_like(head, content_type):
         raise InvalidRecordingError("wrong_type")
     return size
 
 
-def promote(key: str, company_id, extension: str) -> str:
-    final = f"answers/{company_id}/{uuid.uuid4()}.{extension}"
+def final_key(upload: dict, company_id) -> str:
+    """Where a kept recording lives. Derived from the upload, so a retried request
+    finds the recording it already kept."""
+    name = upload["k"].rsplit("/", 1)[-1]
+    return f"answers/{company_id}/{name}"
+
+
+def promote(upload: dict, company_id) -> str:
+    final = final_key(upload, company_id)
     client = s3_client()
     client.copy_object(
         Bucket=settings.STORAGE_BUCKET,
         Key=final,
-        CopySource={"Bucket": settings.STORAGE_BUCKET, "Key": key},
+        CopySource={"Bucket": settings.STORAGE_BUCKET, "Key": upload["k"]},
     )
-    client.delete_object(Bucket=settings.STORAGE_BUCKET, Key=key)
+    client.delete_object(Bucket=settings.STORAGE_BUCKET, Key=upload["k"])
     return final
 
 
 def discard(key: str) -> None:
     if key:
         s3_client().delete_object(Bucket=settings.STORAGE_BUCKET, Key=key)
+
+
+def abort_stale_uploads(older_than: timedelta = timedelta(seconds=TICKET_MAX_AGE)) -> int:
+    """Drop the parts of uploads nobody can resume any more: their tickets expired."""
+    client = s3_client()
+    cutoff = timezone.now() - older_than
+    aborted = 0
+    paginator = client.get_paginator("list_multipart_uploads")
+    for page in paginator.paginate(Bucket=settings.STORAGE_BUCKET, Prefix=INCOMING_PREFIX):
+        for upload in page.get("Uploads", []):
+            if upload["Initiated"] >= cutoff:
+                continue
+            try:
+                client.abort_multipart_upload(
+                    Bucket=settings.STORAGE_BUCKET, Key=upload["Key"], UploadId=upload["UploadId"]
+                )
+            except ClientError as exc:
+                if not _gone(exc):
+                    raise
+            aborted += 1
+    return aborted
 
 
 def playback_url(key: str, content_type: str) -> str:
