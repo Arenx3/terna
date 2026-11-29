@@ -230,6 +230,9 @@ export const en = {
     unsupported_recording:
       "This browser records in a format we can't take. Try a recent Chrome, Firefox or Safari.",
     recording_too_large: "The recording is too large. Record a shorter one.",
+    recording_upload_expired:
+      "This upload can't resume anymore. Use the recording again to send it from the start.",
+    upload_incomplete: "Part of the recording didn't arrive. Try again.",
     blind_review:
       "This job is in blind review. Reveal the candidate to open their file.",
     not_blind: "This candidate isn't hidden anymore.",
@@ -882,6 +885,13 @@ export const en = {
     noTakesLost:
       "You used every take of this question without saving one. Ask the company to send you the link again to get them back.",
     uploading: "Uploading… {{percent}}%",
+    upload: {
+      offline:
+        "No connection. What's uploaded ({{percent}}%) is safe; the rest goes when you're back online.",
+      retrying: "The connection dropped. Trying again… ({{percent}}%)",
+      checking: "Checking the recording…",
+    },
+    restored: "We kept the recording you made before. Use it, or record again.",
     navigation: "Questions",
     previous: "Previous",
     next: "Next",

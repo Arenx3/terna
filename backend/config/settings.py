@@ -252,6 +252,11 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "candidates.tasks.purge_incoming_uploads",
         "schedule": 3600.0,
     },
+    # Recording uploads cut short and never resumed: their parts go within the day.
+    "abort-stale-recording-uploads": {
+        "task": "answers.tasks.abort_stale_recording_uploads",
+        "schedule": 3600.0,
+    },
     # Résumés that were never read (or whose worker died) are read again.
     "recover-resume-extractions": {
         "task": "screening.tasks.recover_resume_extractions",

@@ -63,8 +63,31 @@ export interface paths {
     }
     get?: never
     put?: never
-    /** @description Where the browser uploads a recording: a signed URL straight to storage. */
+    /**
+     * @description An upload opens in storage. The browser sends the recording there in parts,
+     *     straight, and asks `parts/` where to send each one.
+     */
     post: operations["answers_questions_upload_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/answers/{token}/questions/{question_id}/upload/parts/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * @description Where an upload stands, by what storage has, not by what the browser remembers:
+     *     after a cut or a reload, it goes on from the last part that arrived.
+     */
+    post: operations["answers_questions_upload_parts_create"]
     delete?: never
     options?: never
     head?: never
@@ -1826,6 +1849,11 @@ export interface components {
       /** Format: date-time */
       at: string
     }
+    PartUrl: {
+      part_number: number
+      /** Format: uri */
+      url: string
+    }
     Passage: {
       readonly id: number
       readonly page: number
@@ -2047,10 +2075,10 @@ export interface components {
      */
     RecordingFormatEnum: "audio" | "video"
     RecordingUpload: {
-      /** Format: uri */
-      upload_url: string
       ticket: string
       content_type: string
+      part_size: number
+      part_count: number
     }
     RecordingUploadRequestRequest: {
       format: components["schemas"]["RecordingFormatEnum"]
@@ -2419,6 +2447,16 @@ export interface components {
     TokenRequest: {
       token: string
     }
+    /**
+     * @description The parts storage has (`uploaded`), and where to send the next missing ones.
+     *     No `urls` left means every part arrived.
+     */
+    UploadProgress: {
+      part_size: number
+      part_count: number
+      uploaded: number[]
+      urls: components["schemas"]["PartUrl"][]
+    }
     UploadRequestRequest: {
       form_token: string
       consent: boolean
@@ -2433,6 +2471,9 @@ export interface components {
       headers: {
         [key: string]: string
       }
+    }
+    UploadTicketRequest: {
+      ticket: string
     }
     User: {
       /** Format: uuid */
@@ -2581,6 +2622,34 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["RecordingUpload"]
+        }
+      }
+    }
+  }
+  answers_questions_upload_parts_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        question_id: number
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UploadTicketRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["UploadTicketRequest"]
+        "multipart/form-data": components["schemas"]["UploadTicketRequest"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["UploadProgress"]
         }
       }
     }

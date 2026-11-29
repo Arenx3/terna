@@ -6,7 +6,7 @@ import {
   CircleAlertIcon,
   SendIcon,
 } from "lucide-react"
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useParams } from "react-router"
 
@@ -14,6 +14,9 @@ import type { AnswerFormat } from "@/api/answers"
 import { ApiError, errorMessage } from "@/api/errors"
 import {
   answersPageQuery,
+  forgetUpload,
+  forgetUploads,
+  hasUpload,
   saveRecording,
   saveText,
   startAnswering,
@@ -21,6 +24,7 @@ import {
   submitAnswers,
   type AnswersPage,
   type PageQuestion,
+  type UploadProgress,
 } from "@/api/public-answers"
 import { Recorder, type Recording } from "@/components/answers/recorder"
 import { FORMAT_ICONS } from "@/components/jobs/questions-editor"
@@ -31,6 +35,14 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { clockTime, shortDate } from "@/lib/format"
+import {
+  dropPendingTake,
+  dropPendingTakes,
+  keepPendingTake,
+  pendingTakesQuery,
+  type PendingTake,
+} from "@/lib/pending-takes"
+import { cn } from "@/lib/utils"
 
 /**
  * Where a candidate answers a job's questions, from the private link in their
@@ -41,6 +53,8 @@ export function AnswersPage() {
   const { t } = useTranslation()
   const { token = "" } = useParams()
   const page = useQuery(answersPageQuery(token))
+  // Takes recorded before a reload, still in this browser: read before the flow starts.
+  const pending = useQuery(pendingTakesQuery(token))
   useDocumentTitle(
     page.data
       ? t("respond.title", { job: page.data.job.title })
@@ -78,7 +92,7 @@ export function AnswersPage() {
         tabIndex={-1}
         className="mx-auto w-full max-w-2xl flex-1 px-6 py-10"
       >
-        {page.isPending ? (
+        {page.isPending || pending.isPending ? (
           <div className="flex flex-col gap-4" aria-hidden="true">
             <Skeleton className="h-8 w-2/3" />
             <Skeleton className="h-4 w-full" />
@@ -114,9 +128,13 @@ function Flow({ token, data }: { token: string; data: AnswersPage }) {
   const queryClient = useQueryClient()
   const key = answersPageQuery(token).queryKey
   const update = (next: AnswersPage) => queryClient.setQueryData(key, next)
-  const [step, setStep] = useState<number | "review" | null>(
-    data.status === "invited" ? null : 0
-  )
+  const pending = useQuery(pendingTakesQuery(token)).data
+  // Back after a reload with a take not saved yet: straight to its question.
+  const [step, setStep] = useState<number | "review" | null>(() => {
+    if (data.status === "invited") return null
+    const waiting = data.questions.findIndex((q) => pending?.has(q.id))
+    return Math.max(0, waiting)
+  })
   const heading = useRef<HTMLHeadingElement>(null)
 
   const start = useMutation({
@@ -130,6 +148,15 @@ function Flow({ token, data }: { token: string; data: AnswersPage }) {
     mutationFn: () => submitAnswers(token),
     onSuccess: update,
   })
+
+  // Sent: nothing of the answers stays in this browser.
+  const sent = data.status === "submitted"
+  useEffect(() => {
+    if (!sent) return
+    forgetUploads(token)
+    void dropPendingTakes(token)
+    queryClient.setQueryData(pendingTakesQuery(token).queryKey, new Map())
+  }, [sent, token, queryClient])
 
   // Each step is a new screen: move focus to its heading, like a page change.
   useEffect(() => {
@@ -336,24 +363,59 @@ function QuestionAnswer({
   onSaved: (page: AnswersPage) => void
 }) {
   const { t } = useTranslation()
+  const queryClient = useQueryClient()
   const ids = { text: useId(), hint: useId() }
+  const pendingKey = pendingTakesQuery(token).queryKey
+  // A take recorded and not saved yet, in this browser (after a reload, too).
+  const pending =
+    useQuery(pendingTakesQuery(token)).data?.get(question.id) ?? null
+  const [restored] = useState(pending?.id)
   const [format, setFormat] = useState<AnswerFormat>(
-    question.answer?.format ?? question.formats[0]
+    pending?.format ?? question.answer?.format ?? question.formats[0]
   )
   const [text, setText] = useState(
     question.answer?.format === "text" ? question.answer.text : ""
   )
-  const [progress, setProgress] = useState(0)
+  const [progress, setProgress] = useState<UploadProgress | null>(null)
   const [recording, setRecording] = useState(
-    !question.answer || question.answer.format === "text"
+    !question.answer || question.answer.format === "text" || pending !== null
   )
   // A take started here: keep the recorder even when it was the last one.
   const [live, setLive] = useState(false)
+  // Whether the take on screen survives a reload; if not, leaving asks first.
+  const [kept, setKept] = useState(true)
   const takesLeft = question.attempts - question.takes_used
+
+  const setPending = (take: PendingTake | null) =>
+    queryClient.setQueryData(pendingKey, (takes) => {
+      const next = new Map(takes)
+      if (take) next.set(question.id, take)
+      else next.delete(question.id)
+      return next
+    })
+  function remember(take: Recording) {
+    const stored = {
+      ...take,
+      token,
+      questionId: question.id,
+      recordedAt: Date.now(),
+    }
+    setPending(stored)
+    setKept(false)
+    void keepPendingTake(stored).then(setKept)
+  }
+  function forget() {
+    setPending(null)
+    forgetUpload(token, question.id)
+    void dropPendingTake(token, question.id)
+  }
 
   const written = useMutation({
     mutationFn: () => saveText(token, question.id, text.trim()),
-    onSuccess: onSaved,
+    onSuccess: (page) => {
+      onSaved(page)
+      forget()
+    },
   })
   const take = useMutation({
     mutationFn: (fmt: Recording["format"]) =>
@@ -364,15 +426,27 @@ function QuestionAnswer({
     },
   })
   const recorded = useMutation({
-    mutationFn: (take: Recording) =>
-      saveRecording(token, question.id, take, setProgress),
-    onSuccess: (page) => {
+    mutationFn: async (take: Recording) => {
+      const page = await saveRecording(token, question.id, take, setProgress)
+      // Here, not in onSuccess: it holds even if the candidate moved on meanwhile.
       onSaved(page)
+      forget()
+      return page
+    },
+    onSuccess: () => {
       setRecording(false)
       setLive(false)
     },
+    onSettled: () => setProgress(null),
   })
   const error = written.error ?? take.error ?? recorded.error
+
+  // Reloaded mid-upload: it goes on from where storage left it, without asking.
+  const resume = useEffectEvent(() => {
+    if (pending && hasUpload(token, question.id, pending))
+      recorded.mutate(pending)
+  })
+  useEffect(() => resume(), [])
 
   return (
     <div className="flex flex-col gap-4">
@@ -482,7 +556,7 @@ function QuestionAnswer({
             </div>
           ) : null}
         </div>
-      ) : takesLeft > 0 || live ? (
+      ) : takesLeft > 0 || live || pending?.format === format ? (
         <Recorder
           key={format}
           format={format}
@@ -490,7 +564,11 @@ function QuestionAnswer({
           maxSeconds={question.max_seconds}
           takesLeft={takesLeft}
           saving={recorded.isPending}
+          initial={pending?.format === format ? pending : null}
+          kept={kept}
           onTake={() => take.mutateAsync(format)}
+          onRecorded={remember}
+          onDiscard={forget}
           onSave={(recording) => recorded.mutate(recording)}
         />
       ) : (
@@ -500,21 +578,11 @@ function QuestionAnswer({
       )}
 
       {recorded.isPending ? (
-        <div
-          role="status"
-          className="flex items-center gap-3 text-sm text-muted-foreground"
-        >
-          <span
-            className="h-1.5 w-40 overflow-hidden rounded-full bg-foreground/10"
-            aria-hidden="true"
-          >
-            <span
-              className="block h-full bg-primary transition-[width]"
-              style={{ width: `${Math.round(progress * 100)}%` }}
-            />
-          </span>
-          {t("respond.uploading", { percent: Math.round(progress * 100) })}
-        </div>
+        <UploadStatus progress={progress} />
+      ) : pending && pending.id === restored && format !== "text" ? (
+        <p role="status" className="text-sm text-pretty text-muted-foreground">
+          {t("respond.restored")}
+        </p>
       ) : null}
       {error ? (
         <p
@@ -525,6 +593,40 @@ function QuestionAnswer({
           {errorMessage(t, error)}
         </p>
       ) : null}
+    </div>
+  )
+}
+
+/** How the upload goes, said plainly: a dropped connection is a pause, not a failure. */
+function UploadStatus({ progress }: { progress: UploadProgress | null }) {
+  const { t } = useTranslation()
+  const percent = Math.floor((progress?.fraction ?? 0) * 100)
+  const status = progress?.status ?? "uploading"
+  const waiting = status === "offline" || status === "retrying"
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"
+    >
+      <span
+        className="h-1.5 w-40 overflow-hidden rounded-full bg-foreground/10"
+        aria-hidden="true"
+      >
+        <span
+          className={cn(
+            "block h-full origin-left bg-primary transition-transform duration-300 ease-out",
+            waiting && "bg-faint-foreground"
+          )}
+          style={{ transform: `scaleX(${percent / 100})` }}
+        />
+      </span>
+      {status === "checking"
+        ? t("respond.upload.checking")
+        : status === "offline"
+          ? t("respond.upload.offline", { percent })
+          : status === "retrying"
+            ? t("respond.upload.retrying", { percent })
+            : t("respond.uploading", { percent })}
     </div>
   )
 }

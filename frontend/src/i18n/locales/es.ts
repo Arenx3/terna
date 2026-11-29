@@ -235,6 +235,10 @@ export const es: Resources = {
     unsupported_recording:
       "Este navegador graba en un formato que no aceptamos. Prueba un Chrome, Firefox o Safari reciente.",
     recording_too_large: "La grabación pesa demasiado. Graba una más corta.",
+    recording_upload_expired:
+      "Esta subida ya no se puede reanudar. Vuelve a usar la grabación para enviarla desde el inicio.",
+    upload_incomplete:
+      "Una parte de la grabación no llegó. Inténtalo de nuevo.",
     blind_review:
       "Esta vacante está en revisión ciega. Revela la candidatura para abrir su archivo.",
     not_blind: "Esta candidatura ya no está oculta.",
@@ -902,6 +906,14 @@ export const es: Resources = {
     noTakesLost:
       "Usaste todos los intentos de esta pregunta sin guardar una grabación. Pide a la empresa que te envíe el enlace de nuevo para recuperarlos.",
     uploading: "Subiendo… {{percent}} %",
+    upload: {
+      offline:
+        "Sin conexión. Lo que ya subiste ({{percent}} %) está a salvo; el resto se sube solo cuando vuelva la conexión.",
+      retrying: "Se cortó la conexión. Reintentando… ({{percent}} %)",
+      checking: "Revisando la grabación…",
+    },
+    restored:
+      "Guardamos la grabación que hiciste antes. Úsala o graba otra vez.",
     navigation: "Preguntas",
     previous: "Anterior",
     next: "Siguiente",

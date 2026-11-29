@@ -1,5 +1,5 @@
 import { CircleIcon, MicIcon, RotateCcwIcon, SquareIcon } from "lucide-react"
-import { useEffect, useEffectEvent, useRef, useState } from "react"
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -11,7 +11,21 @@ type Phase =
   "asking" | "ready" | "preparing" | "recording" | "recorded" | "error"
 type Problem = "permission" | "device" | "unsupported"
 
-export type Recording = { blob: Blob; format: Format; seconds: number }
+/** One take; `id` follows it into storage, so its upload resumes and isn't mixed up. */
+export type Recording = {
+  id: string
+  blob: Blob
+  format: Format
+  seconds: number
+}
+
+function takeId(): string {
+  // randomUUID needs a secure context; a LAN address in development isn't one.
+  return (
+    globalThis.crypto?.randomUUID?.() ??
+    `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+  )
+}
 
 /** What this browser records in, best first (WebM in Chrome and Firefox, MP4 in Safari). */
 const MIME_TYPES: Record<Format, string[]> = {
@@ -41,6 +55,7 @@ function mimeTypeFor(format: Format): string | null {
  * Record one answer: check the camera and microphone, take the preparation time,
  * record up to the limit, watch it back, and keep it or record again. A take
  * counts once it starts (`onTake`), so `takesLeft` comes from the server.
+ * `initial` is a take recorded before a reload, kept in the browser (`kept`).
  */
 export function Recorder({
   format,
@@ -48,7 +63,11 @@ export function Recorder({
   maxSeconds,
   takesLeft,
   saving,
+  initial,
+  kept,
   onTake,
+  onRecorded,
+  onDiscard,
   onSave,
 }: {
   format: Format
@@ -56,16 +75,19 @@ export function Recorder({
   maxSeconds: number
   takesLeft: number
   saving: boolean
+  initial: Recording | null
+  kept: boolean
   onTake: () => Promise<unknown>
+  onRecorded: (recording: Recording) => void
+  onDiscard: () => void
   onSave: (recording: Recording) => void
 }) {
   const { t } = useTranslation()
-  const [phase, setPhase] = useState<Phase>("asking")
+  const [phase, setPhase] = useState<Phase>(initial ? "recorded" : "asking")
   const [problem, setProblem] = useState<Problem | null>(null)
   const [countdown, setCountdown] = useState(prepSeconds)
   const [elapsed, setElapsed] = useState(0)
-  const [recording, setRecording] = useState<Recording | null>(null)
-  const [preview, setPreview] = useState<string | null>(null)
+  const [recording, setRecording] = useState<Recording | null>(initial)
   const [announcement, setAnnouncement] = useState("")
   const [starting, setStarting] = useState(false)
   const stream = useRef<MediaStream | null>(null)
@@ -119,12 +141,13 @@ export function Recorder({
           frame = requestAnimationFrame(tick)
         }
         tick()
-        setPhase("ready")
+        // A take restored after a reload stays on screen; the camera waits behind it.
+        setPhase((current) => (current === "asking" ? "ready" : current))
       })
       .catch((error: DOMException) => {
         if (cancelled) return
         setProblem(error.name === "NotAllowedError" ? "permission" : "device")
-        setPhase("error")
+        setPhase((current) => (current === "recorded" ? current : "error"))
       })
     return () => {
       cancelled = true
@@ -134,11 +157,15 @@ export function Recorder({
     }
   }, [format, supported])
 
-  useEffect(
-    () => () => {
-      if (preview) URL.revokeObjectURL(preview)
+  // The take to watch back, from memory: its URL goes when the player does.
+  const preview = useCallback(
+    (player: HTMLMediaElement | null) => {
+      if (!player || !recording) return
+      const url = URL.createObjectURL(recording.blob)
+      player.src = url
+      return () => URL.revokeObjectURL(url)
     },
-    [preview]
+    [recording]
   )
 
   // The live view comes back after watching a take: point it at the camera again.
@@ -152,14 +179,19 @@ export function Recorder({
     }
   }, [phase])
 
-  // A take in progress, or recorded and not saved yet, is lost on leaving: ask first.
+  // A take in progress is lost on leaving, and so is a recorded one this browser
+  // couldn't keep: ask first.
   useEffect(() => {
-    if (phase !== "preparing" && phase !== "recording" && phase !== "recorded")
+    if (
+      phase !== "preparing" &&
+      phase !== "recording" &&
+      !(phase === "recorded" && !kept)
+    )
       return
     const warn = (event: BeforeUnloadEvent) => event.preventDefault()
     window.addEventListener("beforeunload", warn)
     return () => window.removeEventListener("beforeunload", warn)
-  }, [phase])
+  }, [phase, kept])
 
   // The preparation countdown, then recording starts by itself.
   const countdownEnded = useEffectEvent(() => begin())
@@ -217,8 +249,9 @@ export function Recorder({
     next.onstop = () => {
       const seconds = (performance.now() - startedAt.current) / 1000
       const blob = new Blob(chunks, { type: mime })
-      setRecording({ blob, format, seconds })
-      setPreview(URL.createObjectURL(blob))
+      const take = { id: takeId(), blob, format, seconds }
+      setRecording(take)
+      onRecorded(take)
       setPhase("recorded")
       setAnnouncement(t("respond.recorder.done", { time: clock(seconds) }))
     }
@@ -238,8 +271,8 @@ export function Recorder({
 
   function again() {
     setRecording(null)
-    setPreview(null)
-    setPhase("ready")
+    onDiscard()
+    setPhase(stream.current ? "ready" : problem ? "error" : "asking")
   }
 
   const left = takesLeft
@@ -270,16 +303,16 @@ export function Recorder({
             : "flex h-28 items-center justify-center"
         )}
       >
-        {phase === "recorded" && preview ? (
+        {phase === "recorded" && recording ? (
           format === "video" ? (
             <video
-              src={preview}
+              ref={preview}
               controls
               playsInline
               className="size-full object-cover"
             />
           ) : (
-            <audio src={preview} controls className="w-4/5" />
+            <audio ref={preview} controls className="w-4/5" />
           )
         ) : format === "video" ? (
           <video
