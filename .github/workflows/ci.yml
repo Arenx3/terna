@@ -67,6 +67,44 @@ jobs:
         if: always()
         run: docker compose --profile test down --volumes
 
+  # The matching against a labeled set, with the real model (docs/evaluation.md).
+  # Fails when a metric drops below its floor, and when a deliberately worse
+  # similarity threshold doesn't: a gate that can't fail isn't one.
+  matching:
+    name: Matching quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      MODELS_DIR: .models
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The model is pinned to a revision: the cache never goes stale.
+      - name: Restore the embedding model
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .models
+          key: embedding-model-paraphrase-multilingual-MiniLM-L12-v2-e8f8c211
+
+      - name: Build the ml image
+        run: docker compose build worker-ml
+
+      - name: Evaluate the matching
+        run: |
+          status=0
+          scripts/evaluate_matching.sh --summary /eval/summary.md || status=$?
+          cat .eval/summary.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - name: A worse threshold must fail
+        run: |
+          if scripts/evaluate_matching.sh --semantic-low 0.35 > /dev/null; then
+            echo "::error::The evaluation passed with the similarity threshold lowered to 0.35. Its floors are too loose to catch a worse matching."
+            exit 1
+          fi
+
   frontend:
     name: Frontend
     runs-on: ubuntu-24.04
