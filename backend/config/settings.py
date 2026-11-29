@@ -215,6 +215,8 @@ SPECTACULAR_SETTINGS = {
         "EmailStatusEnum": "messaging.models.EmailMessage.Status",
         "ExtractionStatusEnum": "screening.models.ResumeExtraction.Status",
         "ExtractionReasonEnum": "screening.models.ResumeExtraction.Reason",
+        # Recordings and transcripts move through the same states.
+        "ProcessingStatusEnum": "answers.models.Transcript.Status",
         "SectionEnum": "screening.models.Section",
         "RedactionKindEnum": "screening.redaction.HIDDEN_KINDS",
         "ScreeningStatusEnum": "screening.models.Screening.Status",
@@ -242,6 +244,8 @@ CELERY_TASK_ROUTES = {
     "screening.tasks.screen_application": {"queue": "ml"},
     "screening.tasks.load_model": {"queue": "ml"},
     "answers.tasks.process_recording": {"queue": "media"},
+    "answers.tasks.transcribe_answer": {"queue": "ml"},
+    "answers.tasks.load_transcription_model": {"queue": "ml"},
 }
 CELERY_BEAT_SCHEDULER = "core.beat:HeartbeatScheduler"
 CELERY_BEAT_MAX_LOOP_INTERVAL = 30
@@ -260,6 +264,8 @@ CELERY_BEAT_SCHEDULE: dict = {
     },
     # Recordings never processed (a lost kick) or whose worker died go again.
     "recover-recordings": {"task": "answers.tasks.recover_recordings", "schedule": 300.0},
+    # Transcriptions never run (a lost kick) or whose worker died go again.
+    "recover-transcripts": {"task": "answers.tasks.recover_transcripts", "schedule": 300.0},
     # Résumés that were never read (or whose worker died) are read again.
     "recover-resume-extractions": {
         "task": "screening.tasks.recover_resume_extractions",
@@ -278,6 +284,25 @@ EMBEDDING_MODEL_REVISION = env(
     "EMBEDDING_MODEL_REVISION", "e8f8c211226b894fcb81acc59f3b34ba3efd5f42"
 )
 ML_THREADS = env_int("ML_THREADS", 2)
+
+# Transcription: Whisper (faster-whisper, int8) on the ml worker's CPU, downloaded once.
+# `small` by default (2 minutes of speech in 70 to 100 s on 4 threads); CI uses `tiny`. A
+# size name or a Hugging Face repository. Known sizes are pinned, like the embeddings.
+WHISPER_REVISIONS = {
+    "tiny": "d90ca5fe260221311c53c58e660288d3deb8d356",
+    "base": "ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66",
+    "small": "536b0662742c02347bc0e980a01041f333bce120",
+}
+TRANSCRIPTION_MODEL = env("TRANSCRIPTION_MODEL", "small")
+TRANSCRIPTION_MODEL_REVISION = env(
+    "TRANSCRIPTION_MODEL_REVISION", WHISPER_REVISIONS.get(TRANSCRIPTION_MODEL, "")
+)
+TRANSCRIPTION_COMPUTE_TYPE = env("TRANSCRIPTION_COMPUTE_TYPE", "int8")
+# Greedy decoding: about as accurate as a beam of 5 for answers like these, and much faster.
+TRANSCRIPTION_BEAM_SIZE = env_int("TRANSCRIPTION_BEAM_SIZE", 1)
+# The ml worker runs one task at a time, at low priority: a transcription can use more
+# cores than the embeddings without slowing the API down.
+TRANSCRIPTION_THREADS = env_int("TRANSCRIPTION_THREADS", 4)
 
 # Object storage (S3 compatible). The public endpoint is the one browsers reach.
 

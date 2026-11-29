@@ -1220,7 +1220,7 @@ export interface components {
       readonly media_url: string | null
       readonly media_status:
         | (
-            | components["schemas"]["MediaStatusEnum"]
+            | components["schemas"]["ProcessingStatusEnum"]
             | components["schemas"]["NullEnum"]
           )
         | null
@@ -1228,6 +1228,7 @@ export interface components {
       readonly stream_url: string | null
       readonly audio_url: string | null
       readonly thumbnail_url: string | null
+      readonly transcript: components["schemas"]["Transcript"] | null
       /** Format: date-time */
       readonly updated_at: string
     }
@@ -1787,14 +1788,6 @@ export interface components {
     MarkReadRequest: {
       ids?: number[]
     }
-    /**
-     * @description * `pending` - pending
-     *     * `processing` - processing
-     *     * `ready` - ready
-     *     * `failed` - failed
-     * @enum {string}
-     */
-    MediaStatusEnum: "pending" | "processing" | "ready" | "failed"
     Member: {
       readonly id: number
       readonly user: components["schemas"]["MemberUser"]
@@ -1940,6 +1933,14 @@ export interface components {
       /** Format: email */
       email: string
     }
+    /**
+     * @description * `pending` - pending
+     *     * `processing` - processing
+     *     * `ready` - ready
+     *     * `failed` - failed
+     * @enum {string}
+     */
+    ProcessingStatusEnum: "pending" | "processing" | "ready" | "failed"
     Profile: {
       readonly id: number
       readonly candidate: components["schemas"]["ProfileCandidate"]
@@ -2470,6 +2471,25 @@ export interface components {
     }
     TokenRequest: {
       token: string
+    }
+    /** @description What was said, transcribed locally. In a blind review, with personal data replaced. */
+    Transcript: {
+      status: components["schemas"]["ProcessingStatusEnum"]
+      reason: string
+      language: string
+      /** Format: double */
+      language_probability: number | null
+      text: string
+      segments: components["schemas"]["TranscriptSegment"][]
+    }
+    TranscriptSegment: {
+      /** Format: double */
+      start: number
+      /** Format: double */
+      end: number
+      text: string
+      /** Format: double */
+      confidence: number
     }
     /**
      * @description The parts storage has (`uploaded`), and where to send the next missing ones.

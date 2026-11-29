@@ -864,6 +864,12 @@ export const es: Resources = {
       submitted: "Envió sus respuestas {{time}}.",
       expired: "El enlace venció antes de que respondiera.",
     },
+    transcript: {
+      title: "Transcripción",
+      working: "Transcribiendo…",
+      failed: "No pudimos transcribirla.",
+      empty: "No se escuchó ninguna palabra.",
+    },
     media: {
       label: "Respuesta a la pregunta {{n}}",
       preparingVideo: "Preparando el video…",

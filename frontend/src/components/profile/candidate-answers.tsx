@@ -22,14 +22,14 @@ export function CandidateAnswers({ profile }: { profile: Profile }) {
   const companyId = session?.company.id ?? ""
   const queryClient = useQueryClient()
   const query = answersQuery(companyId, profile.id)
-  // While a recording is being prepared, look again every few seconds.
+  // While a recording is prepared or transcribed, look again every few seconds.
   const answers = useQuery({
     ...query,
     refetchInterval: (current) =>
       current.state.data?.questions.some(
         (q) =>
-          q.answer?.media_status === "pending" ||
-          q.answer?.media_status === "processing"
+          working(q.answer?.media_status) ||
+          working(q.answer?.transcript?.status)
       )
         ? 4000
         : false,
@@ -139,6 +139,9 @@ export function CandidateAnswers({ profile }: { profile: Profile }) {
     </div>
   )
 }
+
+const working = (status?: string | null) =>
+  status === "pending" || status === "processing"
 
 function State({ data }: { data: AnswersState }) {
   const { t, i18n } = useTranslation()

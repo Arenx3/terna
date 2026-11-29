@@ -67,9 +67,10 @@ jobs:
         if: always()
         run: docker compose --profile test down --volumes
 
-  # The matching against a labeled set, with the real model (docs/evaluation.md).
-  # Fails when a metric drops below its floor, and when a deliberately worse
-  # similarity threshold doesn't: a gate that can't fail isn't one.
+  # The local models, for real: the matching against a labeled set (docs/evaluation.md)
+  # and the transcription of spoken answers. Fails when a metric drops below its floor,
+  # and when a deliberately worse similarity threshold doesn't: a gate that can't fail
+  # isn't one. (The job keeps its name: it's a required check.)
   matching:
     name: Matching quality
     runs-on: ubuntu-24.04
@@ -81,12 +82,12 @@ jobs:
         with:
           persist-credentials: false
 
-      # The model is pinned to a revision: the cache never goes stale.
-      - name: Restore the embedding model
+      # The models are pinned to revisions: the cache never goes stale.
+      - name: Restore the local models
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .models
-          key: embedding-model-paraphrase-multilingual-MiniLM-L12-v2-e8f8c211
+          key: models-paraphrase-multilingual-MiniLM-L12-v2-e8f8c211-whisper-tiny-d90ca5fe
 
       - name: Build the ml image
         run: docker compose build worker-ml
@@ -96,6 +97,17 @@ jobs:
           status=0
           scripts/evaluate_matching.sh --summary /eval/summary.md || status=$?
           cat .eval/summary.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      # The smallest Whisper: Spanish and English come back in their language, with their
+      # words and word times, and two minutes of speech take under two minutes.
+      - name: Evaluate the transcription
+        env:
+          TRANSCRIPTION_MODEL: tiny
+        run: |
+          status=0
+          scripts/evaluate_transcription.sh --summary /eval/transcription.md || status=$?
+          cat .eval/transcription.md >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
 
       - name: A worse threshold must fail
@@ -138,6 +150,8 @@ jobs:
       AUTH_SIGNUP_RATE: 100/hour
       APPLY_RATE: 100/hour
       AUTH_REFRESH_RATE: 600/min
+      # The smallest Whisper: the stack transcribes the test recordings (beeps) anyway.
+      TRANSCRIPTION_MODEL: tiny
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

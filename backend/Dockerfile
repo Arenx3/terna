@@ -25,11 +25,11 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-install-project
 
 # Local models only go where they run. Entity recognition (redaction) runs on the ml worker
-# and in the tests. The embedding model (torch, CPU only) runs on the ml worker alone: the
-# tests use a stand-in for it.
+# and in the tests. The embedding model (torch, CPU only) and Whisper run on the ml worker
+# alone: the tests use stand-ins for them.
 FROM uv AS deps-ml
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --group ml --group embeddings --no-install-project
+    uv sync --frozen --no-dev --group ml --group embeddings --group speech --no-install-project
 
 FROM uv AS deps-dev
 RUN --mount=type=cache,target=/root/.cache/uv \
@@ -69,9 +69,11 @@ COPY . .
 USER app
 
 FROM base AS ml
-# Models download once into the /models volume; nothing is reported back to Hugging Face.
+# Models download once into the /models volume. Nothing is reported back: not to Hugging
+# Face, nor by ONNX Runtime (Whisper's voice detection), which would otherwise send usage.
 ENV HF_HOME=/models/huggingface \
     HF_HUB_DISABLE_TELEMETRY=1 \
+    ORT_DISABLE_TELEMETRY=1 \
     TOKENIZERS_PARALLELISM=false
 RUN mkdir -p /models && chown app:app /models
 COPY --from=deps-ml /opt/venv /opt/venv

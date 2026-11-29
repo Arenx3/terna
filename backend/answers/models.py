@@ -120,3 +120,82 @@ class Answer(TenantModel):
 
     def __str__(self) -> str:
         return f"{self.request_id}: {self.format}"
+
+
+class Transcript(TenantModel):
+    """What was said in a recording, transcribed locally on the `ml` worker, with the
+    language it was said in. Belongs to one recording: a new take starts over."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", _("pending")
+        PROCESSING = "processing", _("processing")
+        READY = "ready", _("ready")
+        FAILED = "failed", _("failed")
+
+    class Reason(models.TextChoices):
+        UNREADABLE = "unreadable", _("unreadable")
+        MODEL = "model", _("model")
+        STORAGE = "storage", _("storage")
+        TIMEOUT = "timeout", _("timeout")
+        ERROR = "error", _("error")
+
+    answer = models.OneToOneField(
+        Answer, on_delete=models.CASCADE, related_name="transcript", verbose_name=_("answer")
+    )
+    # The recording it was made from: a run whose recording was replaced is thrown away.
+    storage_key = models.CharField(_("storage key"), max_length=300)
+    status = models.CharField(
+        _("status"), max_length=10, choices=Status.choices, default=Status.PENDING
+    )
+    reason = models.CharField(_("reason"), max_length=20, choices=Reason.choices, blank=True)
+    detail = models.CharField(_("detail"), max_length=500, blank=True)
+    attempts = models.PositiveSmallIntegerField(_("attempts"), default=0)
+    started_at = models.DateTimeField(_("started at"), null=True, blank=True)
+    language = models.CharField(_("language"), max_length=8, blank=True)
+    language_probability = models.FloatField(_("language probability"), null=True, blank=True)
+    model = models.CharField(_("model"), max_length=100, blank=True)
+    # The whole text as said, and with personal data replaced, for anything AI reads.
+    text = models.TextField(_("text"), blank=True)
+    redacted = models.TextField(_("redacted text"), blank=True)
+    redaction_version = models.PositiveSmallIntegerField(_("redaction version"), default=0)
+    transcribed_at = models.DateTimeField(_("transcribed at"), null=True, blank=True)
+    created_at = models.DateTimeField(_("created at"), auto_now_add=True)
+    updated_at = models.DateTimeField(_("updated at"), auto_now=True)
+
+    class Meta:
+        verbose_name = _("transcript")
+        verbose_name_plural = _("transcripts")
+
+    def __str__(self) -> str:
+        return f"{self.answer_id} ({self.status})"
+
+
+class TranscriptSegment(TenantModel):
+    """A stretch of speech, with its time, how sure the model was, and each word's time."""
+
+    transcript = models.ForeignKey(
+        Transcript, on_delete=models.CASCADE, related_name="segments", verbose_name=_("transcript")
+    )
+    position = models.PositiveIntegerField(_("position"))
+    start = models.FloatField(_("start"))
+    end = models.FloatField(_("end"))
+    text = models.TextField(_("text"))
+    redacted = models.TextField(_("redacted text"), blank=True)
+    redactions = models.JSONField(_("redactions"), default=list, blank=True)
+    # From 0 to 1: the model's average token probability for the segment.
+    confidence = models.FloatField(_("confidence"))
+    # [[start, end, word, probability], ...], times in seconds.
+    words = models.JSONField(_("words"), default=list, blank=True)
+
+    class Meta:
+        verbose_name = _("transcript segment")
+        verbose_name_plural = _("transcript segments")
+        ordering = ("position",)
+        constraints = [  # noqa: RUF012 (Django API)
+            models.UniqueConstraint(
+                fields=["transcript", "position"], name="answers_segment_position"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.transcript_id}#{self.position}"

@@ -14,7 +14,7 @@ from django.db import connection, transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from answers.models import Answer, AnswerRequest
+from answers.models import Answer, AnswerRequest, Transcript, TranscriptSegment
 from candidates.models import Application
 from events.models import EventType, OutboxEvent
 from events.outbox import current_actor, emit
@@ -151,6 +151,7 @@ def answer_text(request: AnswerRequest, question: Question, text: str) -> Answer
         .values_list("storage_key", flat=True)
         .first()
     )
+    _forget_transcript(request, question)
     answer, _ = Answer.objects.update_or_create(
         request=request,
         question=question,
@@ -169,6 +170,11 @@ def answer_text(request: AnswerRequest, question: Question, text: str) -> Answer
     if previous:
         _discard_later(previous)
     return answer
+
+
+def _forget_transcript(request: AnswerRequest, question: Question) -> None:
+    """A new answer: the last one's transcript doesn't apply (its segments go with it)."""
+    Transcript.objects.filter(answer__request=request, answer__question=question).delete()
 
 
 def _media_reset(status: str) -> dict:
@@ -263,6 +269,7 @@ def answer_recording(
         .values_list("storage_key", flat=True)
         .first()
     )
+    _forget_transcript(request, question)
     answer, _ = Answer.objects.update_or_create(
         request=request,
         question=question,
@@ -339,3 +346,51 @@ def submit(request: AnswerRequest) -> AnswerRequest:
         actor=SimpleNamespace(id=None, full_name=candidate.full_name),
     )
     return request
+
+
+# Transcription, on the ml worker, once a recording's speech is ready.
+TRANSCRIPT_STALE_AFTER = timedelta(minutes=45)
+
+
+def schedule_transcription(answer: Answer) -> None:
+    """Start the recording's transcript over, and hand it to the `ml` worker."""
+    from answers.tasks import transcribe_answer
+
+    TranscriptSegment.objects.filter(transcript__answer=answer).delete()
+    Transcript.objects.update_or_create(
+        answer=answer,
+        defaults={
+            "company_id": answer.company_id,
+            "storage_key": answer.storage_key,
+            "status": Transcript.Status.PENDING,
+            "reason": "",
+            "detail": "",
+            "attempts": 0,
+            "started_at": None,
+            "language": "",
+            "language_probability": None,
+            "model": "",
+            "text": "",
+            "redacted": "",
+            "redaction_version": 0,
+            "transcribed_at": None,
+        },
+    )
+    company_id, answer_id = str(answer.company_id), answer.id
+    transaction.on_commit(lambda: transcribe_answer.delay(company_id, answer_id))
+
+
+def recover_transcripts() -> int:
+    """Transcripts never started, or whose worker died, go again (active company)."""
+    from answers.tasks import transcribe_answer
+
+    now = timezone.now()
+    lost = list(
+        Transcript.objects.filter(
+            Q(status=Transcript.Status.PENDING, updated_at__lt=now - LOST_AFTER)
+            | Q(status=Transcript.Status.PROCESSING, started_at__lt=now - TRANSCRIPT_STALE_AFTER)
+        ).values_list("company_id", "answer_id")
+    )
+    for company_id, answer_id in lost:
+        transaction.on_commit(lambda c=str(company_id), a=answer_id: transcribe_answer.delay(c, a))
+    return len(lost)

@@ -70,7 +70,7 @@ test.describe("with a camera", () => {
     page,
     browser,
   }) => {
-    test.setTimeout(240_000)
+    test.setTimeout(300_000)
     const { link, name } = await invitedCandidate(page, browser, "respond")
 
     // The candidate, from the email, in a browser of their own.
@@ -161,6 +161,11 @@ test.describe("with a camera", () => {
       .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
       .toBeGreaterThan(1)
     await expect(panel.getByText(/won't play/)).toHaveCount(0)
+
+    // Then what was said, transcribed on the ml worker. (The fake microphone only beeps.)
+    await expect(panel.getByRole("region", { name: "Transcript" })).toBeVisible(
+      { timeout: 120_000 }
+    )
   })
 })
 
