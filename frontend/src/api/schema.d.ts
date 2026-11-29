@@ -1206,12 +1206,28 @@ export interface components {
       full_name?: string
       password?: string
     }
+    /**
+     * @description An answer. Recordings come with short-lived links: the file as recorded
+     *     (`media_url`) and, once processed, HLS to stream (`stream_url`, video) or AAC
+     *     (`audio_url`, voice), and a `thumbnail_url`. All null for text, and in a blind
+     *     review: a voice or a face says who someone is.
+     */
     Answer: {
       readonly format: components["schemas"]["AnswerFormatEnum"]
       readonly text: string
       /** Duration */
       readonly duration_seconds: number
       readonly media_url: string | null
+      readonly media_status:
+        | (
+            | components["schemas"]["MediaStatusEnum"]
+            | components["schemas"]["NullEnum"]
+          )
+        | null
+      readonly media_reason: string
+      readonly stream_url: string | null
+      readonly audio_url: string | null
+      readonly thumbnail_url: string | null
       /** Format: date-time */
       readonly updated_at: string
     }
@@ -1771,6 +1787,14 @@ export interface components {
     MarkReadRequest: {
       ids?: number[]
     }
+    /**
+     * @description * `pending` - pending
+     *     * `processing` - processing
+     *     * `ready` - ready
+     *     * `failed` - failed
+     * @enum {string}
+     */
+    MediaStatusEnum: "pending" | "processing" | "ready" | "failed"
     Member: {
       readonly id: number
       readonly user: components["schemas"]["MemberUser"]

@@ -2,15 +2,14 @@
 their bytes, limited in takes and length."""
 
 import os
-import re
 from datetime import timedelta
 
 import pytest
 from django.conf import settings
-from django.core import mail, signing
-from rest_framework.test import APIClient
+from django.core import signing
 
 from answers import media
+from answers.tests.conftest import invite
 from core.storage import s3_client
 
 pytestmark = pytest.mark.django_db
@@ -18,45 +17,6 @@ pytestmark = pytest.mark.django_db
 # The EBML header WebM files start with, declaring the "webm" DocType.
 WEBM = b"\x1a\x45\xdf\xa3\x9f\x42\x86\x81\x01\x42\x82\x84webm" + b"\x00" * 60
 MP4 = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 60
-
-QUESTIONS = [
-    {"text": "Introduce yourself.", "formats": ["audio", "video"], "attempts": 2},
-    {"text": "Why us?", "formats": ["text"]},
-    {"text": "One take only.", "formats": ["video"], "attempts": 1, "max_seconds": 30},
-]
-
-
-@pytest.fixture
-def job(acme, job_payload):
-    client = acme.client("recruiter")
-    job = client.post("/api/jobs/", job_payload(questions=QUESTIONS), format="json").json()
-    client.post(f"/api/jobs/{job['id']}/publish/")
-    return job
-
-
-def invite(acme, job, deliver) -> str:
-    recruiter = acme.client("recruiter")
-    application = recruiter.get(f"/api/jobs/{job['id']}/applications/").json()[0]
-    mail.outbox.clear()
-    recruiter.post(f"/api/applications/{application['id']}/answers/invite/")
-    deliver()
-    [message] = [m for m in mail.outbox if "/answers/" in m.body]
-    return re.search(r"/answers/(\S+)", message.body).group(1)
-
-
-@pytest.fixture
-def token(acme, job, instant, deliver) -> str:
-    from candidates.tests.conftest import Visitor
-
-    visitor = Visitor(acme, job)
-    assert visitor.apply(visitor.upload(b"%PDF-1.4 minimal")).status_code == 202
-    deliver()
-    return invite(acme, job, deliver)
-
-
-@pytest.fixture
-def candidate() -> APIClient:
-    return APIClient()
 
 
 def question_ids(candidate, token) -> list[int]:

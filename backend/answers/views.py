@@ -3,8 +3,11 @@ through their private link."""
 
 from contextlib import contextmanager
 
+from django.http import Http404, HttpRequest, HttpResponse
+from django.urls import reverse
 from django.utils import timezone
-from drf_spectacular.utils import extend_schema
+from django.views.decorators.http import require_GET
+from drf_spectacular.utils import extend_schema, extend_schema_field
 from rest_framework import exceptions, serializers, status
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -19,20 +22,76 @@ from jobs.models import AnswerFormat, Question
 from jobs.public import PublicView
 from tenancy.context import tenant_context
 
+MEDIA_STATUSES = [
+    Answer.MediaStatus.PENDING,
+    Answer.MediaStatus.PROCESSING,
+    Answer.MediaStatus.READY,
+    Answer.MediaStatus.FAILED,
+]
+
 
 class AnswerSerializer(serializers.ModelSerializer):
-    # A short-lived link to play the recording; null for text, and in a blind review.
+    """An answer. Recordings come with short-lived links: the file as recorded
+    (`media_url`) and, once processed, HLS to stream (`stream_url`, video) or AAC
+    (`audio_url`, voice), and a `thumbnail_url`. All null for text, and in a blind
+    review: a voice or a face says who someone is."""
+
     media_url = serializers.SerializerMethodField()
+    media_status = serializers.SerializerMethodField()
+    media_reason = serializers.CharField(read_only=True)
+    stream_url = serializers.SerializerMethodField()
+    audio_url = serializers.SerializerMethodField()
+    thumbnail_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Answer
-        fields = ("format", "text", "duration_seconds", "media_url", "updated_at")
+        fields = (
+            "format",
+            "text",
+            "duration_seconds",
+            "media_url",
+            "media_status",
+            "media_reason",
+            "stream_url",
+            "audio_url",
+            "thumbnail_url",
+            "updated_at",
+        )
         read_only_fields = fields
 
+    def _playable(self, answer: Answer) -> bool:
+        return bool(answer.storage_key) and not self.context.get("hide_media")
+
+    def _ready(self, answer: Answer, fmt: str) -> bool:
+        return (
+            self._playable(answer)
+            and answer.format == fmt
+            and answer.media_status == Answer.MediaStatus.READY
+        )
+
     def get_media_url(self, answer: Answer) -> str | None:
-        if not answer.storage_key or self.context.get("hide_media"):
+        if not self._playable(answer):
             return None
         return media.playback_url(answer.storage_key, answer.content_type)
+
+    @extend_schema_field(serializers.ChoiceField(choices=MEDIA_STATUSES, allow_null=True))
+    def get_media_status(self, answer: Answer) -> str | None:
+        return answer.media_status if answer.storage_key else None
+
+    def get_stream_url(self, answer: Answer) -> str | None:
+        if not self._ready(answer, AnswerFormat.VIDEO):
+            return None
+        return reverse("answer-stream", kwargs={"token": media.stream_token(answer.storage_key)})
+
+    def get_audio_url(self, answer: Answer) -> str | None:
+        if not self._ready(answer, AnswerFormat.AUDIO):
+            return None
+        return media.derived_url(answer.storage_key, media.VOICE)
+
+    def get_thumbnail_url(self, answer: Answer) -> str | None:
+        if not self._ready(answer, AnswerFormat.VIDEO):
+            return None
+        return media.derived_url(answer.storage_key, media.THUMBNAIL)
 
 
 class QuestionWithAnswerSerializer(serializers.Serializer):
@@ -543,3 +602,29 @@ def summary(application: Application) -> dict | None:
         timezone.now()
     )
     return {"status": request.status, "expired": expired}
+
+
+# Streaming: playlists for the player, segments straight from storage.
+
+
+def _playlist(token: str, rendition: str | None) -> HttpResponse:
+    prefix = media.stream_prefix(token)
+    text = media.playlist(prefix, rendition) if prefix else None
+    if text is None:
+        raise Http404
+    response = HttpResponse(text, content_type="application/vnd.apple.mpegurl")
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@require_GET
+def stream_master(request: HttpRequest, token: str) -> HttpResponse:
+    """The sizes a recording comes in. The signed token is the key: the profile hands
+    it to the team, and Safari's own player can't send a login."""
+    return _playlist(token, None)
+
+
+@require_GET
+def stream_rendition(request: HttpRequest, token: str, height: int) -> HttpResponse:
+    """One size, its segments signed straight to storage."""
+    return _playlist(token, f"{height}p")

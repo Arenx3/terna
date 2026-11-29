@@ -11,6 +11,7 @@ from datetime import timedelta
 from types import SimpleNamespace
 
 from django.db import connection, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from answers.models import Answer, AnswerRequest
@@ -162,13 +163,36 @@ def answer_text(request: AnswerRequest, question: Question, text: str) -> Answer
             "content_type": "",
             "size": 0,
             "duration_seconds": 0,
+            **_media_reset(Answer.MediaStatus.NONE),
         },
     )
     if previous:
-        from answers import media
-
-        transaction.on_commit(lambda: media.discard(previous))
+        _discard_later(previous)
     return answer
+
+
+def _media_reset(status: str) -> dict:
+    """A new answer: whatever was made of the last one doesn't apply."""
+    return {
+        "media_status": status,
+        "media_reason": "",
+        "media_detail": "",
+        "media_attempts": 0,
+        "media_started_at": None,
+        "media_renditions": [],
+        "processed_at": None,
+    }
+
+
+def _discard_later(key: str) -> None:
+    """Once the new answer is in, the old recording goes, with all that was made of it."""
+    from answers import media
+
+    def discard() -> None:
+        media.discard(key)
+        media.discard_derived(key)
+
+    transaction.on_commit(discard)
 
 
 class NoTakesLeftError(Exception):
@@ -232,7 +256,6 @@ def answer_recording(
     duration_seconds: int,
 ) -> Answer:
     """Keep an uploaded recording as the answer. A new take replaces the last one."""
-    from answers import media
 
     check_recording(request, question, fmt, duration_seconds)
     previous = (
@@ -252,11 +275,41 @@ def answer_recording(
             "content_type": content_type,
             "size": size,
             "duration_seconds": duration_seconds,
+            **_media_reset(Answer.MediaStatus.PENDING),
         },
     )
     if previous and previous != storage_key:
-        transaction.on_commit(lambda: media.discard(previous))
+        _discard_later(previous)
+    schedule_processing(answer)
     return answer
+
+
+def schedule_processing(answer: Answer) -> None:
+    """Hand the recording to the `media` worker, once it's saved."""
+    from answers.tasks import process_recording
+
+    company_id, answer_id = str(answer.company_id), answer.id
+    transaction.on_commit(lambda: process_recording.delay(company_id, answer_id))
+
+
+# A run longer than the task's hard limit died with its worker.
+STALE_AFTER = timedelta(minutes=75)
+# A kick lost on the way (broker restart): the recording waits this long, then goes again.
+LOST_AFTER = timedelta(minutes=10)
+
+
+def recover_processing() -> int:
+    """Recordings never processed, or whose worker died, go again (active company)."""
+    now = timezone.now()
+    lost = list(
+        Answer.objects.exclude(storage_key="").filter(
+            Q(media_status=Answer.MediaStatus.PENDING, updated_at__lt=now - LOST_AFTER)
+            | Q(media_status=Answer.MediaStatus.PROCESSING, media_started_at__lt=now - STALE_AFTER)
+        )
+    )
+    for answer in lost:
+        schedule_processing(answer)
+    return len(lost)
 
 
 class MissingAnswersError(Exception):

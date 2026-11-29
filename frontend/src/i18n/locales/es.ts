@@ -864,6 +864,26 @@ export const es: Resources = {
       submitted: "Envió sus respuestas {{time}}.",
       expired: "El enlace venció antes de que respondiera.",
     },
+    media: {
+      label: "Respuesta a la pregunta {{n}}",
+      preparingVideo: "Preparando el video…",
+      preparingAudio: "Preparando el audio…",
+      failedVideo: "No pudimos preparar este video",
+      failedAudio: "No pudimos preparar este audio",
+      reason: {
+        unreadable: "El archivo está dañado o no es una grabación.",
+        no_video: "La grabación no tiene imagen.",
+        no_audio: "La grabación no tiene sonido.",
+        too_long: "Dura más de lo que permite la pregunta.",
+        timeout: "Prepararla tardó demasiado.",
+        storage: "No pudimos leerla del almacenamiento.",
+        error: "Algo falló al prepararla.",
+      },
+      original: "Abrir el archivo original",
+      hidden: "Oculta en la revisión ciega: la voz y la cara dicen quién es.",
+      playerError:
+        "Este video no se reproduce. Recarga la página para intentarlo de nuevo.",
+    },
   },
   respond: {
     title: "Preguntas para {{job}}",
