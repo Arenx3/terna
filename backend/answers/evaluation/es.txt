@@ -1,0 +1,1 @@
+Hola, gracias por la invitación. En mi último trabajo moví nuestro proceso nocturno de datos a un sistema en tiempo real. Usamos Kubernetes y Python, y redujimos el tiempo de respuesta de seis horas a cinco minutos. Lo que más me gustó fue trabajar con el equipo de producto para decidir qué medir.

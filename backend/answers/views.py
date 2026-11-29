@@ -13,7 +13,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from answers import media, services
-from answers.models import Answer, AnswerRequest
+from answers.models import Answer, AnswerRequest, Transcript
 from candidates import blind
 from candidates.access import can_manage
 from candidates.models import Application
@@ -21,6 +21,25 @@ from candidates.profile import ApplicationView
 from jobs.models import AnswerFormat, Question
 from jobs.public import PublicView
 from tenancy.context import tenant_context
+
+
+class TranscriptSegmentSerializer(serializers.Serializer):
+    start = serializers.FloatField()
+    end = serializers.FloatField()
+    text = serializers.CharField()
+    confidence = serializers.FloatField()
+
+
+class TranscriptSerializer(serializers.Serializer):
+    """What was said, transcribed locally. In a blind review, with personal data replaced."""
+
+    status = serializers.ChoiceField(choices=Transcript.Status.choices)
+    reason = serializers.CharField()
+    language = serializers.CharField()
+    language_probability = serializers.FloatField(allow_null=True)
+    text = serializers.CharField()
+    segments = TranscriptSegmentSerializer(many=True)
+
 
 MEDIA_STATUSES = [
     Answer.MediaStatus.PENDING,
@@ -42,6 +61,8 @@ class AnswerSerializer(serializers.ModelSerializer):
     stream_url = serializers.SerializerMethodField()
     audio_url = serializers.SerializerMethodField()
     thumbnail_url = serializers.SerializerMethodField()
+    # For the team only; null until the recording's speech is ready.
+    transcript = serializers.SerializerMethodField()
 
     class Meta:
         model = Answer
@@ -55,6 +76,7 @@ class AnswerSerializer(serializers.ModelSerializer):
             "stream_url",
             "audio_url",
             "thumbnail_url",
+            "transcript",
             "updated_at",
         )
         read_only_fields = fields
@@ -87,6 +109,35 @@ class AnswerSerializer(serializers.ModelSerializer):
         if not self._ready(answer, AnswerFormat.AUDIO):
             return None
         return media.derived_url(answer.storage_key, media.VOICE)
+
+    @extend_schema_field(TranscriptSerializer(allow_null=True))
+    def get_transcript(self, answer: Answer) -> dict | None:
+        if not self.context.get("team"):
+            return None
+        try:
+            transcript = answer.transcript
+        except Transcript.DoesNotExist:
+            return None
+        hidden = self.context.get("hide_media")
+        segments = list(transcript.segments.all())
+        return TranscriptSerializer(
+            {
+                "status": transcript.status,
+                "reason": transcript.reason,
+                "language": transcript.language,
+                "language_probability": transcript.language_probability,
+                "text": transcript.redacted if hidden else transcript.text,
+                "segments": [
+                    {
+                        "start": segment.start,
+                        "end": segment.end,
+                        "text": segment.redacted if hidden else segment.text,
+                        "confidence": segment.confidence,
+                    }
+                    for segment in segments
+                ],
+            }
+        ).data
 
     def get_thumbnail_url(self, answer: Answer) -> str | None:
         if not self._ready(answer, AnswerFormat.VIDEO):
@@ -121,7 +172,16 @@ class AnswersStateSerializer(serializers.Serializer):
 
 
 def questions_with_answers(application: Application, request: AnswerRequest | None) -> list:
-    answers = {a.question_id: a for a in request.answers.all()} if request else {}
+    answers = (
+        {
+            a.question_id: a
+            for a in request.answers.select_related("transcript").prefetch_related(
+                "transcript__segments"
+            )
+        }
+        if request
+        else {}
+    )
     return [
         {
             "id": q.id,
@@ -164,21 +224,35 @@ class AlreadySubmitted(exceptions.APIException):
     default_code = "answers_submitted"
 
 
+def team_answers(request: Request, application: Application) -> dict:
+    """The answers as the team sees them. A voice or a face says who someone is: in a
+    blind review, text only, written or transcribed, with personal data replaced."""
+    hidden = blind.hidden(application)
+    data = AnswersStateSerializer(
+        describe(application), context={"hide_media": hidden, "team": True}
+    ).data
+    if hidden:
+        language = blind.language_of(request)
+
+        def scrub(text: str) -> str:
+            return blind.scrub(text, application, language)
+
+        for question in data["questions"]:
+            answer = question["answer"]
+            if not answer:
+                continue
+            answer["text"] = scrub(answer["text"])
+            if answer["transcript"]:
+                answer["transcript"]["text"] = scrub(answer["transcript"]["text"])
+                for segment in answer["transcript"]["segments"]:
+                    segment["text"] = scrub(segment["text"])
+    return data
+
+
 class AnswersView(ApplicationView):
     @extend_schema(responses={200: AnswersStateSerializer}, tags=["applications"])
     def get(self, request: Request, pk: int) -> Response:
-        application = self.get_application(request, pk)
-        hidden = blind.hidden(application)
-        # A voice or a face says who someone is: in a blind review, text only.
-        data = AnswersStateSerializer(describe(application), context={"hide_media": hidden}).data
-        if hidden:
-            language = blind.language_of(request)
-            for question in data["questions"]:
-                if question["answer"]:
-                    question["answer"]["text"] = blind.scrub(
-                        question["answer"]["text"], application, language
-                    )
-        return Response(data)
+        return Response(team_answers(request, self.get_application(request, pk)))
 
 
 class InviteView(ApplicationView):
@@ -195,9 +269,7 @@ class InviteView(ApplicationView):
             raise NoQuestions from exc
         except services.AlreadySubmittedError as exc:
             raise AlreadySubmitted from exc
-        return Response(
-            AnswersStateSerializer(describe(application)).data, status=status.HTTP_201_CREATED
-        )
+        return Response(team_answers(request, application), status=status.HTTP_201_CREATED)
 
 
 # The candidate's side: no account, only the link.

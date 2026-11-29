@@ -7,6 +7,7 @@ import { clockTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 type Answer = NonNullable<AnswersState["questions"][number]["answer"]>
+type Transcript = NonNullable<Answer["transcript"]>
 
 const REASONS = [
   "unreadable",
@@ -24,7 +25,8 @@ const reasonOf = (value: string): Reason =>
 
 /**
  * A recorded answer, as the team sees it: HLS for video (two sizes, the player
- * picks), AAC for voice, and where it stands while the media worker prepares it.
+ * picks), AAC for voice, and where it stands while the media worker prepares it;
+ * then what was said, transcribed locally.
  */
 export function AnswerMedia({
   answer,
@@ -33,9 +35,20 @@ export function AnswerMedia({
   answer: Answer
   label: string
 }) {
+  if (!answer.media_status) return null
+  return (
+    <div className="flex flex-col gap-3">
+      <Recording answer={answer} label={label} />
+      {answer.transcript ? (
+        <TranscriptView transcript={answer.transcript} />
+      ) : null}
+    </div>
+  )
+}
+
+function Recording({ answer, label }: { answer: Answer; label: string }) {
   const { t } = useTranslation()
   const status = answer.media_status
-  if (!status) return null
   const video = answer.format === "video"
 
   // A face or a voice says who someone is: in a blind review, nothing to play.
@@ -190,5 +203,76 @@ function StreamPlayer({
         </p>
       ) : null}
     </div>
+  )
+}
+
+/** "Spanish", in the reader's language, from the code Whisper gives. */
+function languageName(code: string, locale: string): string {
+  try {
+    const name = new Intl.DisplayNames([locale], { type: "language" }).of(code)
+    return name
+      ? name.charAt(0).toLocaleUpperCase(locale) + name.slice(1)
+      : code
+  } catch {
+    return code.toUpperCase()
+  }
+}
+
+/**
+ * What was said, by stretches with their time. Reading is faster than watching;
+ * jumping from a word to its moment comes with the review player (#56).
+ */
+function TranscriptView({ transcript }: { transcript: Transcript }) {
+  const { t, i18n } = useTranslation()
+
+  if (transcript.status === "pending" || transcript.status === "processing") {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        {t("answers.transcript.working")}
+      </p>
+    )
+  }
+  if (transcript.status === "failed") {
+    return (
+      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+        <CircleAlertIcon aria-hidden="true" className="size-4 shrink-0" />
+        {t("answers.transcript.failed")}
+      </p>
+    )
+  }
+
+  return (
+    <section
+      aria-label={t("answers.transcript.title")}
+      className="flex flex-col gap-2 rounded-lg border bg-card p-3"
+    >
+      <h4 className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+        {t("answers.transcript.title")}
+        {transcript.language ? (
+          <span className="font-normal text-faint-foreground">
+            · {languageName(transcript.language, i18n.language)}
+          </span>
+        ) : null}
+      </h4>
+      {transcript.segments.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          {t("answers.transcript.empty")}
+        </p>
+      ) : (
+        <ol className="flex max-h-72 flex-col gap-1.5 overflow-y-auto pr-1">
+          {transcript.segments.map((segment) => (
+            <li
+              key={segment.start}
+              className="grid grid-cols-[2.75rem_1fr] gap-2 text-sm/relaxed"
+            >
+              <span className="pt-0.5 font-mono text-xs text-faint-foreground tabular-nums">
+                {clockTime(segment.start)}
+              </span>
+              <span className="text-pretty">{segment.text}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   )
 }

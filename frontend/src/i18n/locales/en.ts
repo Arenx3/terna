@@ -843,6 +843,12 @@ export const en = {
       submitted: "Answers sent {{time}}.",
       expired: "The link expired before they answered.",
     },
+    transcript: {
+      title: "Transcript",
+      working: "Transcribing…",
+      failed: "We couldn't transcribe it.",
+      empty: "No words were heard.",
+    },
     media: {
       label: "Answer to question {{n}}",
       preparingVideo: "Preparing the video…",

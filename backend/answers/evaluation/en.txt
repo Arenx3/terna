@@ -1,0 +1,1 @@
+Hi, thanks for the invitation. In my last job I moved our nightly data pipeline to a streaming system. We used Kubernetes and Python, and we cut the delay from six hours to five minutes. What I liked most was working with the product team to decide what to measure.
