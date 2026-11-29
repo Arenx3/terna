@@ -10,5 +10,15 @@ urlpatterns = [
         views.PublicAnswerView.as_view(),
         name="answers-question",
     ),
+    path(
+        "<str:token>/questions/<int:question_id>/takes/",
+        views.PublicTakeView.as_view(),
+        name="answers-take",
+    ),
+    path(
+        "<str:token>/questions/<int:question_id>/upload/",
+        views.PublicUploadView.as_view(),
+        name="answers-upload",
+    ),
     path("<str:token>/submit/", views.PublicSubmitView.as_view(), name="answers-submit"),
 ]

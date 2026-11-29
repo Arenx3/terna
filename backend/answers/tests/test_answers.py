@@ -106,8 +106,8 @@ def test_formats_are_enforced_by_the_api(acme, application, deliver):
     assert answer(first, "text").status_code == 200
     refused = answer(video_only, "text")
     assert refused.status_code == 400
-    assert "format" in refused.json()
-    assert answer(first, "audio").status_code == 400  # recordings are uploaded (#53)
+    assert refused.json()["code"] == "format_not_allowed"
+    assert answer(first, "audio").status_code == 400  # recordings are uploaded first
     assert answer(short, "text", "x" * 201).status_code == 400
 
 

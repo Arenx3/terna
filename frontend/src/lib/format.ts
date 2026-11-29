@@ -11,6 +11,12 @@ export function shortDate(iso: string, language: string) {
 }
 
 /** Initials for an avatar: "Ana Pérez" → "AP". */
+/** A length of time as a clock reads it: 75 -> "1:15". */
+export function clockTime(seconds: number) {
+  const s = Math.max(0, Math.floor(seconds))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
+}
+
 export function initials(name: string) {
   return name
     .split(/\s+/)

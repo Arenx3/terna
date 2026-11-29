@@ -1,5 +1,7 @@
 import type { TFunction } from "i18next"
 
+import { en } from "@/i18n/locales/en"
+
 /** A failed API call, with field errors split out for forms. */
 export class ApiError extends Error {
   readonly status: number
@@ -25,43 +27,11 @@ export class ApiError extends Error {
   }
 }
 
-const KNOWN_CODES = [
-  "invalid_credentials",
-  "email_not_verified",
-  "no_company",
-  "invalid_link",
-  "session_expired",
-  "throttled",
-  "admin_required",
-  "not_member",
-  "last_admin",
-  "already_member",
-  "invitation_invalid",
-  "invitation_expired",
-  "invitation_used",
-  "invitation_revoked",
-  "invitation_email_mismatch",
-  "login_required",
-  "account_details_required",
-  "role_forbidden",
-  "publish_needs_must_have",
-  "job_not_draft",
-  "form_expired",
-  "too_fast",
-  "upload_expired",
-  "resume_missing",
-  "resume_empty",
-  "resume_too_large",
-  "resume_wrong_type",
-  "stage_in_use",
-  "stage_changed",
-  "resume_reading",
-] as const
-
-type KnownCode = (typeof KNOWN_CODES)[number]
+// Every code with copy of its own in `errors.*` is known; the rest get a generic sentence.
+type KnownCode = keyof typeof en.errors
 
 function isKnownCode(code: string | undefined): code is KnownCode {
-  return KNOWN_CODES.some((known) => known === code)
+  return code !== undefined && Object.hasOwn(en.errors, code)
 }
 
 /** One sentence for the person: our own copy for known codes, otherwise a generic one. */

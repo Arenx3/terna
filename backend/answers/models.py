@@ -34,6 +34,9 @@ class AnswerRequest(TenantModel):
     expires_at = models.DateTimeField(_("expires at"))
     started_at = models.DateTimeField(_("started at"), null=True, blank=True)
     submitted_at = models.DateTimeField(_("submitted at"), null=True, blank=True)
+    # Recordings started, by question id. A take counts when it starts, so reloading
+    # the page doesn't give one back.
+    takes = models.JSONField(_("takes"), default=dict, blank=True)
 
     class Meta:
         verbose_name = _("answer request")
@@ -64,6 +67,11 @@ class Answer(TenantModel):
     question_text = models.CharField(_("question"), max_length=500)
     format = models.CharField(_("format"), max_length=5, choices=AnswerFormat.choices)
     text = models.TextField(_("text"), blank=True, max_length=5000)
+    # A recording: where it is in storage, what it is, how long (as the browser timed it).
+    storage_key = models.CharField(_("storage key"), max_length=300, blank=True)
+    content_type = models.CharField(_("content type"), max_length=40, blank=True)
+    size = models.PositiveBigIntegerField(_("size"), default=0)
+    duration_seconds = models.PositiveSmallIntegerField(_("duration"), default=0)
     created_at = models.DateTimeField(_("created at"), auto_now_add=True)
     updated_at = models.DateTimeField(_("updated at"), auto_now=True)
 

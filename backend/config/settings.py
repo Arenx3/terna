@@ -223,6 +223,7 @@ SPECTACULAR_SETTINGS = {
         "SignalEnum": "screening.serializers.SIGNALS",
         "AnswerFormatEnum": "jobs.models.AnswerFormat",
         "AnswersStatusEnum": "answers.models.AnswerRequest.Status",
+        "RecordingFormatEnum": "answers.views.RECORDING_FORMATS",
     },
 }
 
