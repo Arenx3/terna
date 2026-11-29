@@ -15,8 +15,10 @@ import {
 } from "./helpers.ts"
 import { uniqueEmail, waitForEmail } from "./mailpit.ts"
 
-// Chromium's fake camera and microphone: a test pattern and a beep, no prompt.
+// Chromium's fake camera and microphone: a test pattern and a beep, no prompt. In
+// Google Chrome, not the bundled Chromium: the team's player needs H.264 and AAC.
 test.use({
+  channel: "chrome",
   launchOptions: {
     args: [
       "--use-fake-ui-for-media-stream",
@@ -64,12 +66,12 @@ async function invitedCandidate(
 }
 
 test.describe("with a camera", () => {
-  test("a candidate records a video answer and sends their answers", async ({
+  test("a candidate records a video answer, and the team watches it", async ({
     page,
     browser,
   }) => {
-    test.setTimeout(180_000)
-    const { link } = await invitedCandidate(page, browser, "respond")
+    test.setTimeout(240_000)
+    const { link, name } = await invitedCandidate(page, browser, "respond")
 
     // The candidate, from the email, in a browser of their own.
     const context = await browser.newContext({
@@ -136,6 +138,29 @@ test.describe("with a camera", () => {
     // The team sees it on the board.
     await page.keyboard.press("Escape")
     await expect(page.getByText("Answered")).toBeVisible({ timeout: 15_000 })
+
+    // And watches it, once the media worker has made it ready to stream.
+    await page.getByRole("link", { name }).click()
+    const panel = page.getByRole("dialog", { name })
+    await panel.getByRole("tab", { name: "Answers" }).click()
+    const video = panel.getByLabel("Answer to question 1")
+    await expect(video).toBeVisible({ timeout: 90_000 })
+    await expect(video).toHaveAttribute("poster", /thumbnail\.jpg/)
+    await expect(panel.getByText(/^0:1[45]$/)).toBeVisible()
+    // The real length, read from the stream, and it plays.
+    await expect
+      .poll(() => video.evaluate((v: HTMLVideoElement) => v.duration), {
+        timeout: 20_000,
+      })
+      .toBeGreaterThan(13)
+    await video.evaluate((v: HTMLVideoElement) => {
+      v.muted = true
+      return v.play()
+    })
+    await expect
+      .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
+      .toBeGreaterThan(1)
+    await expect(panel.getByText(/won't play/)).toHaveCount(0)
   })
 })
 

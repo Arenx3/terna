@@ -26,6 +26,16 @@ urlpatterns = [
     path("api/careers/", include("candidates.public_urls")),
     path("api/answers/", include("answers.public_urls")),
     path(
+        "api/media/<str:token>/master.m3u8",
+        no_transaction(answer_views.stream_master),
+        name="answer-stream",
+    ),
+    path(
+        "api/media/<str:token>/<int:height>p/index.m3u8",
+        no_transaction(answer_views.stream_rendition),
+        name="answer-stream-rendition",
+    ),
+    path(
         "api/jobs/<uuid:pk>/applications/",
         JobApplicationsView.as_view(),
         name="job-applications",

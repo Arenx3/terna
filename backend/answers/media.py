@@ -7,6 +7,7 @@ import math
 import re
 import uuid
 from datetime import timedelta
+from pathlib import Path
 
 from botocore.exceptions import ClientError
 from django.conf import settings
@@ -270,3 +271,104 @@ def abort_stale_uploads(older_than: timedelta = timedelta(seconds=TICKET_MAX_AGE
 def playback_url(key: str, content_type: str) -> str:
     extension = key.rsplit(".", 1)[-1]
     return download_url(key, f"answer.{extension}", inline=True)
+
+
+# What the `media` worker makes, next to the recording: answers/<company>/<id>/...
+HLS_FOLDER = "hls"
+MASTER_PLAYLIST = "master.m3u8"
+THUMBNAIL = "thumbnail.jpg"
+VOICE = "voice.m4a"
+SPEECH = "speech.flac"
+OUTPUT_TYPES = {
+    ".m3u8": "application/vnd.apple.mpegurl",
+    ".ts": "video/mp2t",
+    ".jpg": "image/jpeg",
+    ".m4a": "audio/mp4",
+    ".flac": "audio/flac",
+}
+# How long a player has: playlists and segments, signed for a sitting.
+STREAM_SECONDS = 2 * 60 * 60
+STREAM_SALT = "answers.stream"
+SEGMENT = re.compile(r"seg_\d{5}\.ts")
+
+
+def derived_prefix(key: str) -> str:
+    return key.rsplit(".", 1)[0] + "/"
+
+
+def download(key: str, path: Path) -> None:
+    s3_client().download_file(settings.STORAGE_BUCKET, key, str(path))
+
+
+def upload_folder(folder: Path, prefix: str) -> None:
+    client = s3_client()
+    for path in sorted(folder.rglob("*")):
+        if path.is_file():
+            client.upload_file(
+                str(path),
+                settings.STORAGE_BUCKET,
+                prefix + path.relative_to(folder).as_posix(),
+                ExtraArgs={
+                    "ContentType": OUTPUT_TYPES.get(path.suffix, "application/octet-stream")
+                },
+            )
+
+
+def discard_derived(key: str) -> None:
+    """Everything made of a recording, whatever the worker got to."""
+    if not key:
+        return
+    client = s3_client()
+    paginator = client.get_paginator("list_objects_v2")
+    for page in paginator.paginate(Bucket=settings.STORAGE_BUCKET, Prefix=derived_prefix(key)):
+        found = [{"Key": item["Key"]} for item in page.get("Contents", [])]
+        if found:
+            client.delete_objects(Bucket=settings.STORAGE_BUCKET, Delete={"Objects": found})
+
+
+def derived_url(key: str, name: str) -> str:
+    """A file made from the recording, to show or play, signed for a sitting."""
+    return s3_client(public=True).generate_presigned_url(
+        "get_object",
+        Params={"Bucket": settings.STORAGE_BUCKET, "Key": derived_prefix(key) + name},
+        ExpiresIn=STREAM_SECONDS,
+    )
+
+
+def stream_token(key: str) -> str:
+    """Names a recording's HLS folder in a URL a player can open without a login:
+    Safari's own player can't send one. Signed, and only good for a sitting."""
+    return signing.dumps(derived_prefix(key), salt=STREAM_SALT)
+
+
+def stream_prefix(token: str) -> str | None:
+    try:
+        prefix = signing.loads(token, salt=STREAM_SALT, max_age=STREAM_SECONDS)
+    except signing.BadSignature:
+        return None
+    return prefix if isinstance(prefix, str) and prefix.startswith("answers/") else None
+
+
+def playlist(prefix: str, rendition: str | None) -> str | None:
+    """A playlist as the player gets it: the master as stored (its sizes are relative
+    paths), a size's with each segment signed straight to storage."""
+    folder = f"{prefix}{HLS_FOLDER}/"
+    name = f"{folder}{rendition}/index.m3u8" if rendition else folder + MASTER_PLAYLIST
+    try:
+        body = s3_client().get_object(Bucket=settings.STORAGE_BUCKET, Key=name)["Body"].read()
+    except ClientError:
+        return None
+    text = body.decode("utf-8")
+    if rendition is None:
+        return text
+    public = s3_client(public=True)
+    lines = []
+    for line in text.splitlines():
+        if SEGMENT.fullmatch(line.strip()):
+            line = public.generate_presigned_url(
+                "get_object",
+                Params={"Bucket": settings.STORAGE_BUCKET, "Key": f"{folder}{rendition}/{line}"},
+                ExpiresIn=STREAM_SECONDS,
+            )
+        lines.append(line)
+    return "\n".join(lines) + "\n"

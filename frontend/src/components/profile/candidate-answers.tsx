@@ -6,6 +6,7 @@ import { answersQuery, inviteToAnswer, type AnswersState } from "@/api/answers"
 import { errorMessage } from "@/api/errors"
 import type { Profile } from "@/api/profile"
 import { useSession } from "@/auth/session"
+import { AnswerMedia } from "@/components/answers/answer-media"
 import { FORMAT_ICONS } from "@/components/jobs/questions-editor"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -13,7 +14,7 @@ import { relativeTime, shortDate } from "@/lib/format"
 
 /**
  * The job's questions and this candidate's answers: invite them, see where they
- * are, read what they wrote. Recordings arrive with their uploads (#53, #54).
+ * are, read what they wrote, watch and listen to what they recorded.
  */
 export function CandidateAnswers({ profile }: { profile: Profile }) {
   const { t } = useTranslation()
@@ -21,7 +22,18 @@ export function CandidateAnswers({ profile }: { profile: Profile }) {
   const companyId = session?.company.id ?? ""
   const queryClient = useQueryClient()
   const query = answersQuery(companyId, profile.id)
-  const answers = useQuery(query)
+  // While a recording is being prepared, look again every few seconds.
+  const answers = useQuery({
+    ...query,
+    refetchInterval: (current) =>
+      current.state.data?.questions.some(
+        (q) =>
+          q.answer?.media_status === "pending" ||
+          q.answer?.media_status === "processing"
+      )
+        ? 4000
+        : false,
+  })
   const invite = useMutation({
     mutationFn: () => inviteToAnswer(profile.id),
     onSuccess: (data) => {
@@ -106,10 +118,15 @@ export function CandidateAnswers({ profile }: { profile: Profile }) {
                 })}
               </p>
               <span />
-              {question.answer ? (
+              {question.answer?.format === "text" ? (
                 <p className="border-l-2 border-border pl-3 text-sm/relaxed text-pretty whitespace-pre-line">
                   {question.answer.text}
                 </p>
+              ) : question.answer ? (
+                <AnswerMedia
+                  answer={question.answer}
+                  label={t("answers.media.label", { n: index + 1 })}
+                />
               ) : (
                 <p className="text-sm text-faint-foreground">
                   {t("answers.notYet")}

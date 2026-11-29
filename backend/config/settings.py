@@ -241,6 +241,7 @@ CELERY_TASK_ROUTES = {
     "screening.tasks.extract_resume": {"queue": "ml"},
     "screening.tasks.screen_application": {"queue": "ml"},
     "screening.tasks.load_model": {"queue": "ml"},
+    "answers.tasks.process_recording": {"queue": "media"},
 }
 CELERY_BEAT_SCHEDULER = "core.beat:HeartbeatScheduler"
 CELERY_BEAT_MAX_LOOP_INTERVAL = 30
@@ -257,6 +258,8 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "answers.tasks.abort_stale_recording_uploads",
         "schedule": 3600.0,
     },
+    # Recordings never processed (a lost kick) or whose worker died go again.
+    "recover-recordings": {"task": "answers.tasks.recover_recordings", "schedule": 300.0},
     # Résumés that were never read (or whose worker died) are read again.
     "recover-resume-extractions": {
         "task": "screening.tasks.recover_resume_extractions",

@@ -53,6 +53,24 @@ class AnswerRequest(TenantModel):
 class Answer(TenantModel):
     """One answer to one question, in the format the candidate chose."""
 
+    class MediaStatus(models.TextChoices):
+        """What the `media` worker has made of a recording (nothing, for text)."""
+
+        NONE = "", _("none")
+        PENDING = "pending", _("pending")
+        PROCESSING = "processing", _("processing")
+        READY = "ready", _("ready")
+        FAILED = "failed", _("failed")
+
+    class MediaReason(models.TextChoices):
+        UNREADABLE = "unreadable", _("unreadable")
+        NO_VIDEO = "no_video", _("no video")
+        NO_AUDIO = "no_audio", _("no audio")
+        TOO_LONG = "too_long", _("too long")
+        TIMEOUT = "timeout", _("timeout")
+        STORAGE = "storage", _("storage")
+        ERROR = "error", _("error")
+
     request = models.ForeignKey(
         AnswerRequest, on_delete=models.CASCADE, related_name="answers", verbose_name=_("request")
     )
@@ -72,6 +90,24 @@ class Answer(TenantModel):
     content_type = models.CharField(_("content type"), max_length=40, blank=True)
     size = models.PositiveBigIntegerField(_("size"), default=0)
     duration_seconds = models.PositiveSmallIntegerField(_("duration"), default=0)
+    # Processing: HLS and a thumbnail for video, AAC for voice, 16 kHz audio for both.
+    # Once ready, the duration is the file's, not the browser's.
+    media_status = models.CharField(
+        _("media status"),
+        max_length=10,
+        choices=MediaStatus.choices,
+        default=MediaStatus.PENDING,
+        blank=True,
+    )
+    media_reason = models.CharField(
+        _("media failure reason"), max_length=20, choices=MediaReason.choices, blank=True
+    )
+    media_detail = models.CharField(_("media failure detail"), max_length=500, blank=True)
+    media_attempts = models.PositiveSmallIntegerField(_("processing attempts"), default=0)
+    media_started_at = models.DateTimeField(_("processing started at"), null=True, blank=True)
+    # The HLS sizes made, as [{"width": 640, "height": 360}, ...].
+    media_renditions = models.JSONField(_("renditions"), default=list, blank=True)
+    processed_at = models.DateTimeField(_("processed at"), null=True, blank=True)
     created_at = models.DateTimeField(_("created at"), auto_now_add=True)
     updated_at = models.DateTimeField(_("updated at"), auto_now=True)
 

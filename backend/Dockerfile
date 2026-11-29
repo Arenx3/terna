@@ -2,7 +2,7 @@
 
 # One image per worker type, all from the same code: `app` (API, default worker, beat),
 # `media` (adds FFmpeg), `ml` (local models, with a writable cache at /models) and
-# `test` (app plus the dev tools). Code is owned by root, so the app user cannot modify it.
+# `test` (app plus the dev tools and FFmpeg). Code is owned by root, so the app user cannot modify it.
 
 FROM python:3.13-slim-trixie AS base
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -47,15 +47,23 @@ USER app
 EXPOSE 8000
 CMD ["uvicorn", "config.asgi:application", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
 
-FROM app AS test
-COPY --from=deps-dev /opt/venv /opt/venv
-ENV RUFF_CACHE_DIR=/tmp/ruff-cache
-CMD ["pytest"]
-
-FROM base AS media
+# FFmpeg, for the media worker and for the tests that process recordings.
+FROM base AS base-ffmpeg
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
+
+FROM base-ffmpeg AS test
+COPY --from=deps-dev /opt/venv /opt/venv
+COPY . .
+RUN DJANGO_SECRET_KEY=collectstatic POSTGRES_PASSWORD=unused \
+    STORAGE_ACCESS_KEY=unused STORAGE_SECRET_KEY=unused \
+    python manage.py collectstatic --noinput --verbosity 0
+USER app
+ENV RUFF_CACHE_DIR=/tmp/ruff-cache
+CMD ["pytest"]
+
+FROM base-ffmpeg AS media
 COPY --from=deps /opt/venv /opt/venv
 COPY . .
 USER app
