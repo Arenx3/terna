@@ -37,6 +37,7 @@ Each worker consumes its own queue. A long transcription never delays an email o
 
 ### Async screening answer
 
+0. Each job has its own questions, and each question says which formats it takes (text, audio, video), the preparation time, the length limit and the number of attempts. A recruiter invites a candidate, or a stage that invites to answer does it when they enter. The candidate gets a private link by email, valid for 7 days. Only the hash of its token is stored. A `SECURITY DEFINER` function finds the request's company from that hash, because the candidate has no account and no active company. The API enforces the formats.
 1. The browser records with `MediaRecorder` and uploads each answer in parts (S3 multipart), so a dropped connection loses nothing.
 2. `worker-media` converts the video to HLS, makes a thumbnail and extracts mono 16 kHz audio. Voice-only answers skip the video steps.
 3. `worker-ml` transcribes with `faster-whisper`. It produces word-level timestamps and detects the language.

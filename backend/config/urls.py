@@ -4,6 +4,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from accounts.team_urls import public_urlpatterns as invitation_urls
 from accounts.team_views import CurrentCompanyView
+from answers import views as answer_views
 from candidates import profile
 from candidates.views import JobApplicationsView, MoveApplicationView
 from core.views import HealthView, liveness
@@ -23,12 +24,23 @@ urlpatterns = [
     path("api/jobs/", include("jobs.urls")),
     path("api/careers/", include("jobs.public_urls")),
     path("api/careers/", include("candidates.public_urls")),
+    path("api/answers/", include("answers.public_urls")),
     path(
         "api/jobs/<uuid:pk>/applications/",
         JobApplicationsView.as_view(),
         name="job-applications",
     ),
     path("api/applications/<int:pk>/", profile.ProfileView.as_view(), name="application"),
+    path(
+        "api/applications/<int:pk>/answers/",
+        answer_views.AnswersView.as_view(),
+        name="answers-team",
+    ),
+    path(
+        "api/applications/<int:pk>/answers/invite/",
+        answer_views.InviteView.as_view(),
+        name="answers-invite",
+    ),
     path(
         "api/applications/<int:pk>/reveal/", profile.RevealView.as_view(), name="reveal-candidate"
     ),

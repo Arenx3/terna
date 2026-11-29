@@ -14,6 +14,7 @@ import {
   DownloadIcon,
   EllipsisVerticalIcon,
   EyeOffIcon,
+  MessageSquareTextIcon,
 } from "lucide-react"
 import { useId, useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
@@ -381,6 +382,7 @@ function CardBody({
             time: relativeTime(application.stage_entered_at, i18n.language),
           })}
         </span>
+        <CardAnswers answers={application.answers} />
         {application.rejection_reason ? (
           <span className="truncate rounded-md border px-1.5 py-0.5 text-muted-foreground">
             {t(
@@ -390,6 +392,26 @@ function CardBody({
         ) : null}
       </div>
     </div>
+  )
+}
+
+/** Where the candidate's answers to the job's questions stand. */
+function CardAnswers({ answers }: { answers: JobApplication["answers"] }) {
+  const { t } = useTranslation()
+  if (!answers) return null
+  const state = answers.expired ? "expired" : answers.status
+  return (
+    <span
+      className={cn(
+        "flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5",
+        state === "submitted"
+          ? "border-primary-edge/60 text-foreground"
+          : "text-muted-foreground"
+      )}
+    >
+      <MessageSquareTextIcon aria-hidden="true" className="size-3" />
+      {t(`board.answers.${state}`)}
+    </span>
   )
 }
 

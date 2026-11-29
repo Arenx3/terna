@@ -93,6 +93,20 @@ export function JobCandidatesPage() {
         upsert(list, update.application)
       )
       const name = candidateName(update.application)
+      if (update.event.startsWith("answers.")) {
+        void queryClient.invalidateQueries({
+          queryKey: [
+            "applications",
+            companyId,
+            update.application.id,
+            "answers",
+          ],
+        })
+        if (update.event === "answers.submitted") {
+          setAnnouncement(t("board.answered", { name }))
+        }
+        return
+      }
       if (update.event.startsWith("screening.override")) {
         void queryClient.invalidateQueries({
           queryKey: screeningQuery(companyId, update.application.id).queryKey,

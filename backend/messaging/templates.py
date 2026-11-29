@@ -18,6 +18,7 @@ VARIABLES: dict[str, tuple[str, ...]] = {
     TemplateKind.STAGE_ADVANCED: (*BASE_VARIABLES, "stage.name"),
     TemplateKind.REJECTION: BASE_VARIABLES,
     TemplateKind.INTERVIEW_INVITATION: BASE_VARIABLES,
+    TemplateKind.ANSWERS_INVITATION: (*BASE_VARIABLES, "answers.url", "answers.deadline"),
 }
 
 SAMPLE = {
@@ -27,6 +28,8 @@ SAMPLE = {
         "job.title": "Ingeniera o ingeniero backend",
         "company.name": "Acme Industrial",
         "stage.name": "Entrevista",
+        "answers.url": "https://terna.example/answers/…",
+        "answers.deadline": "2026-12-08",
     },
     "en": {
         "candidate.first_name": "Lucía",
@@ -34,6 +37,8 @@ SAMPLE = {
         "job.title": "Backend Engineer",
         "company.name": "Acme Industrial",
         "stage.name": "Interview",
+        "answers.url": "https://terna.example/answers/…",
+        "answers.deadline": "2026-12-08",
     },
 }
 
@@ -118,6 +123,28 @@ DEFAULTS: dict[tuple[str, str], Text] = {
         "interview.\n\n"
         "We'll send you some time options shortly. If you need any accommodation for the "
         "interview, just let us know.\n\n"
+        "Best,\nThe {{ company.name }} team",
+    ),
+    (TemplateKind.ANSWERS_INVITATION, "es"): Text(
+        "Unas preguntas sobre tu postulación a {{ job.title }}",
+        "Hola, {{ candidate.first_name }}:\n\n"
+        "Antes de la entrevista queremos escucharte. Preparamos unas preguntas para "
+        "{{ job.title }} que puedes responder cuando te acomode, por escrito, con audio o "
+        "con video, como prefieras:\n\n"
+        "{{ answers.url }}\n\n"
+        "El enlace es solo tuyo y funciona hasta el {{ answers.deadline }}. Puedes "
+        "prepararte antes de cada respuesta y, si quieres, repetirla.\n\n"
+        "Saludos,\nEl equipo de {{ company.name }}",
+    ),
+    (TemplateKind.ANSWERS_INVITATION, "en"): Text(
+        "A few questions about your application for {{ job.title }}",
+        "Hi {{ candidate.first_name }},\n\n"
+        "Before the interview, we'd like to hear from you. We prepared a few questions "
+        "for {{ job.title }} that you can answer whenever it suits you, in writing, audio "
+        "or video, whichever you prefer:\n\n"
+        "{{ answers.url }}\n\n"
+        "The link is yours alone and works until {{ answers.deadline }}. You can prepare "
+        "before each answer and, if you like, record it again.\n\n"
         "Best,\nThe {{ company.name }} team",
     ),
 }

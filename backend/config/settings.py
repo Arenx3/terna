@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "candidates",
     "messaging",
     "screening",
+    "answers",
     "demo",
 ]
 
@@ -220,6 +221,8 @@ SPECTACULAR_SETTINGS = {
         "VerdictEnum": "screening.models.Verdict",
         "SignalLevelEnum": "screening.serializers.SIGNAL_LEVELS",
         "SignalEnum": "screening.serializers.SIGNALS",
+        "AnswerFormatEnum": "jobs.models.AnswerFormat",
+        "AnswersStatusEnum": "answers.models.AnswerRequest.Status",
     },
 }
 

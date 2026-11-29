@@ -14,6 +14,7 @@ export const TEMPLATE_KINDS: TemplateKind[] = [
   "stage_advanced",
   "rejection",
   "interview_invitation",
+  "answers_invitation",
 ]
 
 type Result<T> = { data?: T; error?: unknown; response: Response }

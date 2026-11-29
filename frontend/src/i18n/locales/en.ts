@@ -216,6 +216,14 @@ export const en = {
   },
   errors: {
     resume_reading: "We're already reading this résumé. Give it a few seconds.",
+    no_questions:
+      "This job has no questions yet. Add them in the job's settings.",
+    answers_submitted: "The candidate already sent their answers.",
+    answers_expired: "This link expired. Ask the company for a new one.",
+    answers_missing: "Answer every question before sending.",
+    format_not_allowed: "This question doesn't take that kind of answer.",
+    upload_required: "Recordings are uploaded, not sent as text.",
+    too_long: "That's longer than this question allows.",
     blind_review:
       "This job is in blind review. Reveal the candidate to open their file.",
     not_blind: "This candidate isn't hidden anymore.",
@@ -352,6 +360,26 @@ export const en = {
       periods: { month: "Per month", year: "Per year" },
       owner: "Hiring manager",
       ownerHint: "Reviews the shortlist and makes the decision.",
+      invitesToAnswer: "Stage {{n}} invites to answer the questions",
+      invitesToAnswerHint:
+        "Candidates who enter this stage get the link to answer the job's questions.",
+      questions: {
+        title: "Screening questions",
+        hint: "Answered on the candidate's own time, in writing, audio or video.",
+        empty:
+          "No questions yet. Candidates won't be asked anything before the interview.",
+        add: "Add question",
+        text: "Question {{n}}",
+        placeholder: "What do you want to hear from them?",
+        up: "Move question {{n}} up",
+        down: "Move question {{n}} down",
+        remove: "Remove question {{n}}",
+        formats: "Answer in",
+        prep: "Prep (s)",
+        max: "Max (s)",
+        attempts: "Takes",
+        chars: "Max characters",
+      },
       blind: {
         title: "Blind review",
         hint: "Judge the evidence, not who the person is.",
@@ -461,6 +489,7 @@ export const en = {
       comment: "Comments",
       email: "Emails",
       screening: "Screening",
+      answers: "Answers",
     },
     person: "Person",
     everyone: "Everyone",
@@ -508,6 +537,10 @@ export const en = {
         revealed: "{actor} revealed {subject} in a blind review: “{{reason}}”",
       },
       comment: { created: "{actor} commented on {subject}" },
+      answers: {
+        invited: "{actor} invited {subject} to answer the questions",
+        submitted: "{actor} sent their answers",
+      },
       email: {
         queued: "{actor} wrote to {subject}: “{{title}}”",
         sent: "{actor} sent {subject} “{{title}}”",
@@ -629,6 +662,13 @@ export const en = {
     movedBy: "{{by}} moved {{name}} to {{stage}}.",
     added: "{{name}} applied.",
     screened: "{{name}} screened: {{met}} of {{total}} must-haves met.",
+    answered: "{{name}} sent their answers.",
+    answers: {
+      invited: "Questions sent",
+      started: "Answering",
+      submitted: "Answered",
+      expired: "Link expired",
+    },
     corrected: "{{by}} corrected the screening of {{name}}.",
     screening: {
       running: "Screening…",
@@ -664,6 +704,7 @@ export const en = {
     rejectedFor: "Rejected: {{reason}}",
     tabs: {
       screening: "Screening",
+      answers: "Answers",
       activity: "Activity",
       emails: "Emails",
       resume: "Résumé",
@@ -777,6 +818,22 @@ export const en = {
     markAllRead: "Mark all as read",
     mention: "{actor} mentioned you on {candidate}",
     assigned: "{actor} assigned you to interview {candidate}",
+  },
+  answers: {
+    format: { text: "Text", audio: "Audio", video: "Video" },
+    loadError: "Couldn't load the answers.",
+    invite: "Invite to answer",
+    resend: "Send a new link",
+    noQuestions: "This job has no questions. Add them in the job's settings.",
+    notYet: "No answer yet.",
+    state: {
+      none: "Not invited to answer yet.",
+      invited: "{{by}} sent the link {{time}}. It works until {{until}}.",
+      started:
+        "Answering since {{by}} sent the link {{time}}. It works until {{until}}.",
+      submitted: "Answers sent {{time}}.",
+      expired: "The link expired before they answered.",
+    },
   },
   blind: {
     alias: "Candidate #{{code}}",
@@ -899,12 +956,14 @@ export const en = {
       stage_advanced: "Moved forward",
       rejection: "Not moving forward",
       interview_invitation: "Interview invitation",
+      answers_invitation: "Invitation to answer questions",
     },
     kindHints: {
       application_received: "Sent automatically when someone applies.",
       stage_advanced: "To tell someone they moved to the next stage.",
       rejection: "Offered when you reject someone from the board.",
       interview_invitation: "To invite someone to an interview.",
+      answers_invitation: "The private link to answer the job's questions.",
     },
     subject: "Subject",
     body: "Message",

@@ -58,6 +58,10 @@ import {
   RequirementsEditor,
   type DraftRequirement,
 } from "@/components/jobs/requirements-editor"
+import {
+  QuestionsEditor,
+  type DraftQuestion,
+} from "@/components/jobs/questions-editor"
 import { StagesEditor, type DraftStage } from "@/components/jobs/stages-editor"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import {
@@ -111,6 +115,7 @@ type Draft = {
   salary_period: Period
   owner: string
   blind_review: boolean
+  questions: DraftQuestion[]
   requirements: DraftRequirement[]
   stages: DraftStage[]
 }
@@ -123,6 +128,7 @@ function fromStages(stages: Stage[]): DraftStage[] {
     id: stage.id,
     name: stage.name,
     kind: stage.kind,
+    invites_to_answer: stage.invites_to_answer,
   }))
 }
 
@@ -142,6 +148,16 @@ function fromJob(job: Job): Draft {
     salary_period: job.salary_period ?? "month",
     owner: job.hiring_manager?.id ?? NO_OWNER,
     blind_review: job.blind_review ?? false,
+    questions: (job.questions ?? []).map((item) => ({
+      key: `question-${item.id}`,
+      id: item.id,
+      text: item.text,
+      formats: item.formats,
+      prep_seconds: item.prep_seconds ?? 30,
+      max_seconds: item.max_seconds ?? 120,
+      max_chars: item.max_chars ?? 1500,
+      attempts: item.attempts ?? 2,
+    })),
     requirements: (job.requirements ?? []).map((item) => ({
       key: `req-${item.id}`,
       id: item.id,
@@ -168,6 +184,7 @@ function blankDraft(stages: Stage[], language: Language): Draft {
     salary_period: "month",
     owner: NO_OWNER,
     blind_review: false,
+    questions: [],
     requirements: [],
     // A new job never reuses template row ids.
     stages: fromStages(stages.map((stage) => ({ ...stage, id: null }))),
@@ -195,6 +212,17 @@ function toInput(draft: Draft): JobInput {
     salary_period: draft.salary_period,
     hiring_manager_id: draft.owner === NO_OWNER ? null : draft.owner,
     blind_review: draft.blind_review,
+    questions: draft.questions
+      .filter((item) => item.text.trim())
+      .map((item) => ({
+        id: item.id ?? null,
+        text: item.text.trim(),
+        formats: item.formats,
+        prep_seconds: item.prep_seconds,
+        max_seconds: item.max_seconds,
+        max_chars: item.max_chars,
+        attempts: item.attempts,
+      })),
     requirements: draft.requirements
       .filter((item) => item.text.trim())
       .map((item) => ({
@@ -206,6 +234,7 @@ function toInput(draft: Draft): JobInput {
       id: stage.id ?? null,
       name: stage.name.trim(),
       kind: stage.kind,
+      invites_to_answer: Boolean(stage.invites_to_answer),
     })),
   }
 }
@@ -756,6 +785,17 @@ function JobEditor({
                 {t("jobs.editor.checkRequirements")}
               </p>
             ) : null}
+          </Section>
+
+          <Section
+            title={t("jobs.editor.questions.title")}
+            hint={t("jobs.editor.questions.hint")}
+          >
+            <QuestionsEditor
+              value={draft.questions}
+              onChange={(questions) => edit({ questions })}
+              disabled={readOnly}
+            />
           </Section>
 
           <Section

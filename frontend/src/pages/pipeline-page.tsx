@@ -23,6 +23,7 @@ function toDraft(stages: Stage[]): DraftStage[] {
     id: stage.id,
     name: stage.name,
     kind: stage.kind,
+    invites_to_answer: stage.invites_to_answer,
   }))
 }
 
@@ -94,6 +95,7 @@ function PipelineForm({
           id: stage.id ?? null,
           name: stage.name.trim(),
           kind: stage.kind,
+          invites_to_answer: Boolean(stage.invites_to_answer),
         }))
       ),
     onSuccess: (data) => {

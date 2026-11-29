@@ -23,7 +23,7 @@ from events.models import EventType
 from events.outbox import acting_as, emit
 from jobs import services
 from jobs.models import Job
-from jobs.services import RequirementItem
+from jobs.services import QuestionItem, RequirementItem
 from tenancy.context import tenant_context
 from tenancy.models import Company
 from tenancy.services import create_company
@@ -55,6 +55,7 @@ class DemoJob:
     salary: tuple[int, int] | None = None
     owner: str | None = None
     blind: bool = False
+    questions: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -99,6 +100,10 @@ COMPANIES = (
                 ),
                 salary=(80_000, 110_000),
                 owner="marta@acme.mx",
+                questions=(
+                    "Tell us about a production incident you led. What did you change after?",
+                    "How would you split a slow monolith endpoint into services?",
+                ),
             ),
             DemoJob(
                 title="Diseñadora o diseñador de producto",
@@ -246,6 +251,7 @@ def _job(demo: DemoJob, created_by: User) -> bool:
         },
         requirements=[RequirementItem(text, "must") for text in demo.must]
         + [RequirementItem(text, "nice") for text in demo.nice],
+        questions=[QuestionItem(text, ["text", "audio", "video"]) for text in demo.questions],
     )
     if demo.status != Job.Status.DRAFT:
         services.publish(job)

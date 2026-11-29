@@ -1,6 +1,7 @@
 import uuid
 
 from django.conf import settings
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import F, Q
 from django.utils.translation import gettext_lazy as _
@@ -180,6 +181,8 @@ class StageFields(models.Model):
     name = models.CharField(_("name"), max_length=60, blank=True)
     kind = models.CharField(_("kind"), max_length=10, choices=StageKind.choices)
     position = models.PositiveSmallIntegerField(_("position"))
+    # Entering this stage invites the candidate to answer the job's questions.
+    invites_to_answer = models.BooleanField(_("invites to answer"), default=False)
 
     class Meta:
         abstract = True
@@ -210,3 +213,51 @@ class StageTemplate(TenantModel, StageFields):
 
     def __str__(self) -> str:
         return self.name or self.kind
+
+
+class AnswerFormat(models.TextChoices):
+    TEXT = "text", _("Text")
+    AUDIO = "audio", _("Audio")
+    VIDEO = "video", _("Video")
+
+
+class Question(TenantModel):
+    """A screening question: the candidate answers it when it suits them, in a format
+    they choose among the ones allowed."""
+
+    job = models.ForeignKey(
+        Job, on_delete=models.CASCADE, related_name="questions", verbose_name=_("job")
+    )
+    text = models.CharField(_("text"), max_length=500)
+    formats = ArrayField(
+        models.CharField(max_length=5, choices=AnswerFormat.choices),
+        verbose_name=_("formats"),
+        default=list,
+    )
+    # Time to think before recording starts, and the most a recording can last.
+    prep_seconds = models.PositiveSmallIntegerField(_("preparation time"), default=30)
+    max_seconds = models.PositiveSmallIntegerField(_("maximum duration"), default=120)
+    max_chars = models.PositiveSmallIntegerField(_("maximum length"), default=1500)
+    # How many times a recording can be redone.
+    attempts = models.PositiveSmallIntegerField(_("attempts"), default=2)
+    position = models.PositiveSmallIntegerField(_("position"))
+
+    class Meta:
+        verbose_name = _("question")
+        verbose_name_plural = _("questions")
+        ordering = ["position"]  # noqa: RUF012
+        constraints = [  # noqa: RUF012 (Django API)
+            models.CheckConstraint(
+                condition=Q(attempts__gte=1, attempts__lte=5), name="jobs_question_attempts"
+            ),
+            models.CheckConstraint(
+                condition=Q(max_seconds__gte=15, max_seconds__lte=600),
+                name="jobs_question_max_seconds",
+            ),
+            models.CheckConstraint(
+                condition=Q(prep_seconds__lte=300), name="jobs_question_prep_seconds"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.text

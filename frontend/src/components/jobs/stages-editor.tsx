@@ -1,4 +1,4 @@
-import { LockIcon, PlusIcon, XIcon } from "lucide-react"
+import { LockIcon, PlusIcon, XIcon, MessageSquareTextIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -7,12 +7,15 @@ import { ChoiceSelect } from "@/components/choice-select"
 import { SortableList } from "@/components/jobs/sortable-list"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Toggle } from "@/components/ui/toggle"
 
 export type DraftStage = {
   key: string
   id?: number | null
   name: string
   kind: StageKind
+  /** Entering this stage invites the candidate to answer the job's questions. */
+  invites_to_answer?: boolean
 }
 
 export const MAX_STAGES = 12
@@ -110,6 +113,20 @@ export function StagesEditor({
                 className="min-w-0 flex-1 sm:w-36 sm:flex-none"
               />
               {nameInput(stage, index + 2)}
+              <Toggle
+                size="sm"
+                variant="outline"
+                pressed={Boolean(stage.invites_to_answer)}
+                onPressedChange={(pressed) =>
+                  update(stage.key, { invites_to_answer: pressed })
+                }
+                disabled={disabled}
+                aria-label={t("jobs.editor.invitesToAnswer", { n: index + 2 })}
+                title={t("jobs.editor.invitesToAnswerHint")}
+                className="text-faint-foreground data-pressed:border-primary-edge data-pressed:bg-muted data-pressed:text-foreground"
+              >
+                <MessageSquareTextIcon aria-hidden="true" />
+              </Toggle>
               <Button
                 type="button"
                 variant="ghost"

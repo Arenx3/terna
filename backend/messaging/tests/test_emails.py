@@ -9,7 +9,7 @@ from candidates.tests.conftest import PDF
 from events import dispatch
 from events.models import OutboxEvent
 from messaging import tasks
-from messaging.models import EmailMessage
+from messaging.models import EmailMessage, TemplateKind
 from tenancy.context import tenant_context
 
 pytestmark = pytest.mark.django_db
@@ -118,7 +118,7 @@ def test_only_admins_edit_templates(acme):
 def test_every_kind_has_a_default_in_both_languages(acme):
     rows = acme.client("recruiter").get(TEMPLATES).json()
 
-    assert len(rows) == 8
+    assert len(rows) == 2 * len(TemplateKind.values)
     advanced = next(r for r in rows if r["kind"] == "stage_advanced" and r["language"] == "en")
     assert "stage.name" in advanced["variables"]
     assert advanced["sample"]["candidate.first_name"] == "Lucía"

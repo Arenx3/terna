@@ -98,13 +98,14 @@ class JobsView(CompanyView):
     def post(self, request: Request) -> Response:
         serializer = JobSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        fields, requirements, stages = serializer.split()
+        fields, requirements, stages, questions = serializer.split()
         try:
             job = services.create_job(
                 created_by=request.user,
                 fields=fields,
                 requirements=requirements or (),
                 stages=stages,
+                questions=questions or (),
             )
         except PipelineShapeError as exc:
             raise shape_error(exc) from exc
@@ -129,9 +130,11 @@ class JobDetailView(CompanyView):
         job = self.get_job(request, pk)
         serializer = JobSerializer(job, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        fields, requirements, stages = serializer.split()
+        fields, requirements, stages, questions = serializer.split()
         try:
-            job = services.update_job(job, fields=fields, requirements=requirements, stages=stages)
+            job = services.update_job(
+                job, fields=fields, requirements=requirements, stages=stages, questions=questions
+            )
         except (PipelineShapeError, services.UnknownItemError) as exc:
             raise shape_error(exc) from exc
         except services.PublishBlockedError as exc:
