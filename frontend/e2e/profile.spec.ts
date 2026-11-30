@@ -38,6 +38,8 @@ test("the team opens a candidate, assigns an interviewer and talks about them", 
   page,
   browser,
 }) => {
+  // Room for one turn of the inbox's half-minute refresh, on a busy machine.
+  test.setTimeout(90_000)
   await newAdmin(page, uniqueEmail("profile"), "Profile E2E", "Ana Pérez")
   const jobId = await createJob(page, "Data Engineer", true)
   const careersPath = await careersPathOf(page)
