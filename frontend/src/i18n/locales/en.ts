@@ -848,6 +848,13 @@ export const en = {
       working: "Transcribing…",
       failed: "We couldn't transcribe it.",
       empty: "No words were heard.",
+      playFrom: "Play from {{time}}",
+    },
+    playback: {
+      speed: "Playback speed",
+      shortcuts: "Keyboard shortcuts",
+      playPause: "play or pause",
+      skip: "5 s back or ahead",
     },
     media: {
       label: "Answer to question {{n}}",
