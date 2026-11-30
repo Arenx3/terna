@@ -146,6 +146,42 @@ def test_the_team_reads_it_and_a_blind_review_hides_who(
     assert page["questions"][0]["answer"]["transcript"] is None
 
 
+def test_a_blind_review_gets_nothing_to_play_and_no_one_to_recognize(
+    acme, job, token, candidate, listener, tmp_path
+):
+    """A video answer, processed and transcribed, as a blind reviewer's browser gets it."""
+    first, *_ = question_ids(candidate, token)
+    video = make_clip(tmp_path / "video.webm", seconds=3, video=True)
+    record(candidate, token, first, content=video, seconds=3)
+    answer = answer_of(acme, first)
+    assert process(acme, answer) == "ready"
+    assert transcribe(acme, answer) == "ready"
+
+    recruiter = acme.client("recruiter")
+    application = recruiter.get(f"/api/jobs/{job['id']}/applications/").json()[0]
+    url = f"/api/applications/{application['id']}/answers/"
+
+    # Open: the video, and each word with its moment, to follow it and jump to it.
+    seen = recruiter.get(url).json()["questions"][0]["answer"]
+    assert seen["stream_url"]
+    assert seen["thumbnail_url"]
+    last = seen["transcript"]["segments"][2]["words"][-1]
+    assert last["text"] == "Kubernetes."
+    assert last["start"] < last["end"] <= 12.5
+
+    recruiter.patch(f"/api/jobs/{job['id']}/", {"blind_review": True}, format="json")
+    response = recruiter.get(url)
+    blind = response.json()["questions"][0]["answer"]
+    for link in ("media_url", "stream_url", "audio_url", "thumbnail_url"):
+        assert blind[link] is None
+    assert all(segment["words"] == [] for segment in blind["transcript"]["segments"])
+    # Nowhere in the response: no link to a face or a voice, no name, no address, no age.
+    body = response.content.decode()
+    for revealing in ("X-Amz-", "/api/media/", "Lucía", "Torres", "lucia.torres", "29 años"):
+        assert revealing not in body
+    assert "Kubernetes" in body
+
+
 def test_a_new_take_starts_the_transcript_over(acme, job, token, candidate, voice, listener):
     answer = processed(acme, candidate, token, voice)
     attempt, key, _ = tasks._claim_transcript(str(acme.company.id), answer.id)

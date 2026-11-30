@@ -23,11 +23,21 @@ from jobs.public import PublicView
 from tenancy.context import tenant_context
 
 
+class TranscriptWordSerializer(serializers.Serializer):
+    start = serializers.FloatField()
+    end = serializers.FloatField()
+    text = serializers.CharField()
+
+
 class TranscriptSegmentSerializer(serializers.Serializer):
+    """A stretch of speech. Its `words` follow the player; none in a blind review, where
+    there's nothing to play and a word as said could be a name."""
+
     start = serializers.FloatField()
     end = serializers.FloatField()
     text = serializers.CharField()
     confidence = serializers.FloatField()
+    words = TranscriptWordSerializer(many=True)
 
 
 class TranscriptSerializer(serializers.Serializer):
@@ -133,6 +143,12 @@ class AnswerSerializer(serializers.ModelSerializer):
                         "end": segment.end,
                         "text": segment.redacted if hidden else segment.text,
                         "confidence": segment.confidence,
+                        "words": []
+                        if hidden
+                        else [
+                            {"start": start, "end": end, "text": text}
+                            for start, end, text, _probability in segment.words
+                        ],
                     }
                     for segment in segments
                 ],

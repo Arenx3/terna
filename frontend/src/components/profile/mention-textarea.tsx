@@ -1,4 +1,10 @@
-import { useId, useRef, useState, type KeyboardEvent } from "react"
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react"
 import { useTranslation } from "react-i18next"
 
 import type { Teammate } from "@/api/profile"
@@ -58,6 +64,16 @@ export function MentionTextarea({
     query: string
   } | null>(null)
   const [active, setActive] = useState(0)
+  // Where the caret goes once a picked name is in the text. Set as the new value
+  // lands, before the next key: a frame later, fast typing would already be in.
+  const caretAfter = useRef<number | null>(null)
+
+  useLayoutEffect(() => {
+    const position = caretAfter.current
+    if (position === null) return
+    caretAfter.current = null
+    ref.current?.setSelectionRange(position, position)
+  }, [value])
 
   const suggestions = mention
     ? people.filter((person) =>
@@ -78,10 +94,7 @@ export function MentionTextarea({
     const next = value.slice(0, mention.start) + inserted + value.slice(caret)
     onChange(next)
     setMention(null)
-    const position = mention.start + inserted.length
-    requestAnimationFrame(() =>
-      ref.current?.setSelectionRange(position, position)
-    )
+    caretAfter.current = mention.start + inserted.length
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {

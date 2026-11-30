@@ -150,7 +150,7 @@ jobs:
       AUTH_SIGNUP_RATE: 100/hour
       APPLY_RATE: 100/hour
       AUTH_REFRESH_RATE: 600/min
-      # The smallest Whisper: the stack transcribes the test recordings (beeps) anyway.
+      # The smallest Whisper: the end-to-end tests follow a transcript, not judge it.
       TRANSCRIPTION_MODEL: tiny
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -869,6 +869,13 @@ export const es: Resources = {
       working: "Transcribiendo…",
       failed: "No pudimos transcribirla.",
       empty: "No se escuchó ninguna palabra.",
+      playFrom: "Reproducir desde {{time}}",
+    },
+    playback: {
+      speed: "Velocidad de reproducción",
+      shortcuts: "Atajos de teclado",
+      playPause: "reproducir o pausar",
+      skip: "5 s atrás o adelante",
     },
     media: {
       label: "Respuesta a la pregunta {{n}}",

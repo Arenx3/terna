@@ -5,6 +5,7 @@ import {
   type Page,
   type Route,
 } from "@playwright/test"
+import { fileURLToPath } from "node:url"
 
 import {
   applyAs,
@@ -15,14 +16,17 @@ import {
 } from "./helpers.ts"
 import { uniqueEmail, waitForEmail } from "./mailpit.ts"
 
-// Chromium's fake camera and microphone: a test pattern and a beep, no prompt. In
-// Google Chrome, not the bundled Chromium: the team's player needs H.264 and AAC.
+// Chromium's fake camera and microphone, no prompt: a test pattern, and someone
+// speaking Spanish (14 s, looped) for the transcript to follow. In Google Chrome,
+// not the bundled Chromium: the team's player needs H.264 and AAC.
+const SPEECH = fileURLToPath(new URL("./fixtures/speech.wav", import.meta.url))
 test.use({
   channel: "chrome",
   launchOptions: {
     args: [
       "--use-fake-ui-for-media-stream",
       "--use-fake-device-for-media-stream",
+      `--use-file-for-fake-audio-capture=${SPEECH}`,
     ],
   },
 })
@@ -162,10 +166,44 @@ test.describe("with a camera", () => {
       .toBeGreaterThan(1)
     await expect(panel.getByText(/won't play/)).toHaveCount(0)
 
-    // Then what was said, transcribed on the ml worker. (The fake microphone only beeps.)
-    await expect(panel.getByRole("region", { name: "Transcript" })).toBeVisible(
-      { timeout: 120_000 }
-    )
+    // Then what was said, transcribed on the ml worker. (How well, and in which
+    // language, is for `evaluate_transcription`: CI runs the smallest model here.)
+    const transcript = panel.getByRole("region", { name: "Transcript" })
+    await expect(transcript).toBeVisible({ timeout: 120_000 })
+    await expectNoAccessibilityViolations(page)
+    const time = () => video.evaluate((v: HTMLVideoElement) => v.currentTime)
+
+    // A click on a word plays from the moment it was said, and the transcript
+    // follows: the word being heard is highlighted.
+    await video.evaluate((v: HTMLVideoElement) => v.pause())
+    const word = transcript.locator("span[data-start]").nth(6)
+    const said = Number(await word.getAttribute("data-start"))
+    await word.click()
+    await expect.poll(time).toBeGreaterThanOrEqual(said)
+    expect(await time()).toBeLessThan(said + 3)
+    await expect(transcript.locator("[aria-current=true]")).toHaveCount(1)
+
+    // By keyboard: K pauses, L goes 5 s ahead, a line's time plays from it.
+    await page.keyboard.press("k")
+    await expect
+      .poll(() => video.evaluate((v: HTMLVideoElement) => v.paused))
+      .toBe(true)
+    const paused = await time()
+    await page.keyboard.press("l")
+    await expect.poll(time).toBeGreaterThan(Math.min(paused + 4.5, 13))
+    const line = transcript.getByRole("button", { name: /^Play from / }).first()
+    const start = Number(await line.getAttribute("data-start"))
+    await line.focus()
+    await page.keyboard.press("Enter")
+    await expect.poll(time).toBeGreaterThanOrEqual(start)
+    expect(await time()).toBeLessThan(start + 3)
+
+    // The reviewer's speed. And the player offers no download.
+    await panel.getByRole("button", { name: "1.5×" }).click()
+    await expect
+      .poll(() => video.evaluate((v: HTMLVideoElement) => v.playbackRate))
+      .toBe(1.5)
+    await expect(video).toHaveAttribute("controlslist", /nodownload/)
   })
 })
 

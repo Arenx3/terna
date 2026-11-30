@@ -2482,6 +2482,10 @@ export interface components {
       text: string
       segments: components["schemas"]["TranscriptSegment"][]
     }
+    /**
+     * @description A stretch of speech. Its `words` follow the player; none in a blind review, where
+     *     there's nothing to play and a word as said could be a name.
+     */
     TranscriptSegment: {
       /** Format: double */
       start: number
@@ -2490,6 +2494,14 @@ export interface components {
       text: string
       /** Format: double */
       confidence: number
+      words: components["schemas"]["TranscriptWord"][]
+    }
+    TranscriptWord: {
+      /** Format: double */
+      start: number
+      /** Format: double */
+      end: number
+      text: string
     }
     /**
      * @description The parts storage has (`uploaded`), and where to send the next missing ones.
