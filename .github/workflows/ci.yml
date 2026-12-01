@@ -150,6 +150,7 @@ jobs:
       AUTH_SIGNUP_RATE: 100/hour
       APPLY_RATE: 100/hour
       AUTH_REFRESH_RATE: 600/min
+      PORTAL_LINK_RATE: 100/hour
       # The smallest Whisper: the end-to-end tests follow a transcript, not judge it.
       TRANSCRIPTION_MODEL: tiny
     steps:

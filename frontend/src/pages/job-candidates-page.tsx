@@ -137,11 +137,13 @@ export function JobCandidatesPage() {
       setAnnouncement(
         update.event === "application.submitted"
           ? t("board.added", { name })
-          : t("board.movedBy", {
-              by: update.by.name,
-              name,
-              stage: label(update.application.stage),
-            })
+          : update.event === "application.withdrawn"
+            ? t("board.withdrew", { name })
+            : t("board.movedBy", {
+                by: update.by.name,
+                name,
+                stage: label(update.application.stage),
+              })
       )
     },
   })

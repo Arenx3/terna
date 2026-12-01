@@ -36,11 +36,14 @@ def move(
     expected_stage_id: int,
     reason: str = "",
     note: str = "",
+    event: str = EventType.APPLICATION_STAGE_CHANGED,
+    actor=None,
 ) -> Application:
     """Move a candidate to `stage`, if they're still where the caller saw them.
 
     `expected_stage_id` makes concurrent moves safe: two recruiters dragging
     the same card can't silently overwrite each other; the second one is told.
+    `event` and `actor` tell a move by the team from the candidate withdrawing.
     """
     with transaction.atomic():
         application = (
@@ -73,7 +76,7 @@ def move(
             ]
         )
         emit(
-            EventType.APPLICATION_STAGE_CHANGED,
+            event,
             entity_type="application",
             entity_id=application.id,
             label=application.candidate.full_name,
@@ -84,5 +87,6 @@ def move(
                 "to": _describe(stage),
                 "reason": application.rejection_reason,
             },
+            **({"actor": actor} if actor is not None else {}),
         )
         return application

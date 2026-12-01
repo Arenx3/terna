@@ -12,13 +12,29 @@ from dataclasses import dataclass
 from messaging.models import TemplateKind
 
 TOKEN = re.compile(r"\{\{\s*([^{}]*?)\s*\}\}")
-BASE_VARIABLES = ("candidate.first_name", "candidate.full_name", "job.title", "company.name")
+# Filled by the worker as the email goes out, never before: the candidate's private
+# link to their portal stays out of drafts and out of what the team reads.
+LATE = ("portal.url",)
+BASE_VARIABLES = (
+    "candidate.first_name",
+    "candidate.full_name",
+    "job.title",
+    "company.name",
+    "portal.url",
+)
 VARIABLES: dict[str, tuple[str, ...]] = {
     TemplateKind.APPLICATION_RECEIVED: BASE_VARIABLES,
     TemplateKind.STAGE_ADVANCED: (*BASE_VARIABLES, "stage.name"),
     TemplateKind.REJECTION: BASE_VARIABLES,
     TemplateKind.INTERVIEW_INVITATION: BASE_VARIABLES,
     TemplateKind.ANSWERS_INVITATION: (*BASE_VARIABLES, "answers.url", "answers.deadline"),
+    # About every application the person has with the company, not one job.
+    TemplateKind.PORTAL_LINK: (
+        "candidate.first_name",
+        "candidate.full_name",
+        "company.name",
+        "portal.url",
+    ),
 }
 
 SAMPLE = {
@@ -30,6 +46,7 @@ SAMPLE = {
         "stage.name": "Entrevista",
         "answers.url": "https://terna.example/answers/…",
         "answers.deadline": "2026-12-08",
+        "portal.url": "https://terna.example/portal/…",
     },
     "en": {
         "candidate.first_name": "Lucía",
@@ -39,6 +56,7 @@ SAMPLE = {
         "stage.name": "Interview",
         "answers.url": "https://terna.example/answers/…",
         "answers.deadline": "2026-12-08",
+        "portal.url": "https://terna.example/portal/…",
     },
 }
 
@@ -55,7 +73,9 @@ DEFAULTS: dict[tuple[str, str], Text] = {
         "Hola, {{ candidate.first_name }}:\n\n"
         "Gracias por postularte a {{ job.title }} en {{ company.name }}. Recibimos tu CV "
         "y el equipo lo revisará con atención.\n\n"
-        "Te escribiremos a este correo cuando haya novedades sobre tu proceso.\n\n"
+        "Te escribiremos a este correo cuando haya novedades, y puedes ver en qué va "
+        "tu proceso cuando quieras:\n\n"
+        "{{ portal.url }}\n\n"
         "Tus datos se usan solo para esta vacante, como dice el aviso de privacidad que "
         "aceptaste. Puedes pedir verlos, corregirlos o borrarlos cuando quieras.\n\n"
         "Saludos,\nEl equipo de {{ company.name }}",
@@ -65,7 +85,9 @@ DEFAULTS: dict[tuple[str, str], Text] = {
         "Hi {{ candidate.first_name }},\n\n"
         "Thanks for applying to {{ job.title }} at {{ company.name }}. We received your "
         "résumé and the team will review it carefully.\n\n"
-        "We'll write to this address when there's news about your application.\n\n"
+        "We'll write to this address when there's news, and you can see where your "
+        "application stands at any time:\n\n"
+        "{{ portal.url }}\n\n"
         "Your data is used only for this position, as described in the privacy notice you "
         "accepted. You can ask to see, correct or delete it at any time.\n\n"
         "Best,\nThe {{ company.name }} team",
@@ -75,7 +97,9 @@ DEFAULTS: dict[tuple[str, str], Text] = {
         "Hola, {{ candidate.first_name }}:\n\n"
         "Buenas noticias: tu candidatura a {{ job.title }} pasó a la etapa "
         "«{{ stage.name }}».\n\n"
-        "Pronto te contactaremos con los siguientes pasos.\n\n"
+        "Pronto te contactaremos con los siguientes pasos. Mientras, puedes seguir tu "
+        "proceso aquí:\n\n"
+        "{{ portal.url }}\n\n"
         "Saludos,\nEl equipo de {{ company.name }}",
     ),
     (TemplateKind.STAGE_ADVANCED, "en"): Text(
@@ -83,7 +107,9 @@ DEFAULTS: dict[tuple[str, str], Text] = {
         "Hi {{ candidate.first_name }},\n\n"
         "Good news: your application for {{ job.title }} moved to the "
         "“{{ stage.name }}” stage.\n\n"
-        "We'll be in touch soon with the next steps.\n\n"
+        "We'll be in touch soon with the next steps. Meanwhile, you can follow your "
+        "application here:\n\n"
+        "{{ portal.url }}\n\n"
         "Best,\nThe {{ company.name }} team",
     ),
     (TemplateKind.REJECTION, "es"): Text(
@@ -147,6 +173,26 @@ DEFAULTS: dict[tuple[str, str], Text] = {
         "before each answer and, if you like, record it again.\n\n"
         "Best,\nThe {{ company.name }} team",
     ),
+    (TemplateKind.PORTAL_LINK, "es"): Text(
+        "Tu enlace para seguir tu proceso en {{ company.name }}",
+        "Hola, {{ candidate.first_name }}:\n\n"
+        "Aquí está tu enlace para ver en qué va cada una de tus postulaciones en "
+        "{{ company.name }}:\n\n"
+        "{{ portal.url }}\n\n"
+        "Es solo tuyo y funciona durante 30 días. Si no lo pediste, puedes ignorar "
+        "este correo.\n\n"
+        "Saludos,\nEl equipo de {{ company.name }}",
+    ),
+    (TemplateKind.PORTAL_LINK, "en"): Text(
+        "Your link to follow your application at {{ company.name }}",
+        "Hi {{ candidate.first_name }},\n\n"
+        "Here's your link to see where each of your applications at {{ company.name }} "
+        "stands:\n\n"
+        "{{ portal.url }}\n\n"
+        "It's yours alone and works for 30 days. If you didn't ask for it, you can "
+        "ignore this email.\n\n"
+        "Best,\nThe {{ company.name }} team",
+    ),
 }
 
 
@@ -174,3 +220,9 @@ def check(kind: str, *texts: str) -> None:
 
 def render(text: str, values: dict[str, str]) -> str:
     return TOKEN.sub(lambda match: values.get(match.group(1), match.group(0)), text)
+
+
+def unrendered(text: str) -> bool:
+    """Whether `{{ }}` is left that no one will fill: the late ones are the worker's."""
+    leftover = TOKEN.sub(lambda match: "" if match.group(1) in LATE else match.group(0), text)
+    return "{{" in leftover or "}}" in leftover

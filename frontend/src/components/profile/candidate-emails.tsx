@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { MailPlusIcon } from "lucide-react"
-import { useId, useState } from "react"
+import { LockKeyholeIcon, MailPlusIcon } from "lucide-react"
+import { Fragment, useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { errorMessage } from "@/api/errors"
@@ -104,6 +104,28 @@ export function CandidateEmails({ profile }: { profile: Profile }) {
   )
 }
 
+const PORTAL_LINK = /\{\{\s*portal\.url\s*\}\}/
+
+/**
+ * An email as the team reads it. The candidate's portal link is made as the email
+ * goes out and only they get it: here it shows as what it is, not as a URL.
+ */
+function EmailBody({ text }: { text: string }) {
+  const { t } = useTranslation()
+  const parts = text.split(PORTAL_LINK)
+  return parts.map((part, index) => (
+    <Fragment key={index}>
+      {part}
+      {index < parts.length - 1 ? (
+        <span className="inline-flex items-center gap-1 rounded-sm border px-1.5 align-baseline text-xs text-muted-foreground">
+          <LockKeyholeIcon aria-hidden="true" className="size-3" />
+          {t("emails.portalLink")}
+        </span>
+      ) : null}
+    </Fragment>
+  ))
+}
+
 const STATUS_DOT: Record<CandidateEmail["status"], string> = {
   queued: "border border-dashed border-faint-foreground",
   sent: "bg-success",
@@ -163,7 +185,7 @@ function EmailRow({
             lang={email.language}
             className="text-sm leading-relaxed whitespace-pre-line text-foreground/90"
           >
-            {email.body}
+            <EmailBody text={email.body} />
           </p>
           {email.status === "failed" ? (
             <p className="text-xs text-destructive">{email.failure_reason}</p>
@@ -207,7 +229,13 @@ function ComposeDialog({
 }) {
   const { t } = useTranslation()
   const candidateName = useCandidateName()
-  const ids = { kind: useId(), subject: useId(), body: useId(), when: useId() }
+  const ids = {
+    kind: useId(),
+    subject: useId(),
+    body: useId(),
+    when: useId(),
+    portalHint: useId(),
+  }
   const [kind, setKind] = useState<TemplateKind>("interview_invitation")
   const [subject, setSubject] = useState("")
   const [body, setBody] = useState("")
@@ -320,8 +348,21 @@ function ComposeDialog({
                   rows={10}
                   maxLength={5000}
                   required
+                  aria-describedby={
+                    PORTAL_LINK.test(body) ? ids.portalHint : undefined
+                  }
                   className="leading-relaxed"
                 />
+                {PORTAL_LINK.test(body) ? (
+                  <p
+                    id={ids.portalHint}
+                    className="text-xs text-pretty text-faint-foreground"
+                  >
+                    {t("emails.portalLinkHint", {
+                      variable: "{{ portal.url }}",
+                    })}
+                  </p>
+                ) : null}
               </div>
             </>
           )}

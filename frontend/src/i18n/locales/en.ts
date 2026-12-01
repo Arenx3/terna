@@ -221,6 +221,8 @@ export const en = {
     answers_submitted: "The candidate already sent their answers.",
     search_too_short: "Type at least two characters to search.",
     clip_expired: "This clip has expired.",
+    application_finished: "This application has already ended.",
+    portal_link_expired: "This link has expired. Ask for a new one.",
     clip_length:
       "A clip runs from 1 second to 3 minutes. Select a shorter or longer stretch.",
     clip_out_of_range: "That stretch isn't part of the recording.",
@@ -548,6 +550,7 @@ export const en = {
       application: {
         submitted: "{actor} applied to {subject}",
         stage_changed: "{actor} moved {subject} to {{stage}}",
+        withdrawn: "{actor} withdrew their application for {{job}}",
         assigned: "{actor} assigned interviewers to {subject}: {{names}}",
       },
       candidate: {
@@ -576,6 +579,74 @@ export const en = {
         override_withdrawn:
           "{actor} went back to Terna's verdict on “{{requirement}}” for {subject}",
       },
+    },
+  },
+  portal: {
+    title: "Your application at {{company}}",
+    titleShort: "Your application",
+    eyebrow: "Your application at {{company}}",
+    greeting: "Hi, {{name}}",
+    intro_one: "Here's where your application stands. It updates on its own.",
+    intro_other:
+      "Here's where each of your applications stands. It updates on its own.",
+    appliedOn: "Applied on {{date}}",
+    stepsLabel: "Your application's progress",
+    stepDone: "(done)",
+    steps: {
+      received: "Received",
+      in_review: "In review",
+      interview: "Interviews",
+      finished: "Finished",
+    },
+    standing: {
+      received: "We received your application. The team will review it soon.",
+      in_review: "The team is reviewing your profile.",
+      interview:
+        "You're in the interview stage. We'll write to you to set up the next steps.",
+      finished: "This process has ended. Thank you for your time and interest.",
+      hired:
+        "Congratulations! You were chosen for this role. The team will be in touch.",
+      not_selected:
+        "This process has ended, and the team decided to move forward with other candidates. Thank you for your time and interest.",
+      withdrawn: "You withdrew this application on {{date}}.",
+    },
+    since: "Since {{date}}.",
+    closingLabel: "Message from the team",
+    answersTitle: "You have questions to answer",
+    answersHint:
+      "Until {{date}}. Answer in writing, audio or video, whenever it suits you.",
+    answersStart: "Answer questions",
+    answersContinue: "Continue answering",
+    withdraw: "Withdraw application",
+    withdrawTitle: "Withdraw your application for {{job}}?",
+    withdrawDescription:
+      "The team will stop considering you for this role. This can't be undone; if you change your mind, you'd need to apply to another opening.",
+    keep: "Keep application",
+    withdrawConfirm: "Withdraw application",
+    withdrawing: "Withdrawing…",
+    withdrawFailed: "We couldn't withdraw your application. Try again.",
+    private:
+      "This link is yours alone: anyone who has it can see your application. Don't share it.",
+    otherJobs: "See other openings at {{company}}",
+    expiredTitle: "This link has expired",
+    expiredHint:
+      "For your security, links last 30 days. We'll send a new one to the address you applied with.",
+    renew: "Send me a new link",
+    renewing: "Sending…",
+    renewed: "Done. Check your email: your new link is there.",
+    renewFailed: "We couldn't send the link. Try again in a few minutes.",
+    missingTitle: "We couldn't find this link",
+    missingHint:
+      "Check that it's complete, or ask for a new one from the company's careers page.",
+    ask: {
+      title: "Already applied?",
+      hint: "Enter the email you applied with and we'll send you the link to see where your application stands.",
+      email: "Email",
+      placeholder: "you@example.com",
+      send: "Send me the link",
+      sending: "Sending…",
+      sent: "If you applied with that email, your link is on its way. Check your spam folder too.",
+      failed: "We couldn't send the link. Try again in a few minutes.",
     },
   },
   careers: {
@@ -607,7 +678,7 @@ export const en = {
         "We couldn't upload your résumé. Check your connection and try again.",
       doneTitle: "Done, {{name}}!",
       doneBody:
-        "We received your application for {{job}}. A confirmation is on its way to {{email}}.",
+        "We received your application for {{job}}. A confirmation is on its way to {{email}}, with a link to follow your application.",
     },
     privacy: {
       title: "Privacy notice for candidates",
@@ -683,6 +754,7 @@ export const en = {
     inStage: "In this stage {{time}}",
     moved: "{{name}} moved to {{stage}}.",
     movedBy: "{{by}} moved {{name}} to {{stage}}.",
+    withdrew: "{{name}} withdrew their application.",
     added: "{{name}} applied.",
     screened: "{{name}} screened: {{met}} of {{total}} must-haves met.",
     answered: "{{name}} sent their answers.",
@@ -749,6 +821,7 @@ export const en = {
     events: {
       submitted: "Applied to {{job}}",
       moved: "{{actor}} moved them to {{stage}}",
+      withdrew: "Withdrew their application for {{job}}",
       movedIn: "{{actor}} moved them to {{stage}} in {{job}}",
       emailed: "{{actor}} sent “{{subject}}”",
       assigned: "{{actor}} assigned {{names}} to interview",
@@ -1152,6 +1225,7 @@ export const en = {
       rejection: "Not moving forward",
       interview_invitation: "Interview invitation",
       answers_invitation: "Invitation to answer questions",
+      portal_link: "Link to follow their application",
     },
     kindHints: {
       application_received: "Sent automatically when someone applies.",
@@ -1159,11 +1233,16 @@ export const en = {
       rejection: "Offered when you reject someone from the board.",
       interview_invitation: "To invite someone to an interview.",
       answers_invitation: "The private link to answer the job's questions.",
+      portal_link:
+        "Sent when someone asks for their link from the careers page, or theirs expired.",
     },
     subject: "Subject",
     body: "Message",
     variables: "Variables",
     variablesHint: "Click one to add it where the cursor is.",
+    portalLink: "private link to their portal",
+    portalLinkHint:
+      "As it's sent, {{variable}} becomes the person's private link to their portal. No one on the team sees it.",
     preview: "Preview with sample data",
     customized: "Customized",
     default: "Terna's text",

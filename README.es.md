@@ -10,7 +10,7 @@ Toda la IA corre en tu propia máquina. Sin API keys, sin cuentas externas, sin 
 
 [Read in English](README.md)
 
-> **Estado:** en desarrollo, Fase 4 (preselección asíncrona). Las funciones de abajo son el roadmap. Cada una se marca al quedar lista.
+> **Estado:** en desarrollo, Fase 5 (decisión y producto). Las funciones de abajo son el roadmap. Cada una se marca al quedar lista.
 
 ## Por qué
 
@@ -66,7 +66,7 @@ Detalles en [docs/architecture.md](docs/architecture.md) (en inglés).
 - [x] **Fase 1, Cimientos:** stack Docker sin configuración, CI, multi-empresa con row-level security, autenticación, roles e invitaciones, dirección de diseño
 - [x] **Fase 2, ATS núcleo:** vacantes con requisitos y etapas, página pública de empleo, postulaciones, pipeline kanban en tiempo real, perfil del candidato, correos, auditoría
 - [x] **Fase 3, Screening explicable:** parsing de CV, ocultación de datos personales, matching por requisito con evidencia, correcciones del reclutador, revisión ciega, calidad del matching medida en CI ([cómo](docs/evaluation.md))
-- [ ] **Fase 4, Preselección asíncrona:** preguntas por vacante respondidas en texto, audio o video, grabador en el navegador, subida resumible, transcripción, búsqueda y clips
+- [x] **Fase 4, Preselección asíncrona:** preguntas por vacante respondidas en texto, audio o video, grabador en el navegador, subida resumible, transcripción, búsqueda y clips
 - [ ] **Fase 5, Decisión y producto:** agenda de entrevistas, scorecards calibrados, vista Terna, analytics, portal del candidato, solicitudes de privacidad, datos demo
 
 El avance se sigue en los [milestones](https://github.com/Arenx3/terna/milestones).

@@ -23,6 +23,7 @@ import { JobsPage } from "@/pages/jobs-page"
 import { LoginPage } from "@/pages/login-page"
 import { NotFoundPage } from "@/pages/not-found-page"
 import { PipelinePage } from "@/pages/pipeline-page"
+import { PortalPage } from "@/pages/portal-page"
 import { PrivacyNoticePage } from "@/pages/privacy-notice-page"
 import { PublicJobPage } from "@/pages/public-job-page"
 import { ResetPasswordPage } from "@/pages/reset-password-page"
@@ -64,6 +65,8 @@ export const router = createBrowserRouter([
   },
   // A candidate answering the job's questions, from their private link.
   { path: "answers/:token", element: <AnswersPage /> },
+  // A candidate following their applications, from their private link.
+  { path: "portal/:token", element: <PortalPage /> },
   {
     // Public: no session needed, and none is restored.
     path: "careers/:slug",

@@ -192,8 +192,9 @@ class ApplicationEmailsView(ApplicationEmailsMixin):
         values = sending.values_for(application)
         subject = templates.render(data["subject"], values)
         body = templates.render(data["body"], values)
-        # What's sent is final text: leftover {{ }} would reach the candidate as is.
-        if "{{" in subject + body or "}}" in subject + body:
+        # What's sent is final text: leftover {{ }} would reach the candidate as is,
+        # but for the portal link, which the worker fills in as it sends.
+        if templates.unrendered(subject) or templates.unrendered(body):
             raise exceptions.ValidationError(
                 {"body": [_("Replace the {{ variables }} before sending.")]},
                 code="unrendered_variable",

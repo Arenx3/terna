@@ -26,6 +26,7 @@ urlpatterns = [
     path("api/careers/", include("jobs.public_urls")),
     path("api/careers/", include("candidates.public_urls")),
     path("api/answers/", include("answers.public_urls")),
+    path("api/portal/", include("candidates.portal_urls")),
     path(
         "api/media/<str:token>/master.m3u8",
         no_transaction(answer_views.stream_master),
