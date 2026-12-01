@@ -7,6 +7,7 @@ import {
   EyeOffIcon,
   InboxIcon,
   MailIcon,
+  UndoIcon,
   UserPlusIcon,
   UsersIcon,
 } from "lucide-react"
@@ -580,18 +581,23 @@ function EventItem({
                   stage: payload.to ? stageLabel(payload.to) : "",
                 }),
           ]
-        : event.type === "email.sent"
-          ? [
-              MailIcon,
-              t("profile.events.emailed", { actor, subject: payload.subject }),
-            ]
-          : [
-              UsersIcon,
-              t("profile.events.assigned", {
-                actor,
-                names: (payload.interviewers ?? []).join(", "),
-              }),
-            ]
+        : event.type === "application.withdrawn"
+          ? [UndoIcon, t("profile.events.withdrew", { job: payload.job_title })]
+          : event.type === "email.sent"
+            ? [
+                MailIcon,
+                t("profile.events.emailed", {
+                  actor,
+                  subject: payload.subject,
+                }),
+              ]
+            : [
+                UsersIcon,
+                t("profile.events.assigned", {
+                  actor,
+                  names: (payload.interviewers ?? []).join(", "),
+                }),
+              ]
 
   return (
     <li className="flex items-start gap-3 pl-1 text-sm text-muted-foreground">

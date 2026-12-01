@@ -134,7 +134,8 @@
   --faint-foreground: oklch(0.64 0.01 80);
   --accent: oklch(0.245 0.008 70);
   --accent-foreground: oklch(0.95 0.008 85);
-  --destructive: oklch(0.68 0.17 25);
+  /* 4.5:1 for its text on its own 20% tint (destructive buttons in dialogs). */
+  --destructive: oklch(0.74 0.17 25);
   --success: oklch(0.74 0.12 152);
   --border: oklch(0.95 0.01 85 / 9%);
   --input: oklch(0.95 0.01 85 / 14%);

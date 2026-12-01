@@ -226,6 +226,8 @@ export const es: Resources = {
     answers_submitted: "La candidatura ya envió sus respuestas.",
     search_too_short: "Escribe al menos dos caracteres para buscar.",
     clip_expired: "Este clip venció.",
+    application_finished: "Esta postulación ya terminó.",
+    portal_link_expired: "Este enlace venció. Pide uno nuevo.",
     clip_length:
       "Un clip dura de 1 segundo a 3 minutos. Selecciona un tramo más corto o más largo.",
     clip_out_of_range: "Ese tramo no es parte de la grabación.",
@@ -564,6 +566,7 @@ export const es: Resources = {
       application: {
         submitted: "{actor} se postuló a {subject}",
         stage_changed: "{actor} movió a {subject} a {{stage}}",
+        withdrawn: "{actor} retiró su postulación a {{job}}",
         assigned: "{actor} asignó entrevistadores a {subject}: {{names}}",
       },
       candidate: {
@@ -595,6 +598,75 @@ export const es: Resources = {
       },
     },
   },
+  portal: {
+    title: "Tu proceso en {{company}}",
+    titleShort: "Tu proceso",
+    eyebrow: "Tu proceso en {{company}}",
+    greeting: "Hola, {{name}}",
+    intro_one: "Aquí ves en qué va tu postulación. Se actualiza sola.",
+    intro_other:
+      "Aquí ves en qué va cada una de tus postulaciones. Se actualiza sola.",
+    appliedOn: "Te postulaste el {{date}}",
+    stepsLabel: "Avance de tu postulación",
+    stepDone: "(completado)",
+    steps: {
+      received: "Recibida",
+      in_review: "En revisión",
+      interview: "Entrevistas",
+      finished: "Finalizada",
+    },
+    standing: {
+      received: "Recibimos tu postulación. El equipo la revisará pronto.",
+      in_review: "El equipo está revisando tu perfil.",
+      interview:
+        "Estás en la etapa de entrevistas. Te escribiremos para coordinar los siguientes pasos.",
+      finished: "Este proceso terminó. Gracias por tu tiempo y tu interés.",
+      hired:
+        "¡Felicidades! Te eligieron para este puesto. El equipo se pondrá en contacto contigo.",
+      not_selected:
+        "Este proceso terminó y el equipo decidió continuar con otras personas. Gracias por tu tiempo y tu interés.",
+      withdrawn: "Retiraste esta postulación el {{date}}.",
+    },
+    since: "Desde el {{date}}.",
+    closingLabel: "Mensaje del equipo",
+    answersTitle: "Tienes preguntas por responder",
+    answersHint:
+      "Hasta el {{date}}. Responde por escrito, con audio o con video, cuando te acomode.",
+    answersStart: "Responder preguntas",
+    answersContinue: "Seguir respondiendo",
+    withdraw: "Retirar postulación",
+    withdrawTitle: "¿Retirar tu postulación a {{job}}?",
+    withdrawDescription:
+      "El equipo dejará de considerarte para esta vacante. No se puede deshacer; si cambias de opinión, tendrías que postularte de nuevo a otra vacante.",
+    keep: "Mantener postulación",
+    withdrawConfirm: "Retirar postulación",
+    withdrawing: "Retirando…",
+    withdrawFailed: "No pudimos retirar tu postulación. Intenta de nuevo.",
+    private:
+      "Este enlace es solo tuyo: quien lo tenga puede ver tu proceso. No lo compartas.",
+    otherJobs: "Ver otras vacantes de {{company}}",
+    expiredTitle: "Este enlace venció",
+    expiredHint:
+      "Por seguridad, los enlaces duran 30 días. Te enviamos uno nuevo al correo con el que te postulaste.",
+    renew: "Enviarme un enlace nuevo",
+    renewing: "Enviando…",
+    renewed: "Listo. Revisa tu correo: ahí está tu enlace nuevo.",
+    renewFailed:
+      "No pudimos enviar el enlace. Intenta de nuevo en unos minutos.",
+    missingTitle: "No encontramos este enlace",
+    missingHint:
+      "Revisa que esté completo, o pide uno nuevo desde la página de empleo de la empresa.",
+    ask: {
+      title: "¿Ya te postulaste?",
+      hint: "Escribe el correo con el que te postulaste y te enviamos el enlace para ver en qué va tu proceso.",
+      email: "Correo",
+      placeholder: "tu@correo.com",
+      send: "Enviarme el enlace",
+      sending: "Enviando…",
+      sent: "Si te postulaste con ese correo, tu enlace ya va en camino. Revisa también la carpeta de spam.",
+      failed: "No pudimos enviar el enlace. Intenta de nuevo en unos minutos.",
+    },
+  },
   careers: {
     applyNow: "Postularme",
     apply: {
@@ -624,7 +696,7 @@ export const es: Resources = {
         "No pudimos subir tu CV. Revisa tu conexión e intenta de nuevo.",
       doneTitle: "¡Listo, {{name}}!",
       doneBody:
-        "Recibimos tu postulación a {{job}}. Te enviamos una confirmación a {{email}}.",
+        "Recibimos tu postulación a {{job}}. Te enviamos a {{email}} una confirmación con el enlace para seguir tu proceso.",
     },
     privacy: {
       title: "Aviso de privacidad para candidatos",
@@ -701,6 +773,7 @@ export const es: Resources = {
     inStage: "En esta etapa {{time}}",
     moved: "{{name}} pasó a {{stage}}.",
     movedBy: "{{by}} movió a {{name}} a {{stage}}.",
+    withdrew: "{{name}} retiró su postulación.",
     added: "{{name}} se postuló.",
     answered: "{{name}} envió sus respuestas.",
     answers: {
@@ -769,6 +842,7 @@ export const es: Resources = {
     events: {
       submitted: "Se postuló a {{job}}",
       moved: "{{actor}} cambió la etapa a {{stage}}",
+      withdrew: "Retiró su postulación a {{job}}",
       movedIn: "{{actor}} cambió la etapa a {{stage}} en {{job}}",
       emailed: "{{actor}} envió «{{subject}}»",
       assigned: "{{actor}} asignó a {{names}} para entrevistar",
@@ -1176,6 +1250,7 @@ export const es: Resources = {
       rejection: "Descarte",
       interview_invitation: "Invitación a entrevista",
       answers_invitation: "Invitación a responder preguntas",
+      portal_link: "Enlace para seguir su proceso",
     },
     kindHints: {
       application_received: "Se envía sola cuando alguien se postula.",
@@ -1184,11 +1259,16 @@ export const es: Resources = {
       interview_invitation: "Para invitar a alguien a una entrevista.",
       answers_invitation:
         "El enlace privado para responder las preguntas de la vacante.",
+      portal_link:
+        "Se envía cuando la persona pide su enlace desde la página de empleo o el anterior venció.",
     },
     subject: "Asunto",
     body: "Mensaje",
     variables: "Variables",
     variablesHint: "Haz clic en una para agregarla donde está el cursor.",
+    portalLink: "enlace privado a su portal",
+    portalLinkHint:
+      "Al enviarse, {{variable}} se convierte en el enlace privado de la persona a su portal. Nadie del equipo lo ve.",
     preview: "Vista previa con datos de ejemplo",
     customized: "Personalizado",
     default: "Texto de Terna",

@@ -9,6 +9,7 @@ export type BoardUpdate = {
   event:
     | "application.submitted"
     | "application.stage_changed"
+    | "application.withdrawn"
     | "screening.completed"
     | "screening.overridden"
     | "screening.override_withdrawn"

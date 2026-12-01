@@ -715,6 +715,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/api/careers/{slug}/portal-link/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * @description From the careers page: the link to someone's portal, sent to their address.
+     *     The answer never says whether the address applied.
+     */
+    post: operations["careers_portal_link_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/api/clips/{token}/": {
     parameters: {
       query?: never
@@ -1115,6 +1135,55 @@ export interface paths {
      *     Events emitted during the request are attributed to the caller.
      */
     post: operations["notifications_read_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/portal/{token}/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["portal_retrieve"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/portal/{token}/applications/{id}/withdraw/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["portal_applications_withdraw_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/portal/{token}/renew/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description A fresh link, by email, for whoever the (even expired) link was for. */
+    post: operations["portal_renew_create"]
     delete?: never
     options?: never
     head?: never
@@ -1652,6 +1721,7 @@ export interface components {
      *     * `invitation.revoked` - Invitation cancelled
      *     * `application.submitted` - Application submitted
      *     * `application.stage_changed` - Application moved
+     *     * `application.withdrawn` - Application withdrawn by the candidate
      *     * `application.assigned` - Interviewers assigned
      *     * `candidate.viewed` - Candidate profile viewed
      *     * `candidate.revealed` - Candidate revealed in a blind review
@@ -1683,6 +1753,7 @@ export interface components {
       | "invitation.revoked"
       | "application.submitted"
       | "application.stage_changed"
+      | "application.withdrawn"
       | "application.assigned"
       | "candidate.viewed"
       | "candidate.revealed"
@@ -1907,6 +1978,13 @@ export interface components {
       required: string
       found: string | null
     }
+    LinkRequestRequest: {
+      /** Format: email */
+      email: string
+    }
+    LinkSent: {
+      status: string
+    }
     LoginRequest: {
       /** Format: email */
       email: string
@@ -1993,6 +2071,13 @@ export interface components {
        */
       readonly created_at: string
     }
+    /**
+     * @description * `hired` - hired
+     *     * `not_selected` - not_selected
+     *     * `withdrawn` - withdrawn
+     * @enum {string}
+     */
+    OutcomeEnum: "hired" | "not_selected" | "withdrawn"
     OverrideRequest: {
       verdict: components["schemas"]["VerdictEnum"]
       reason: string
@@ -2071,6 +2156,57 @@ export interface components {
       full_name: string
       /** Format: email */
       email: string
+    }
+    Portal: {
+      company: components["schemas"]["PortalCompany"]
+      first_name: string
+      applications: components["schemas"]["PortalApplication"][]
+    }
+    PortalAnswers: {
+      /** @description Opens `/answers/<token>`. */
+      token: string
+      status: components["schemas"]["PortalAnswersStatusEnum"]
+      /** Format: date-time */
+      expires_at: string
+    }
+    /**
+     * @description * `invited` - invited
+     *     * `started` - started
+     * @enum {string}
+     */
+    PortalAnswersStatusEnum: "invited" | "started"
+    /** @description One application as its candidate sees it: no stage names, notes or scores. */
+    PortalApplication: {
+      id: number
+      job: components["schemas"]["PortalJob"]
+      /** Format: date-time */
+      applied_at: string
+      step: components["schemas"]["StepEnum"]
+      /** Format: date-time */
+      since: string | null
+      outcome:
+        | (
+            | components["schemas"]["OutcomeEnum"]
+            | components["schemas"]["NullEnum"]
+          )
+        | null
+      closing: components["schemas"]["PortalClosing"] | null
+      answers: components["schemas"]["PortalAnswers"] | null
+      can_withdraw: boolean
+    }
+    PortalClosing: {
+      subject: string
+      body: string
+      /** Format: date-time */
+      sent_at: string
+    }
+    PortalCompany: {
+      name: string
+      slug: string
+    }
+    PortalJob: {
+      title: string
+      language: string
     }
     /**
      * @description * `pending` - pending
@@ -2582,6 +2718,14 @@ export interface components {
       /** @default false */
       invites_to_answer: boolean
     }
+    /**
+     * @description * `received` - received
+     *     * `in_review` - in_review
+     *     * `interview` - interview
+     *     * `finished` - finished
+     * @enum {string}
+     */
+    StepEnum: "received" | "in_review" | "interview" | "finished"
     SwitchCompanyRequest: {
       /** Format: uuid */
       company_id: string
@@ -2618,6 +2762,7 @@ export interface components {
      *     * `rejection` - Not moving forward
      *     * `interview_invitation` - Interview invitation
      *     * `answers_invitation` - Invitation to answer questions
+     *     * `portal_link` - Link to follow the application
      * @enum {string}
      */
     TemplateKindEnum:
@@ -2626,6 +2771,7 @@ export interface components {
       | "rejection"
       | "interview_invitation"
       | "answers_invitation"
+      | "portal_link"
     TimelineEvent: {
       readonly id: number
       readonly type: components["schemas"]["EventTypeEnum"]
@@ -3113,6 +3259,7 @@ export interface operations {
           | "answers_invitation"
           | "application_received"
           | "interview_invitation"
+          | "portal_link"
           | "rejection"
           | "stage_advanced"
       }
@@ -3785,6 +3932,33 @@ export interface operations {
       }
     }
   }
+  careers_portal_link_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LinkRequestRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["LinkRequestRequest"]
+        "multipart/form-data": components["schemas"]["LinkRequestRequest"]
+      }
+    }
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["LinkSent"]
+        }
+      }
+    }
+  }
   clips_retrieve: {
     parameters: {
       query?: never
@@ -4432,6 +4606,70 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+    }
+  }
+  portal_retrieve: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Portal"]
+        }
+      }
+    }
+  }
+  portal_applications_withdraw_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Portal"]
+        }
+      }
+    }
+  }
+  portal_renew_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["LinkSent"]
+        }
       }
     }
   }

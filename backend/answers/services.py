@@ -10,6 +10,7 @@ import secrets
 from datetime import timedelta
 from types import SimpleNamespace
 
+from django.core import signing
 from django.db import connection, transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -22,6 +23,7 @@ from jobs.models import AnswerFormat, Question
 
 LOOKUP_FUNCTION = "app_answer_request_by_token"
 VALID_FOR = timedelta(days=7)
+PORTAL_SALT = "answers.portal"
 
 
 class NoQuestionsError(Exception):
@@ -118,9 +120,24 @@ def on_event(event: OutboxEvent) -> None:
         return
 
 
+def portal_token(request: AnswerRequest) -> str:
+    """The link to answer as the candidate portal gives it: signed, not stored, and the
+    same on every visit (an upload in progress is kept by its link). It works while
+    the request does, like the one in the email."""
+    return signing.Signer(salt=PORTAL_SALT).sign_object(
+        {"c": str(request.company_id), "r": request.id}
+    )
+
+
 def lookup(token: str) -> tuple[str, int] | None:
     """(company id, request id) for a link token, across companies: the candidate
     opening it has no active company. Only one exact hash ever matches."""
+    if ":" in token:  # signed by the portal; an emailed token is URL-safe base64
+        try:
+            data = signing.Signer(salt=PORTAL_SALT).unsign_object(token)
+            return str(data["c"]), int(data["r"])
+        except (signing.BadSignature, KeyError, TypeError, ValueError):
+            return None
     with connection.cursor() as cursor:
         cursor.execute(
             f"SELECT company_id, id FROM {LOOKUP_FUNCTION}(%s)",  # noqa: S608 (constant)

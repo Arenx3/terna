@@ -5,8 +5,10 @@ from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
 
+from candidates import portal
 from events.models import EventType
 from events.outbox import emit
+from messaging import templates
 from messaging.models import EmailMessage
 from tenancy.tasks import tenant_task
 
@@ -37,8 +39,16 @@ def send_email_message(company_id: str, message_id: int) -> str:
         return "not yet"  # an early copy; the scheduled one comes later
 
     message.attempts += 1
+    # The portal link is made now, so it lasts from the moment it arrives, and the
+    # message kept for the team never holds it.
+    late = {"portal.url": portal.url(message.application.candidate)}
     try:
-        send_mail(message.subject, message.body, None, [message.to])
+        send_mail(
+            templates.render(message.subject, late),
+            templates.render(message.body, late),
+            None,
+            [message.to],
+        )
     except (SMTPException, OSError) as exc:
         message.failure_reason = f"{type(exc).__name__}: {exc}"[:500]
         if message.attempts >= MAX_ATTEMPTS:

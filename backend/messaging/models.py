@@ -12,6 +12,7 @@ class TemplateKind(models.TextChoices):
     REJECTION = "rejection", _("Not moving forward")
     INTERVIEW_INVITATION = "interview_invitation", _("Interview invitation")
     ANSWERS_INVITATION = "answers_invitation", _("Invitation to answer questions")
+    PORTAL_LINK = "portal_link", _("Link to follow the application")
 
 
 class EmailTemplate(TenantModel):

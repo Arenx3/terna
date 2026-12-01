@@ -6,6 +6,7 @@ import { Link, useParams } from "react-router"
 import { careersQuery, type PublicJobSummary } from "@/api/careers"
 import { ApiError } from "@/api/errors"
 import { CareersNotice } from "@/components/careers-notice"
+import { PortalLinkForm } from "@/components/portal-link-form"
 import { Skeleton } from "@/components/ui/skeleton"
 import { countryName } from "@/lib/format"
 import { fillSlots } from "@/lib/slots"
@@ -104,6 +105,8 @@ export function CareersPage() {
           ))}
         </ul>
       )}
+
+      <PortalLinkForm slug={slug} />
     </div>
   )
 }

@@ -149,6 +149,8 @@ REST_FRAMEWORK = {
         "careers": "120/min",
         # Résumé uploads and applications, per visitor IP. Overridable for end-to-end runs.
         "apply": env("APPLY_RATE", "20/hour"),
+        # Emailing someone the link to their portal, per visitor IP.
+        "portal_link": env("PORTAL_LINK_RATE", "10/hour"),
         # Searching answers, per person: each new text asks the ml worker once.
         "answers_search": "120/min",
     },

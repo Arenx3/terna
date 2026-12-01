@@ -356,6 +356,7 @@ function Entry({ entry }: { entry: AuditEvent }) {
       ? (entry.payload as { interviewers: string[] }).interviewers.join(", ")
       : "",
     title: typeof payload.subject === "string" ? payload.subject : "",
+    job: typeof payload.job_title === "string" ? payload.job_title : "",
     ...screenedLabels(screened(entry.payload)),
   })
   const actor = entry.actor_name || t("audit.system")
