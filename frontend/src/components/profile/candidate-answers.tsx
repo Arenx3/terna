@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { SendIcon } from "lucide-react"
+import { useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
+import { useSearchParams } from "react-router"
 
 import { answersQuery, inviteToAnswer, type AnswersState } from "@/api/answers"
 import { errorMessage } from "@/api/errors"
@@ -22,6 +24,11 @@ export function CandidateAnswers({ profile }: { profile: Profile }) {
   const companyId = session?.company.id ?? ""
   const queryClient = useQueryClient()
   const query = answersQuery(companyId, profile.id)
+  // A search result opens an answer at the moment something was said.
+  const [params] = useSearchParams()
+  const openQuestion = Number(params.get("question")) || null
+  const openAt = params.has("at") ? Number(params.get("at")) : undefined
+  const opened = useRef<HTMLLIElement>(null)
   // While a recording is prepared or transcribed, look again every few seconds.
   const answers = useQuery({
     ...query,
@@ -43,6 +50,11 @@ export function CandidateAnswers({ profile }: { profile: Profile }) {
       })
     },
   })
+
+  const loaded = answers.isSuccess
+  useEffect(() => {
+    if (loaded) opened.current?.scrollIntoView({ block: "start" })
+  }, [loaded])
 
   if (answers.isPending) {
     return (
@@ -99,7 +111,8 @@ export function CandidateAnswers({ profile }: { profile: Profile }) {
           {data.questions.map((question, index) => (
             <li
               key={question.id}
-              className="grid grid-cols-[1.25rem_1fr] gap-x-3 gap-y-1.5"
+              ref={question.id === openQuestion ? opened : undefined}
+              className="grid scroll-mt-4 grid-cols-[1.25rem_1fr] gap-x-3 gap-y-1.5"
             >
               <span className="pt-px font-mono text-xs text-faint-foreground tabular-nums">
                 {index + 1}
@@ -126,6 +139,8 @@ export function CandidateAnswers({ profile }: { profile: Profile }) {
                 <AnswerMedia
                   answer={question.answer}
                   label={t("answers.media.label", { n: index + 1 })}
+                  startAt={question.id === openQuestion ? openAt : undefined}
+                  share={{ applicationId: profile.id, questionId: question.id }}
                 />
               ) : (
                 <p className="text-sm text-faint-foreground">

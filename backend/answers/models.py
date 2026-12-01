@@ -1,9 +1,16 @@
+import uuid
+
+from django.conf import settings
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchVectorField
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from pgvector.django import VectorField
 
 from candidates.models import Application
 from jobs.models import AnswerFormat, Question
+from screening.models import DIMENSIONS
 from tenancy.models import TenantModel
 
 
@@ -159,6 +166,10 @@ class Transcript(TenantModel):
     redacted = models.TextField(_("redacted text"), blank=True)
     redaction_version = models.PositiveSmallIntegerField(_("redaction version"), default=0)
     transcribed_at = models.DateTimeField(_("transcribed at"), null=True, blank=True)
+    # How its words are searched: the text search configuration of its language.
+    search_config = models.CharField(_("search configuration"), max_length=20, default="simple")
+    # The model that gave its segments their meaning (empty until it did).
+    embedding_model = models.CharField(_("embedding model"), max_length=120, blank=True)
     created_at = models.DateTimeField(_("created at"), auto_now_add=True)
     updated_at = models.DateTimeField(_("updated at"), auto_now=True)
 
@@ -186,6 +197,11 @@ class TranscriptSegment(TenantModel):
     confidence = models.FloatField(_("confidence"))
     # [[start, end, word, probability], ...], times in seconds.
     words = models.JSONField(_("words"), default=list, blank=True)
+    # Search reads the redacted text only: what someone said about a topic, never who.
+    search = SearchVectorField(_("search"), null=True, blank=True)
+    # The meaning of the redacted text, to find answers that say it in other words.
+    # No vector index: a search reads one job's answers, few enough to compare all.
+    embedding = VectorField(_("embedding"), dimensions=DIMENSIONS, null=True, blank=True)
 
     class Meta:
         verbose_name = _("transcript segment")
@@ -196,6 +212,42 @@ class TranscriptSegment(TenantModel):
                 fields=["transcript", "position"], name="answers_segment_position"
             ),
         ]
+        indexes = [GinIndex(fields=["search"], name="answers_segment_search")]  # noqa: RUF012
 
     def __str__(self) -> str:
         return f"{self.transcript_id}#{self.position}"
+
+
+class Clip(TenantModel):
+    """A stretch of a recorded answer, shared with the job's team through a signed link
+    that expires. Opening it needs the same access as the candidate's profile."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    answer = models.ForeignKey(
+        Answer, on_delete=models.CASCADE, related_name="clips", verbose_name=_("answer")
+    )
+    # The recording it was cut from: if the answer's recording changes, the clip is gone.
+    storage_key = models.CharField(_("storage key"), max_length=300)
+    start = models.FloatField(_("start"))
+    end = models.FloatField(_("end"))
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="+",
+        verbose_name=_("created by"),
+    )
+    created_by_name = models.CharField(_("created by (name)"), max_length=150, blank=True)
+    created_at = models.DateTimeField(_("created at"), auto_now_add=True)
+    expires_at = models.DateTimeField(_("expires at"))
+
+    class Meta:
+        verbose_name = _("clip")
+        verbose_name_plural = _("clips")
+
+    def __str__(self) -> str:
+        return f"{self.answer_id} {self.start:.1f}-{self.end:.1f}"
+
+    @property
+    def expired(self) -> bool:
+        return self.expires_at <= timezone.now()

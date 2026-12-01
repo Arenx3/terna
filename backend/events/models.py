@@ -34,6 +34,8 @@ class EventType(models.TextChoices):
     SCREENING_COMPLETED = "screening.completed", _("Screening completed")
     ANSWERS_INVITED = "answers.invited", _("Invited to answer questions")
     ANSWERS_SUBMITTED = "answers.submitted", _("Answers sent")
+    CLIP_CREATED = "clip.created", _("Answer clip shared")
+    CLIP_VIEWED = "clip.viewed", _("Answer clip viewed")
     SCREENING_OVERRIDDEN = "screening.overridden", _("Screening verdict corrected")
     SCREENING_OVERRIDE_WITHDRAWN = (
         "screening.override_withdrawn",

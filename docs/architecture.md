@@ -41,7 +41,7 @@ Each worker consumes its own queue. A long transcription never delays an email o
 1. The browser records with `MediaRecorder` and keeps the take in IndexedDB until it's saved, so a reload doesn't cost a take. It uploads straight to storage in 5 MB parts (S3 multipart) with presigned part URLs. Django asks storage which parts arrived, so after a dropped connection or a reload the upload resumes from the last confirmed part. Keeping the answer joins the parts, then checks the real size and the first bytes (WebM, Ogg or MP4). An hourly task aborts uploads whose 12-hour ticket expired, so abandoned parts are gone within the day.
 2. `worker-media` probes the real length (browsers' WebM files don't state it) and refuses recordings longer than the question allows. Video becomes HLS in 360p and 720p (H.264 and AAC, 6-second segments, one decode for both sizes) with a thumbnail. Voice becomes AAC, because Safari doesn't play every browser's WebM or Ogg. Both get mono 16 kHz FLAC for the transcription. Each answer moves through `pending`, `processing`, `ready` or `failed` with a reason. Runs are idempotent: outputs land next to the recording, and a run whose answer got a new take meanwhile throws its work away. A periodic task picks up lost or stalled runs. The player gets its playlists from a signed URL without a login, because Safari's native player can't send one. The playlist signs each segment straight to storage.
 3. `worker-ml` transcribes the 16 kHz audio with `faster-whisper` (`small` by default, int8 on the CPU, greedy decoding). It produces segments and word-level timestamps with their confidence, and detects the language. Spanish or English win when Whisper hesitates. Before any AI reads the transcript, it goes through the same redaction as a résumé. In a blind review, the team only sees the redacted text. The model downloads once into the `/models` volume and runs offline after that. Hugging Face and ONNX Runtime telemetry are off. `manage.py evaluate_transcription` checks Spanish and English samples and the speed (2 minutes of speech in under 2 minutes) with the real model, in CI with `tiny`.
-4. Transcript segments are indexed for full-text and semantic search. Text answers go straight to this step.
+4. Transcript segments are indexed for search from their redacted text only, so a search finds what was said about a topic, never who said it. Postgres full-text search uses the configuration of the answer's language (Spanish, English, or `simple`), and `worker-ml` embeds each segment with the same multilingual model as the résumé matching. Clips are stretches of 1 s to 3 min shared through a signed link that expires in 1, 7 or 30 days. Opening one needs the same access as the candidate's profile; a clip from another company, or whose answer was re-recorded, is not found. Creating and opening a clip are `clip.created` and `clip.viewed` in the audit log.
 
 ### Blind review
 
@@ -79,8 +79,9 @@ Django Channels with the Redis channel layer. Each company and each job has its 
 
 ## Search
 
-- PostgreSQL full-text search, with English and Spanish configurations, for keywords.
-- `pgvector` with an HNSW index for semantic similarity.
+- PostgreSQL full-text search, with English and Spanish configurations, for keywords (GIN index). Results open the answer at the second the first searched word was said, from Whisper's word timestamps.
+- `pgvector` for meaning: cosine distance over one job's segments, few enough to compare without an approximate index. The API never loads the model: a new query is embedded once by `worker-ml` and cached for a day, so the first response carries the keyword matches and `meaning: "pending"`, and the next one adds matches by meaning above a calibrated similarity.
+- Blind review and role permissions apply to results: only applications the caller may see, with the candidate shown as a code and the text scrubbed.
 - No separate search engine: one less service to run.
 
 ## Local AI

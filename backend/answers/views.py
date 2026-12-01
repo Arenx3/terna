@@ -249,20 +249,23 @@ def team_answers(request: Request, application: Application) -> dict:
     ).data
     if hidden:
         language = blind.language_of(request)
-
-        def scrub(text: str) -> str:
-            return blind.scrub(text, application, language)
-
         for question in data["questions"]:
-            answer = question["answer"]
-            if not answer:
-                continue
-            answer["text"] = scrub(answer["text"])
-            if answer["transcript"]:
-                answer["transcript"]["text"] = scrub(answer["transcript"]["text"])
-                for segment in answer["transcript"]["segments"]:
-                    segment["text"] = scrub(segment["text"])
+            if question["answer"]:
+                scrub_answer(question["answer"], application, language)
     return data
+
+
+def scrub_answer(answer: dict, application: Application, language: str) -> None:
+    """In a blind review, a name the redaction missed is still taken out of the text."""
+
+    def scrub(text: str) -> str:
+        return blind.scrub(text, application, language)
+
+    answer["text"] = scrub(answer["text"])
+    if answer["transcript"]:
+        answer["transcript"]["text"] = scrub(answer["transcript"]["text"])
+        for segment in answer["transcript"]["segments"]:
+            segment["text"] = scrub(segment["text"])
 
 
 class AnswersView(ApplicationView):

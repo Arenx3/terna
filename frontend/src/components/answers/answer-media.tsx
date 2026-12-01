@@ -1,4 +1,12 @@
-import { CircleAlertIcon, EyeOffIcon } from "lucide-react"
+import { useMutation } from "@tanstack/react-query"
+import {
+  CheckIcon,
+  CircleAlertIcon,
+  CopyIcon,
+  EyeOffIcon,
+  LinkIcon,
+  ScissorsIcon,
+} from "lucide-react"
 import {
   Fragment,
   memo,
@@ -14,10 +22,18 @@ import {
 } from "react"
 import { useTranslation } from "react-i18next"
 
-import type { AnswersState } from "@/api/answers"
+import {
+  CLIP_DAYS,
+  createClip,
+  type AnswersState,
+  type ClipDays,
+} from "@/api/answers"
+import { errorMessage } from "@/api/errors"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Kbd } from "@/components/ui/kbd"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { clockTime } from "@/lib/format"
+import { clockTime, shortDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 type Answer = NonNullable<AnswersState["questions"][number]["answer"]>
@@ -43,16 +59,28 @@ const reasonOf = (value: string): Reason =>
  * player picks), AAC for voice, and where it stands while the media worker
  * prepares it; then what was said, following the player. A click on a word
  * plays from there; J, K and L skip and pause from anywhere in the answer.
+ *
+ * `startAt` opens it at a moment (a search result). `range` plays only a
+ * stretch (a shared clip). `share` lets the reviewer share a stretch as a clip.
  */
 export function AnswerMedia({
   answer,
   label,
+  startAt,
+  range,
+  share,
 }: {
   answer: Answer
   label: string
+  startAt?: number
+  range?: Stretch
+  share?: ShareTarget
 }) {
   const [media, setMedia] = useState<HTMLMediaElement | null>(null)
   useOnePlaying(media)
+  // From a search, it plays at once; a clip waits for its viewer.
+  useOpenAt(media, range ? range.start : startAt, !range)
+  useKeepWithin(media, range)
   if (!answer.media_status) return null
 
   return (
@@ -70,10 +98,68 @@ export function AnswerMedia({
         onMedia={setMedia}
       />
       {answer.transcript ? (
-        <TranscriptView transcript={answer.transcript} media={media} />
+        <TranscriptView
+          transcript={answer.transcript}
+          media={media}
+          marked={startAt}
+          range={range}
+          share={answer.media_status === "ready" ? share : undefined}
+        />
       ) : null}
     </div>
   )
+}
+
+export interface Stretch {
+  start: number
+  end: number
+}
+
+export interface ShareTarget {
+  applicationId: number
+  questionId: number
+}
+
+/** Once the recording can seek, go to `seconds` (and play from there). */
+function useOpenAt(
+  media: HTMLMediaElement | null,
+  seconds: number | undefined,
+  autoplay: boolean
+) {
+  useEffect(() => {
+    if (!media || seconds === undefined) return
+    const go = () =>
+      autoplay ? playFrom(media, seconds) : seek(media, seconds)
+    if (media.readyState >= HTMLMediaElement.HAVE_METADATA) go()
+    else media.addEventListener("loadedmetadata", go, { once: true })
+    return () => media.removeEventListener("loadedmetadata", go)
+  }, [media, seconds, autoplay])
+}
+
+/** A clip plays its stretch only: it stops at the end, and starts over from there. */
+function useKeepWithin(media: HTMLMediaElement | null, range?: Stretch) {
+  const start = range?.start
+  const end = range?.end
+  useEffect(() => {
+    if (!media || start === undefined || end === undefined) return
+    const stop = () => {
+      if (media.currentTime >= end) {
+        media.pause()
+        media.currentTime = end
+      }
+    }
+    const restart = () => {
+      if (media.currentTime >= end - 0.05 || media.currentTime < start) {
+        media.currentTime = start
+      }
+    }
+    media.addEventListener("timeupdate", stop)
+    media.addEventListener("play", restart)
+    return () => {
+      media.removeEventListener("timeupdate", stop)
+      media.removeEventListener("play", restart)
+    }
+  }, [media, start, end])
 }
 
 function Recording({
@@ -287,8 +373,12 @@ function play(media: HTMLMediaElement) {
   media.play().catch(() => {})
 }
 
-function playFrom(media: HTMLMediaElement, seconds: number) {
+function seek(media: HTMLMediaElement, seconds: number) {
   media.currentTime = seconds
+}
+
+function playFrom(media: HTMLMediaElement, seconds: number) {
+  seek(media, seconds)
   if (media.paused) play(media)
 }
 
@@ -425,9 +515,15 @@ function languageName(code: string, locale: string): string {
 function TranscriptView({
   transcript,
   media,
+  marked,
+  range,
+  share,
 }: {
   transcript: Transcript
   media: HTMLMediaElement | null
+  marked?: number
+  range?: Stretch
+  share?: ShareTarget
 }) {
   const { t, i18n } = useTranslation()
 
@@ -465,7 +561,13 @@ function TranscriptView({
           {t("answers.transcript.empty")}
         </p>
       ) : (
-        <Lines segments={transcript.segments} media={media} />
+        <Lines
+          segments={transcript.segments}
+          media={media}
+          marked={marked}
+          range={range}
+          share={share}
+        />
       )}
     </section>
   )
@@ -564,14 +666,10 @@ function useActiveWord(
 }
 
 /**
- * Keeps the line being heard in view while it plays, unless the reviewer just
- * scrolled to read elsewhere.
+ * Keeps the current line in view, unless the reviewer just scrolled to read
+ * elsewhere.
  */
-function useFollow(
-  list: RefObject<HTMLOListElement | null>,
-  segment: number,
-  media: HTMLMediaElement | null
-) {
+function useFollow(list: RefObject<HTMLOListElement | null>, segment: number) {
   const touched = useRef(0)
 
   useEffect(() => {
@@ -590,7 +688,7 @@ function useFollow(
 
   useEffect(() => {
     const element = list.current
-    if (!element || !media || media.paused || segment < 0) return
+    if (!element || segment < 0) return
     if (Date.now() - touched.current < 4000) return
     const row = element.children[segment]
     if (!(row instanceof HTMLElement)) return
@@ -602,21 +700,73 @@ function useFollow(
     if (visible) return
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     element.scrollTo({ top: top - 4, behavior: still ? "auto" : "smooth" })
-  }, [list, segment, media])
+  }, [list, segment])
+}
+
+/**
+ * The stretch of speech the reviewer selected in the transcript, from the first
+ * word (or line) touched to the last. Kept when the selection goes away, so the
+ * controls beside it can be used; replaced by the next selection.
+ */
+function useSelectedStretch(list: RefObject<HTMLOListElement | null>) {
+  const [stretch, setStretch] = useState<Stretch | null>(null)
+
+  useEffect(() => {
+    const read = () => {
+      const element = list.current
+      const selection = document.getSelection()
+      if (!element || !selection || selection.isCollapsed) return
+      if (selection.rangeCount === 0) return
+      const range = selection.getRangeAt(0)
+      if (!element.contains(range.commonAncestorContainer)) return
+      const pieces = [
+        ...element.querySelectorAll<HTMLElement>("[data-from]"),
+      ].filter((piece) => range.intersectsNode(piece))
+      if (pieces.length === 0) return
+      setStretch({
+        start: Math.min(...pieces.map((piece) => Number(piece.dataset.from))),
+        end: Math.max(...pieces.map((piece) => Number(piece.dataset.to))),
+      })
+    }
+    document.addEventListener("selectionchange", read)
+    return () => document.removeEventListener("selectionchange", read)
+  }, [list])
+
+  return [stretch, () => setStretch(null)] as const
+}
+
+/** The line that holds a moment, for a transcript with no player to follow. */
+function lineAt(segments: Segment[], seconds?: number): number {
+  if (seconds === undefined) return -1
+  return segments.findIndex(
+    (segment) => seconds >= segment.start && seconds < segment.end + 0.5
+  )
 }
 
 function Lines({
   segments,
   media,
+  marked,
+  range,
+  share,
 }: {
   segments: Segment[]
   media: HTMLMediaElement | null
+  marked?: number
+  range?: Stretch
+  share?: ShareTarget
 }) {
   const list = useRef<HTMLOListElement>(null)
   const timeline = useMemo(() => timelineOf(segments), [segments])
   const active = useActiveWord(media, timeline)
-  const current = active < 0 ? -1 : timeline.segmentOf[active]
-  useFollow(list, current, media)
+  const current =
+    active >= 0
+      ? timeline.segmentOf[active]
+      : media
+        ? -1
+        : lineAt(segments, marked)
+  useFollow(list, current)
+  const [selected, clearSelected] = useSelectedStretch(list)
 
   // One listener for every word and time: a word plays from where it was said,
   // unless the reviewer is selecting a quote.
@@ -631,42 +781,70 @@ function Lines({
     playFrom(media, Number(target.dataset.start))
   }
 
+  const line = current >= 0 ? segments[current] : null
   return (
-    // Clicks only refine what the time buttons already do by keyboard.
-    <ol
-      ref={list}
-      onClick={jump}
-      className="relative flex max-h-80 flex-col gap-1.5 overflow-y-auto overscroll-contain pr-1"
-    >
-      {segments.map((segment, index) => (
-        <Line
-          key={segment.start}
-          segment={segment}
-          first={timeline.firstOf[index]}
-          active={current === index ? active : -1}
-          playable={media !== null}
+    <>
+      {/* Clicks only refine what the time buttons already do by keyboard. */}
+      <ol
+        ref={list}
+        onClick={jump}
+        className="relative flex max-h-80 flex-col gap-1.5 overflow-y-auto overscroll-contain pr-1"
+      >
+        {segments.map((segment, index) => (
+          <Line
+            key={segment.start}
+            segment={segment}
+            first={timeline.firstOf[index]}
+            current={current === index}
+            active={current === index ? active : -1}
+            playable={media !== null}
+            range={range}
+          />
+        ))}
+      </ol>
+      {share ? (
+        <ClipBar
+          target={share}
+          selected={selected}
+          line={line ? { start: line.start, end: line.end } : null}
+          onReset={clearSelected}
         />
-      ))}
-    </ol>
+      ) : null}
+    </>
   )
 }
+
+const outside = (word: { start: number; end: number }, range?: Stretch) =>
+  range !== undefined && (word.end <= range.start || word.start >= range.end)
 
 /** A line re-renders only when the word being heard enters, moves in or leaves it. */
 const Line = memo(function Line({
   segment,
   first,
+  current,
   active,
   playable,
+  range,
 }: {
   segment: Segment
   first: number
+  current: boolean
   active: number
   playable: boolean
+  range?: Stretch
 }) {
   const { t } = useTranslation()
   const time = clockTime(segment.start)
+  const words = playable && segment.words.length > 0
   return (
-    <li className="grid grid-cols-[2.75rem_1fr] gap-2 text-sm/relaxed">
+    <li
+      aria-current={current && !playable ? "true" : undefined}
+      className={cn(
+        "grid grid-cols-[2.75rem_1fr] gap-2 rounded-md text-sm/relaxed",
+        // Without a player, the moment that was asked for is the line itself.
+        current && !playable && "bg-foreground/[0.05]"
+      )}
+    >
       {playable ? (
         <button
           type="button"
@@ -674,35 +852,207 @@ const Line = memo(function Line({
           aria-label={t("answers.transcript.playFrom", { time })}
           className={cn(
             "-mx-1 -my-0.5 h-fit justify-self-start rounded-sm px-1 py-1 font-mono text-xs text-faint-foreground tabular-nums transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
-            active >= 0 && "text-foreground"
+            current && "text-foreground"
           )}
         >
           {time}
         </button>
       ) : (
-        <span className="pt-0.5 font-mono text-xs text-faint-foreground tabular-nums">
+        <span
+          className={cn(
+            "pt-0.5 font-mono text-xs text-faint-foreground tabular-nums",
+            current && "text-foreground"
+          )}
+        >
           {time}
         </span>
       )}
-      <p className="text-pretty">
-        {segment.words.length === 0 || !playable
-          ? segment.text
-          : segment.words.map((word, index) => (
-              <Fragment key={index}>
-                {index > 0 ? " " : null}
-                <span
-                  data-start={word.start}
-                  aria-current={first + index === active ? "true" : undefined}
-                  className={cn(
-                    "cursor-pointer rounded-[0.2em] hover:bg-foreground/[0.06]",
-                    first + index === active && "marker"
-                  )}
-                >
-                  {word.text}
-                </span>
-              </Fragment>
-            ))}
-      </p>
+      {words ? (
+        <p className="text-pretty">
+          {segment.words.map((word, index) => (
+            <Fragment key={index}>
+              {index > 0 ? " " : null}
+              <span
+                data-start={word.start}
+                data-from={word.start}
+                data-to={word.end}
+                aria-current={first + index === active ? "true" : undefined}
+                className={cn(
+                  "cursor-pointer rounded-[0.2em] hover:bg-foreground/[0.06]",
+                  outside(word, range) && "text-faint-foreground",
+                  first + index === active && "marker"
+                )}
+              >
+                {word.text}
+              </span>
+            </Fragment>
+          ))}
+        </p>
+      ) : (
+        <p
+          data-from={segment.start}
+          data-to={segment.end}
+          className="text-pretty"
+        >
+          {segment.text}
+        </p>
+      )}
     </li>
   )
 })
+
+/**
+ * Share a stretch with the job's team: what the reviewer selected, or else the
+ * line being heard (the keyboard's way: jump to a line, then share it).
+ */
+function ClipBar({
+  target,
+  selected,
+  line,
+  onReset,
+}: {
+  target: ShareTarget
+  selected: Stretch | null
+  line: Stretch | null
+  onReset: () => void
+}) {
+  const { t, i18n } = useTranslation()
+  const [days, setDays] = useState<ClipDays>(7)
+  const [copied, setCopied] = useState(false)
+  const field = useRef<HTMLInputElement>(null)
+  const stretch = selected ?? line
+  const create = useMutation({
+    mutationFn: (chosen: Stretch) =>
+      createClip(target.applicationId, target.questionId, {
+        start: chosen.start,
+        // A word can be shorter than the shortest clip.
+        end: Math.max(chosen.end, chosen.start + 1),
+        days,
+      }),
+  })
+  const made = create.data
+  const fresh =
+    made && stretch && made.start === stretch.start ? made : undefined
+  const link = fresh ? `${window.location.origin}${fresh.path}` : ""
+  const times = stretch
+    ? { from: clockTime(stretch.start), to: clockTime(stretch.end) }
+    : null
+
+  async function copy(field: HTMLInputElement | null) {
+    try {
+      await navigator.clipboard.writeText(link)
+    } catch {
+      // No clipboard (an insecure origin, or denied): the link is selected to copy by hand.
+      field?.focus()
+      return
+    }
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 2000)
+  }
+
+  return (
+    <div
+      role="group"
+      aria-label={t("answers.clip.label")}
+      className="flex flex-col gap-2 border-t pt-3"
+    >
+      {!stretch || !times ? (
+        <p className="text-xs text-pretty text-faint-foreground">
+          {t("answers.clip.hint")}
+        </p>
+      ) : fresh ? (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <Input
+              ref={field}
+              readOnly
+              value={link}
+              aria-label={t("answers.clip.link")}
+              onFocus={(event) => event.currentTarget.select()}
+              className="h-8 min-w-0 flex-1 font-mono text-xs"
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void copy(field.current)}
+            >
+              {copied ? (
+                <CheckIcon data-icon="inline-start" aria-hidden="true" />
+              ) : (
+                <CopyIcon data-icon="inline-start" aria-hidden="true" />
+              )}
+              {copied ? t("answers.clip.copied") : t("answers.clip.copy")}
+            </Button>
+          </div>
+          <p
+            role="status"
+            className="text-xs text-pretty text-muted-foreground"
+          >
+            {t("answers.clip.ready", {
+              date: shortDate(fresh.expires_at, i18n.language),
+            })}{" "}
+            <button
+              type="button"
+              onClick={() => {
+                create.reset()
+                onReset()
+              }}
+              className="font-medium text-foreground underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              {t("answers.clip.another")}
+            </button>
+          </p>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+            <ScissorsIcon aria-hidden="true" className="size-3.5" />
+            {selected
+              ? t("answers.clip.selection", times)
+              : t("answers.clip.line", times)}
+          </span>
+          <span className="ml-auto flex flex-wrap items-center gap-2">
+            <span className="text-xs text-faint-foreground">
+              {t("answers.clip.expiresIn")}
+            </span>
+            <ToggleGroup
+              value={[String(days)]}
+              onValueChange={(next) => {
+                if (next[0]) setDays(Number(next[0]) as ClipDays)
+              }}
+              aria-label={t("answers.clip.expiresIn")}
+              variant="outline"
+              size="sm"
+              spacing={0}
+            >
+              {CLIP_DAYS.map((option) => (
+                <ToggleGroupItem
+                  key={option}
+                  value={String(option)}
+                  className="h-8 px-2 text-xs text-muted-foreground data-pressed:bg-secondary data-pressed:text-foreground"
+                >
+                  {t("answers.clip.days", { count: option })}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+            <Button
+              size="sm"
+              disabled={create.isPending}
+              onClick={() => create.mutate(stretch)}
+            >
+              <LinkIcon data-icon="inline-start" aria-hidden="true" />
+              {create.isPending
+                ? t("answers.clip.creating")
+                : t("answers.clip.create")}
+            </Button>
+          </span>
+        </div>
+      )}
+      {create.isError ? (
+        <p role="alert" className="text-xs text-destructive">
+          {errorMessage(t, create.error)}
+        </p>
+      ) : null}
+    </div>
+  )
+}
