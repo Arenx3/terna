@@ -15,13 +15,14 @@ from botocore.exceptions import BotoCoreError, ClientError
 from celery import shared_task
 from celery.exceptions import SoftTimeLimitExceeded
 from celery.signals import worker_ready
+from django.contrib.postgres.search import SearchVector
 from django.db import transaction
 from django.utils import timezone
 
-from answers import media, processing, services, transcription
+from answers import media, processing, search, services, transcription
 from answers.models import Answer, Transcript, TranscriptSegment
 from jobs.models import AnswerFormat
-from screening import redaction
+from screening import embeddings, redaction
 from screening.models import Section
 from tenancy.context import all_company_ids, tenant_context
 
@@ -319,7 +320,15 @@ def _finish_transcript(
             row.redacted = " ".join(passage["redacted"] for passage in passages)
             row.redaction_version = redaction.VERSION
             row.transcribed_at = timezone.now()
+            row.search_config = search.config_for(result.language)
+            row.embedding_model = ""
         row.save()
+        if status == Said.READY and result is not None:
+            # Searchable by its words now; by its meaning once the ml worker gives it one.
+            TranscriptSegment.objects.filter(transcript=row).update(
+                search=SearchVector("redacted", config=row.search_config)
+            )
+            transaction.on_commit(lambda: embed_transcript.delay(company_id, row.pk))
         return True
 
 
@@ -397,6 +406,49 @@ def recover_transcripts() -> int:
         with tenant_context(company_id):
             total += services.recover_transcripts()
     return total
+
+
+@shared_task(ignore_result=True)
+def embed_transcript(company_id: str, transcript_id: int) -> str:
+    """Give each stretch of a transcript its meaning (from the redacted text), to find
+    it by what it says in other words. Safe to repeat; a replaced recording's run is
+    thrown away."""
+    model = embeddings.name()
+    with tenant_context(company_id):
+        transcript = Transcript.objects.filter(pk=transcript_id, status=Said.READY).first()
+        if transcript is None or transcript.embedding_model == model:
+            return "skipped"
+        key = transcript.storage_key
+        segments = list(TranscriptSegment.objects.filter(transcript=transcript).only("redacted"))
+
+    vectors = embeddings.encode([segment.redacted for segment in segments])
+
+    with tenant_context(company_id):
+        row = (
+            Transcript.objects.select_for_update()
+            .filter(pk=transcript_id, status=Said.READY, storage_key=key)
+            .first()
+        )
+        current = set(
+            TranscriptSegment.objects.filter(transcript_id=transcript_id).values_list(
+                "pk", flat=True
+            )
+        )
+        if row is None or current != {segment.pk for segment in segments}:
+            return "skipped"
+        for segment, vector in zip(segments, vectors, strict=True):
+            segment.embedding = vector
+        TranscriptSegment.objects.bulk_update(segments, ["embedding"])
+        row.embedding_model = model
+        row.save(update_fields=["embedding_model"])
+    return "embedded"
+
+
+@shared_task(ignore_result=True)
+def embed_query(query: str) -> None:
+    """A search's meaning, for the API to compare answers with: it can't run the model."""
+    [vector] = embeddings.encode([query])
+    search.store_vector(query, vector)
 
 
 @shared_task(ignore_result=True)

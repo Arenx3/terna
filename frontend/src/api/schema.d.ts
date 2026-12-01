@@ -168,6 +168,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/api/applications/{id}/answers/{question_id}/clips/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description Share a stretch of an answer with the job's team, until the link expires. */
+    post: operations["applications_answers_clips_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/api/applications/{id}/answers/invite/": {
     parameters: {
       query?: never
@@ -698,6 +715,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/api/clips/{token}/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * @description Open a shared clip. Someone outside the company, or who can't see the candidate,
+     *     finds nothing; an expired clip says so and shows nothing.
+     */
+    get: operations["clips_retrieve"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/api/company/": {
     parameters: {
       query?: never
@@ -909,6 +946,26 @@ export interface paths {
      *     Events emitted during the request are attributed to the caller.
      */
     patch: operations["jobs_partial_update"]
+    trace?: never
+  }
+  "/api/jobs/{id}/answers/search/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * @description What this job's candidates said about something, in the answers the caller may
+     *     see. A blind review shows who said it as a code, and what they said redacted.
+     */
+    get: operations["jobs_answers_search_retrieve"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
     trace?: never
   }
   "/api/jobs/{id}/applications/": {
@@ -1253,6 +1310,17 @@ export interface components {
       title: string
       language: string
     }
+    AnswersSearch: {
+      query: string
+      /**
+       * @description `pending`: results by meaning are on their way; ask again shortly.
+       *
+       *     * `ready` - ready
+       *     * `pending` - pending
+       */
+      meaning: components["schemas"]["MeaningEnum"]
+      results: components["schemas"]["SearchResult"][]
+    }
     /** @description Where a candidate's answers stand. `status` is null until they're invited. */
     AnswersState: {
       status:
@@ -1368,6 +1436,54 @@ export interface components {
       company: components["schemas"]["PublicCompany"]
       jobs: components["schemas"]["PublicJobSummary"][]
     }
+    /**
+     * @description A clip as the team opens it: the answer's media and transcript, from `start` to
+     *     `end`. In a blind review, nothing to play and the text redacted.
+     */
+    Clip: {
+      /** Format: uuid */
+      id: string
+      /** Format: double */
+      start: number
+      /** Format: double */
+      end: number
+      /** Format: date-time */
+      expires_at: string
+      /** Format: date-time */
+      created_at: string
+      created_by_name: string
+      job: components["schemas"]["ClipJob"]
+      application: number
+      candidate: string
+      hidden: boolean
+      question: components["schemas"]["QuestionRef"]
+      answer: components["schemas"]["Answer"]
+    }
+    ClipCreated: {
+      /** Format: uuid */
+      id: string
+      /** @description Where the clip opens in the app. */
+      path: string
+      /** Format: double */
+      start: number
+      /** Format: double */
+      end: number
+      /** Format: date-time */
+      expires_at: string
+    }
+    ClipInputRequest: {
+      /** Format: double */
+      start: number
+      /** Format: double */
+      end: number
+      /** @default 7 */
+      days: components["schemas"]["DaysEnum"]
+    }
+    ClipJob: {
+      /** Format: uuid */
+      id: string
+      title: string
+    }
     Comment: {
       readonly id: number
       readonly author_name: string
@@ -1448,6 +1564,13 @@ export interface components {
       readonly name: string
       readonly slug: string
     }
+    /**
+     * @description * `1` - 1
+     *     * `7` - 7
+     *     * `30` - 30
+     * @enum {integer}
+     */
+    DaysEnum: 1 | 7 | 30
     Decider: {
       /** Format: uuid */
       id: string | null
@@ -1539,6 +1662,8 @@ export interface components {
      *     * `screening.completed` - Screening completed
      *     * `answers.invited` - Invited to answer questions
      *     * `answers.submitted` - Answers sent
+     *     * `clip.created` - Answer clip shared
+     *     * `clip.viewed` - Answer clip viewed
      *     * `screening.overridden` - Screening verdict corrected
      *     * `screening.override_withdrawn` - Screening correction withdrawn
      * @enum {string}
@@ -1568,6 +1693,8 @@ export interface components {
       | "screening.completed"
       | "answers.invited"
       | "answers.submitted"
+      | "clip.created"
+      | "clip.viewed"
       | "screening.overridden"
       | "screening.override_withdrawn"
     Evidence: {
@@ -1788,6 +1915,18 @@ export interface components {
     MarkReadRequest: {
       ids?: number[]
     }
+    /**
+     * @description * `words` - words
+     *     * `meaning` - meaning
+     * @enum {string}
+     */
+    MatchEnum: "words" | "meaning"
+    /**
+     * @description * `ready` - ready
+     *     * `pending` - pending
+     * @enum {string}
+     */
+    MeaningEnum: "ready" | "pending"
     Member: {
       readonly id: number
       readonly user: components["schemas"]["MemberUser"]
@@ -2069,6 +2208,11 @@ export interface components {
       /** @default 2 */
       attempts: number
     }
+    QuestionRef: {
+      id: number | null
+      number: number | null
+      text: string
+    }
     QuestionRequest: {
       id?: number | null
       text: string
@@ -2309,6 +2453,29 @@ export interface components {
       readonly nice_meets: number
       /** Nice-to-haves partly met */
       readonly nice_partial: number
+    }
+    /**
+     * @description A stretch of an answer that says what was searched: in its words (with where)
+     *     or in other words (with how close, from 0 to 1).
+     */
+    SearchResult: {
+      application: number
+      candidate: string
+      question: components["schemas"]["QuestionRef"]
+      /** Format: double */
+      start: number
+      /** Format: double */
+      end: number
+      /**
+       * Format: double
+       * @description The second the searched words were said.
+       */
+      at: number
+      text: string
+      highlights: number[][]
+      match: components["schemas"]["MatchEnum"]
+      /** Format: double */
+      similarity: number | null
     }
     /**
      * @description * `header` - Header
@@ -2790,6 +2957,34 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["AnswersState"]
+        }
+      }
+    }
+  }
+  applications_answers_clips_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+        question_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClipInputRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["ClipInputRequest"]
+        "multipart/form-data": components["schemas"]["ClipInputRequest"]
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ClipCreated"]
         }
       }
     }
@@ -3590,6 +3785,27 @@ export interface operations {
       }
     }
   }
+  clips_retrieve: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Clip"]
+        }
+      }
+    }
+  }
   company_retrieve: {
     parameters: {
       query?: never
@@ -3905,6 +4121,30 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["Job"]
+        }
+      }
+    }
+  }
+  jobs_answers_search_retrieve: {
+    parameters: {
+      query: {
+        /** @description What to look for. */
+        q: string
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["AnswersSearch"]
         }
       }
     }

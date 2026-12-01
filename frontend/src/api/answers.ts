@@ -31,3 +31,54 @@ export const answersQuery = (companyId: string, id: number) =>
 export function inviteToAnswer(id: number) {
   return unwrap(api.POST("/api/applications/{id}/answers/invite/", path(id)))
 }
+
+export type AnswersSearch = Schemas["AnswersSearch"]
+export type SearchResult = Schemas["SearchResult"]
+export type Clip = Schemas["Clip"]
+export type ClipCreated = Schemas["ClipCreated"]
+export type ClipDays = Schemas["DaysEnum"]
+
+export const CLIP_DAYS: ClipDays[] = [1, 7, 30]
+
+/**
+ * What a job's candidates said about something: by their words at once, and by
+ * meaning once the ml worker has read the query (`meaning: "pending"` until then).
+ */
+export const answersSearchQuery = (
+  companyId: string,
+  jobId: string,
+  query: string
+) =>
+  queryOptions({
+    queryKey: ["jobs", companyId, jobId, "answers-search", query],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/jobs/{id}/answers/search/", {
+          params: { path: { id: jobId }, query: { q: query } },
+        })
+      ),
+    enabled: query.length >= 2,
+  })
+
+/** Share a stretch of an answer with the job's team, until the link expires. */
+export function createClip(
+  applicationId: number,
+  questionId: number,
+  body: { start: number; end: number; days: ClipDays }
+) {
+  return unwrap(
+    api.POST("/api/applications/{id}/answers/{question_id}/clips/", {
+      params: { path: { id: applicationId, question_id: questionId } },
+      body,
+    })
+  )
+}
+
+/** A shared clip, as the team opens it. Expired or not theirs: an error, no retry. */
+export const clipQuery = (companyId: string, token: string) =>
+  queryOptions({
+    queryKey: ["clips", companyId, token],
+    queryFn: () =>
+      unwrap(api.GET("/api/clips/{token}/", { params: { path: { token } } })),
+    retry: false,
+  })

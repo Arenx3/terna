@@ -224,6 +224,14 @@ export const es: Resources = {
     no_questions:
       "Esta vacante aún no tiene preguntas. Agrégalas en su configuración.",
     answers_submitted: "La candidatura ya envió sus respuestas.",
+    search_too_short: "Escribe al menos dos caracteres para buscar.",
+    clip_expired: "Este clip venció.",
+    clip_length:
+      "Un clip dura de 1 segundo a 3 minutos. Selecciona un tramo más corto o más largo.",
+    clip_out_of_range: "Ese tramo no es parte de la grabación.",
+    clip_not_ready:
+      "La grabación todavía se está preparando. Intenta de nuevo en un momento.",
+    clip_expiry: "Elige cuándo vence el enlace.",
     answers_expired: "Este enlace venció. Pide uno nuevo a la empresa.",
     answers_missing: "Responde todas las preguntas antes de enviar.",
     format_not_allowed: "Esta pregunta no acepta ese tipo de respuesta.",
@@ -514,6 +522,7 @@ export const es: Resources = {
       email: "Correos",
       screening: "Screening",
       answers: "Respuestas",
+      clip: "Clips",
     },
     person: "Persona",
     everyone: "Todas las personas",
@@ -566,6 +575,10 @@ export const es: Resources = {
       answers: {
         invited: "{actor} invitó a {subject} a responder las preguntas",
         submitted: "{actor} envió sus respuestas",
+      },
+      clip: {
+        created: "{actor} compartió un clip de la respuesta de {subject}",
+        viewed: "{actor} vio un clip de la respuesta de {subject}",
       },
       email: {
         queued: "{actor} escribió a {subject}: «{{title}}»",
@@ -661,6 +674,7 @@ export const es: Resources = {
   candidates: {
     tab: "Candidatos",
     settingsTab: "Configuración",
+    answersTab: "Respuestas",
     tabsLabel: "Secciones de la vacante",
     count_one: "{{count}} candidato",
     count_other: "{{count}} candidatos",
@@ -877,6 +891,41 @@ export const es: Resources = {
       playPause: "reproducir o pausar",
       skip: "5 s atrás o adelante",
     },
+    search: {
+      title: "Respuestas",
+      label: "Busca lo que dijeron las candidaturas",
+      placeholder: "Kubernetes, un cliente difícil, liderar un equipo…",
+      hint: "Encuentra las palabras en cualquiera de sus formas, y respuestas que dicen lo mismo con otras palabras. Solo se busca lo que se dijo, nunca quién lo dijo.",
+      meaningPending:
+        "Buscando también respuestas que lo dicen con otras palabras…",
+      results_one: "{{count}} momento, de {{people}}",
+      results_other: "{{count}} momentos, de {{people}}",
+      people_one: "{{count}} candidatura",
+      people_other: "{{count}} candidaturas",
+      empty: "Nadie dijo «{{query}}», ni con esas palabras ni con otras.",
+      byMeaning: "Misma idea",
+      byMeaningHint: "Dice algo parecido, con otras palabras",
+      question: "Pregunta {{n}}",
+      open: "Abrir la respuesta de {{candidate}} en {{time}}",
+      error: "No pudimos buscar en las respuestas. Intenta de nuevo.",
+    },
+    clip: {
+      label: "Compartir un clip",
+      hint: "Selecciona parte de la transcripción, o reproduce hasta una línea, para compartir ese tramo.",
+      selection: "Seleccionado {{from}}–{{to}}",
+      line: "Línea {{from}}–{{to}}",
+      expiresIn: "El enlace dura",
+      days_one: "{{count}} día",
+      days_other: "{{count}} días",
+      create: "Crear enlace",
+      creating: "Creando…",
+      link: "Enlace del clip",
+      copy: "Copiar enlace",
+      copied: "Copiado",
+      ready:
+        "Vence el {{date}}. Solo lo abre quien puede ver a esta candidatura.",
+      another: "Compartir otro tramo",
+    },
     media: {
       label: "Respuesta a la pregunta {{n}}",
       preparingVideo: "Preparando el video…",
@@ -897,6 +946,21 @@ export const es: Resources = {
       playerError:
         "Este video no se reproduce. Recarga la página para intentarlo de nuevo.",
     },
+  },
+  clipPage: {
+    title: "Clip compartido",
+    eyebrow: "Clip",
+    sharedBy: "Lo compartió {{name}} · vence el {{date}}",
+    question: "Pregunta {{n}}",
+    openProfile: "Abrir la candidatura",
+    stretch: "{{from}}–{{to}}",
+    expired: "Este clip venció",
+    expiredHint: "Pide un enlace nuevo a quien lo compartió.",
+    notFound: "Este clip no existe, o no puedes abrirlo",
+    notFoundHint:
+      "Los clips solo los abre el equipo de la vacante, en la empresa donde se compartieron.",
+    error: "No pudimos abrir este clip. Intenta de nuevo.",
+    hidden: "Revisión ciega: lo que se dijo, sin quién lo dijo.",
   },
   respond: {
     title: "Preguntas para {{job}}",

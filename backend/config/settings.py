@@ -149,6 +149,8 @@ REST_FRAMEWORK = {
         "careers": "120/min",
         # Résumé uploads and applications, per visitor IP. Overridable for end-to-end runs.
         "apply": env("APPLY_RATE", "20/hour"),
+        # Searching answers, per person: each new text asks the ml worker once.
+        "answers_search": "120/min",
     },
 }
 
@@ -246,6 +248,8 @@ CELERY_TASK_ROUTES = {
     "answers.tasks.process_recording": {"queue": "media"},
     "answers.tasks.transcribe_answer": {"queue": "ml"},
     "answers.tasks.load_transcription_model": {"queue": "ml"},
+    "answers.tasks.embed_transcript": {"queue": "ml"},
+    "answers.tasks.embed_query": {"queue": "ml"},
 }
 CELERY_BEAT_SCHEDULER = "core.beat:HeartbeatScheduler"
 CELERY_BEAT_MAX_LOOP_INTERVAL = 30

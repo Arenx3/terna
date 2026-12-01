@@ -1,23 +1,31 @@
 import { useId } from "react"
-import { useNavigate, useParams } from "react-router"
+import { useLocation, useNavigate, useParams } from "react-router"
 
 import { CandidateProfile } from "@/components/profile/candidate-profile"
 import { Sheet, SheetContent } from "@/components/ui/sheet"
 
 /**
- * A candidate over their job's board. It has its own URL, so it can be shared
- * or reloaded; closing it goes back to the board, focus and all.
+ * A candidate over their job's board, or over a search of its answers. It has
+ * its own URL, so it can be shared or reloaded; closing it goes back to what was
+ * under it (the search too), focus and all.
  */
 export function ProfileSheet() {
-  const { jobId = "", applicationId = "" } = useParams()
+  const { applicationId = "" } = useParams()
+  const { pathname, search } = useLocation()
   const navigate = useNavigate()
+  const under = pathname.replace(/\/[^/]+\/?$/, "")
+  const query = new URLSearchParams(search).get("q")
   const headingId = useId()
 
   return (
     <Sheet
       open
       onOpenChange={(open) => {
-        if (!open) void navigate(`/jobs/${jobId}/candidates`)
+        if (!open) {
+          void navigate(
+            query ? `${under}?${new URLSearchParams({ q: query })}` : under
+          )
+        }
       }}
     >
       <SheetContent

@@ -4,6 +4,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from accounts.team_urls import public_urlpatterns as invitation_urls
 from accounts.team_views import CurrentCompanyView
+from answers import team_views as answer_team_views
 from answers import views as answer_views
 from candidates import profile
 from candidates.views import JobApplicationsView, MoveApplicationView
@@ -50,6 +51,17 @@ urlpatterns = [
         "api/applications/<int:pk>/answers/invite/",
         answer_views.InviteView.as_view(),
         name="answers-invite",
+    ),
+    path(
+        "api/applications/<int:pk>/answers/<int:question_id>/clips/",
+        answer_team_views.ClipCreateView.as_view(),
+        name="answer-clips",
+    ),
+    path("api/clips/<str:token>/", answer_team_views.ClipView.as_view(), name="clip"),
+    path(
+        "api/jobs/<uuid:pk>/answers/search/",
+        answer_team_views.AnswersSearchView.as_view(),
+        name="answers-search",
     ),
     path(
         "api/applications/<int:pk>/reveal/", profile.RevealView.as_view(), name="reveal-candidate"

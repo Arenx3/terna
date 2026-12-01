@@ -74,7 +74,7 @@ test.describe("with a camera", () => {
     page,
     browser,
   }) => {
-    test.setTimeout(300_000)
+    test.setTimeout(420_000)
     const { link, name } = await invitedCandidate(page, browser, "respond")
 
     // The candidate, from the email, in a browser of their own.
@@ -204,6 +204,80 @@ test.describe("with a camera", () => {
       .poll(() => video.evaluate((v: HTMLVideoElement) => v.playbackRate))
       .toBe(1.5)
     await expect(video).toHaveAttribute("controlslist", /nodownload/)
+
+    // Later, the team searches what every candidate said. Some of her longest
+    // words (whatever the model heard) find her answer at the second they were
+    // said, and open it there.
+    const longest = await transcript
+      .locator("span[data-start]")
+      .evaluateAll((spans) =>
+        [
+          ...new Set(
+            spans.map((s) => (s.textContent ?? "").replace(/[^\p{L}]/gu, ""))
+          ),
+        ]
+          .sort((a, b) => b.length - a.length)
+          .slice(0, 3)
+      )
+    const jobId = new URL(page.url()).pathname.split("/")[2]
+    await page.goto(`/jobs/${jobId}/answers`)
+    await page
+      .getByRole("searchbox", { name: "Search what candidates said" })
+      .fill(longest.join(" or "))
+    const moment = page.locator("main a[href*='at=']").first()
+    await expect(moment).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole("heading", { level: 2, name })).toBeVisible()
+    await expectNoAccessibilityViolations(page)
+    const at = Number(
+      new URL(
+        (await moment.getAttribute("href")) ?? "",
+        page.url()
+      ).searchParams.get("at")
+    )
+    await moment.click()
+    const opened = page.getByRole("dialog", { name })
+    const playing = opened.getByLabel("Answer to question 1")
+    await expect
+      .poll(() => playing.evaluate((v: HTMLVideoElement) => v.currentTime), {
+        timeout: 20_000,
+      })
+      .toBeGreaterThanOrEqual(at - 0.5)
+
+    // A stretch of it, shared as a clip: selected in the transcript, linked for a day.
+    await playing.evaluate((v: HTMLVideoElement) => v.pause())
+    await opened.locator("span[data-from]").nth(3).waitFor()
+    await page.evaluate(() => {
+      const words = document.querySelectorAll("[role=dialog] span[data-from]")
+      const range = document.createRange()
+      range.setStartBefore(words[1])
+      range.setEndAfter(words[3])
+      document.getSelection()?.removeAllRanges()
+      document.getSelection()?.addRange(range)
+    })
+    const share = opened.getByRole("group", { name: "Share a clip" })
+    await expect(share.getByText(/^Selected /)).toBeVisible()
+    await share.getByRole("button", { name: "1 day" }).click()
+    await share.getByRole("button", { name: "Create link" }).click()
+    const clip = await share
+      .getByRole("textbox", { name: "Clip link" })
+      .inputValue()
+    expect(clip).toContain("/clips/")
+
+    // Whoever opens it sees that stretch, and who said it; the audit log, both.
+    await page.goto(clip)
+    await expect(
+      page.getByRole("heading", { level: 1, name: QUESTION })
+    ).toBeVisible()
+    await expect(page.getByText(name, { exact: true })).toBeVisible()
+    await expect(page.getByLabel(QUESTION)).toBeVisible()
+    await expectNoAccessibilityViolations(page)
+    await page.goto("/settings/audit?area=clip")
+    await expect(
+      page.getByText(`shared a clip of ${name}'s answer`)
+    ).toBeVisible({ timeout: 15_000 })
+    await expect(
+      page.getByText(`watched a clip of ${name}'s answer`)
+    ).toBeVisible()
   })
 })
 

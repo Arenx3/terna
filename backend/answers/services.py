@@ -393,4 +393,23 @@ def recover_transcripts() -> int:
     )
     for company_id, answer_id in lost:
         transaction.on_commit(lambda c=str(company_id), a=answer_id: transcribe_answer.delay(c, a))
-    return len(lost)
+    return len(lost) + recover_meanings()
+
+
+def recover_meanings() -> int:
+    """Transcripts without their meaning, or with an older model's, get it again."""
+    from answers.tasks import embed_transcript
+    from screening import embeddings
+
+    missing = list(
+        Transcript.objects.filter(
+            status=Transcript.Status.READY, updated_at__lt=timezone.now() - LOST_AFTER
+        )
+        .exclude(embedding_model=embeddings.name())
+        .values_list("company_id", "pk")
+    )
+    for company_id, transcript_id in missing:
+        transaction.on_commit(
+            lambda c=str(company_id), t=transcript_id: embed_transcript.delay(c, t)
+        )
+    return len(missing)

@@ -6,7 +6,7 @@ import { jobApplicationsQuery } from "@/api/applications"
 import { useSession } from "@/auth/session"
 import { cn } from "@/lib/utils"
 
-/** A job's two faces: who applied, and how the job is set up. */
+/** A job's faces: who applied, what they said, and how the job is set up. */
 export function JobTabs({ jobId }: { jobId: string }) {
   const { t } = useTranslation()
   const { session } = useSession()
@@ -30,6 +30,9 @@ export function JobTabs({ jobId }: { jobId: string }) {
             {applications.data.length}
           </span>
         ) : null}
+      </NavLink>
+      <NavLink to={`/jobs/${jobId}/answers`} className={tab}>
+        {t("candidates.answersTab")}
       </NavLink>
       <NavLink to={`/jobs/${jobId}`} end className={tab}>
         {t("candidates.settingsTab")}

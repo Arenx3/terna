@@ -15,6 +15,8 @@ import { EmailsPage } from "@/pages/emails-page"
 import { CheckEmailPage } from "@/pages/check-email-page"
 import { ForgotPasswordPage } from "@/pages/forgot-password-page"
 import { HomePage } from "@/pages/home-page"
+import { ClipPage } from "@/pages/clip-page"
+import { JobAnswersPage } from "@/pages/job-answers-page"
 import { JobCandidatesPage } from "@/pages/job-candidates-page"
 import { JobEditorPage } from "@/pages/job-editor-page"
 import { JobsPage } from "@/pages/jobs-page"
@@ -44,6 +46,12 @@ export const router = createBrowserRouter([
             element: <JobCandidatesPage />,
             children: [{ path: ":applicationId", element: <ProfileSheet /> }],
           },
+          {
+            path: "jobs/:jobId/answers",
+            element: <JobAnswersPage />,
+            children: [{ path: ":applicationId", element: <ProfileSheet /> }],
+          },
+          { path: "clips/:token", element: <ClipPage /> },
           { path: "applications/:applicationId", element: <ApplicationPage /> },
           { path: "team", element: <TeamPage /> },
           { path: "settings/pipeline", element: <PipelinePage /> },
