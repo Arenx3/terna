@@ -80,6 +80,9 @@ def notify(event: OutboxEvent) -> None:
     elif event.type == EventType.APPLICATION_ASSIGNED:
         kind, recipients = Notification.Kind.ASSIGNED, event.payload.get("added", [])
         comment_id = None
+    elif event.type == EventType.SCORECARD_DUE:
+        kind, recipients = Notification.Kind.SCORECARD_DUE, event.payload.get("owing", [])
+        comment_id = None
     else:
         return
     recipients = [uid for uid in recipients if uid != str(event.actor_id)]

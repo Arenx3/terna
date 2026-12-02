@@ -92,6 +92,14 @@ Django Channels with the Redis channel layer. Each company and each job has its 
 - Each change goes out as an iCalendar invitation (RFC 5545), in UTC, with the interview's id as UID: a new time is the same event with a higher `SEQUENCE`, a cancellation is the same event cancelled. The candidate's comes with their email; the panel's is sent by the default worker. No calendar account is needed; Google or Microsoft calendars can come later as optional providers.
 - A reminder goes to the candidate a day before.
 
+## Scorecards
+
+- Each job lists the competencies its interviews judge, with what to look for. A scorecard copies them when it starts, so it still reads as written after they change.
+- Every competency gets a score from 1 to 4 and the evidence for it in writing, plus an overall recommendation. A draft saves as it's written; it can be sent once the interview has happened.
+- Independence is enforced by the API: someone on an interview's panel who hasn't sent their scorecard for it reads no one else's scorecards on that candidate, through any endpoint. Drafts are never shown to anyone but their author, and events carry no scores.
+- A sent scorecard is closed. A correction needs a reason, and the version it replaces stays in its history.
+- The board card shows how many scorecards held interviews expect and how many came in, live. A day after an interview, whoever still owes one gets a notification.
+
 ## Local AI
 
 | Task | Tool | Notes |

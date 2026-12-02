@@ -7,6 +7,8 @@ export class ApiError extends Error {
   readonly status: number
   readonly code?: string
   readonly fields: Record<string, string[]>
+  /** Everything the API said, for errors that carry more than field messages. */
+  readonly body: Record<string, unknown>
 
   constructor(status: number, body: unknown) {
     const data = (
@@ -16,6 +18,7 @@ export class ApiError extends Error {
     this.name = "ApiError"
     this.status = status
     this.code = typeof data.code === "string" ? data.code : undefined
+    this.body = data
     this.fields = Object.fromEntries(
       Object.entries(data)
         .filter(

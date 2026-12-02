@@ -3,6 +3,7 @@ import {
   CalendarClockIcon,
   CalendarPlusIcon,
   CircleAlertIcon,
+  ClipboardPenLineIcon,
 } from "lucide-react"
 import { useId, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
@@ -20,9 +21,15 @@ import {
   type InterviewMode,
 } from "@/api/interviews"
 import type { Profile } from "@/api/profile"
+import {
+  panelScorecardsQuery,
+  type PanelScorecards as PanelData,
+} from "@/api/scorecards"
 import { membersQuery } from "@/api/team"
 import { useSession } from "@/auth/session"
 import { ChoiceSelect } from "@/components/choice-select"
+import { PanelScorecards } from "@/components/scorecards/panel-scorecards"
+import { ScorecardDialog } from "@/components/scorecards/scorecard-form"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -51,6 +58,7 @@ export function CandidateInterviews({ profile }: { profile: Profile }) {
   const { session } = useSession()
   const companyId = session?.company.id ?? ""
   const interviews = useQuery(applicationInterviewsQuery(companyId, profile.id))
+  const panel = useQuery(panelScorecardsQuery(companyId, profile.id))
   const [asking, setAsking] = useState(false)
 
   return (
@@ -77,10 +85,12 @@ export function CandidateInterviews({ profile }: { profile: Profile }) {
               key={interview.id}
               interview={interview}
               profile={profile}
+              panel={panel.data}
             />
           ))}
         </ul>
       )}
+      {panel.data ? <PanelScorecards data={panel.data} /> : null}
       {asking ? (
         <AskDialog profile={profile} onClose={() => setAsking(false)} />
       ) : null}
@@ -97,9 +107,11 @@ const STATUS_DOT: Record<Interview["status"], string> = {
 function InterviewRow({
   interview,
   profile,
+  panel,
 }: {
   interview: Interview
   profile: Profile
+  panel?: PanelData
 }) {
   const { t, i18n } = useTranslation()
   const { session } = useSession()
@@ -121,6 +133,23 @@ function InterviewRow({
     },
   })
   const cancelled = interview.status === "cancelled"
+  const [scoring, setScoring] = useState(false)
+  // When the row first showed: an interview that starts meanwhile shows on refresh.
+  const [now] = useState(() => Date.now())
+  const held =
+    interview.status === "scheduled" &&
+    interview.starts_at !== null &&
+    new Date(interview.starts_at).getTime() <= now
+  const onPanel = interview.panel.some(
+    (person) => person.id === session?.user.id
+  )
+  const mine = panel?.scorecards.find(
+    (card) => card.mine && card.interview.id === interview.id
+  )
+  const progress = panel?.progress.find(
+    (row) => row.interview.id === interview.id
+  )
+  const list = new Intl.ListFormat(i18n.language)
 
   return (
     <li className="flex flex-col gap-2 rounded-lg border bg-card px-4 py-3">
@@ -175,6 +204,42 @@ function InterviewRow({
             {t("interviews.slotsOpen", { count: slots.data.starts.length })}
           </p>
         )
+      ) : null}
+      {held && progress ? (
+        <p className="text-xs text-pretty text-muted-foreground">
+          {progress.waiting.length === 0
+            ? t("scorecards.allSent")
+            : t("scorecards.progress", {
+                sent: progress.sent.length,
+                total: progress.sent.length + progress.waiting.length,
+                waiting: list.format(progress.waiting),
+              })}
+        </p>
+      ) : null}
+      {held && onPanel ? (
+        <Button
+          size="sm"
+          variant={mine?.status === "submitted" ? "outline" : "default"}
+          className="self-start"
+          onClick={() => setScoring(true)}
+        >
+          <ClipboardPenLineIcon data-icon="inline-start" aria-hidden="true" />
+          {mine?.status === "submitted"
+            ? t("scorecards.viewMine")
+            : t("scorecards.fillMine")}
+        </Button>
+      ) : null}
+      {scoring ? (
+        <ScorecardDialog
+          interviewId={interview.id}
+          title={interview.title}
+          onClose={() => setScoring(false)}
+          onSent={() =>
+            void queryClient.invalidateQueries({
+              queryKey: panelScorecardsQuery(companyId, profile.id).queryKey,
+            })
+          }
+        />
       ) : null}
       {profile.can_manage && !cancelled ? (
         <Button

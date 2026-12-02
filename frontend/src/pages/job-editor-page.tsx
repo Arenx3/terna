@@ -62,6 +62,7 @@ import {
   QuestionsEditor,
   type DraftQuestion,
 } from "@/components/jobs/questions-editor"
+import { CompetenciesEditor } from "@/components/jobs/competencies-editor"
 import { StagesEditor, type DraftStage } from "@/components/jobs/stages-editor"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import {
@@ -797,6 +798,19 @@ function JobEditor({
               disabled={readOnly}
             />
           </Section>
+
+          {job ? (
+            <Section
+              title={t("jobs.editor.competencies.title")}
+              hint={t("jobs.editor.competencies.hint")}
+            >
+              <CompetenciesEditor
+                jobId={job.id}
+                requirements={draft.requirements.map((item) => item.text)}
+                readOnly={readOnly}
+              />
+            </Section>
+          ) : null}
 
           <Section
             title={t("jobs.editor.blind.title")}

@@ -15,6 +15,7 @@ export type BoardUpdate = {
     | "screening.override_withdrawn"
     | "answers.invited"
     | "answers.submitted"
+    | "scorecard.submitted"
   application: JobApplication
   by: { id: string | null; name: string }
 }

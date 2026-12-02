@@ -18,6 +18,7 @@ import { currentCompanyQuery } from "@/api/careers"
 import { sendEmail } from "@/api/messaging"
 import { ApiError, errorMessage } from "@/api/errors"
 import { jobQuery } from "@/api/jobs"
+import { panelScorecardsQuery } from "@/api/scorecards"
 import { screeningQuery } from "@/api/screening"
 import { useRole } from "@/auth/roles"
 import { useSession } from "@/auth/session"
@@ -105,6 +106,14 @@ export function JobCandidatesPage() {
         if (update.event === "answers.submitted") {
           setAnnouncement(t("board.answered", { name }))
         }
+        return
+      }
+      if (update.event === "scorecard.submitted") {
+        // An open profile shows what came in, as far as the viewer may read it.
+        void queryClient.invalidateQueries({
+          queryKey: panelScorecardsQuery(companyId, update.application.id)
+            .queryKey,
+        })
         return
       }
       if (update.event.startsWith("screening.override")) {
