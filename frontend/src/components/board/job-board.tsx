@@ -14,6 +14,7 @@ import {
   DownloadIcon,
   EllipsisVerticalIcon,
   EyeOffIcon,
+  ClipboardCheckIcon,
   MessageSquareTextIcon,
 } from "lucide-react"
 import { useId, useState, type ReactNode } from "react"
@@ -383,6 +384,7 @@ function CardBody({
           })}
         </span>
         <CardAnswers answers={application.answers} />
+        <CardScorecards scorecards={application.scorecards} />
         {application.rejection_reason ? (
           <span className="truncate rounded-md border px-1.5 py-0.5 text-muted-foreground">
             {t(
@@ -392,6 +394,32 @@ function CardBody({
         ) : null}
       </div>
     </div>
+  )
+}
+
+/** How many of the panel's scorecards came in, once an interview happened. */
+function CardScorecards({
+  scorecards,
+}: {
+  scorecards: JobApplication["scorecards"]
+}) {
+  const { t } = useTranslation()
+  if (!scorecards) return null
+  const done = scorecards.sent >= scorecards.expected
+  return (
+    <span
+      title={t("board.scorecardsHint", scorecards)}
+      className={cn(
+        "flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 tabular-nums",
+        done
+          ? "border-primary-edge/60 text-foreground"
+          : "text-muted-foreground"
+      )}
+    >
+      <ClipboardCheckIcon aria-hidden="true" className="size-3" />
+      <span className="sr-only">{t("board.scorecardsHint", scorecards)}</span>
+      <span aria-hidden="true">{t("board.scorecardsCount", scorecards)}</span>
+    </span>
   )
 }
 

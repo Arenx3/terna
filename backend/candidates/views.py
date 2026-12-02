@@ -12,6 +12,7 @@ from candidates import blind, pipeline
 from candidates.models import Application, Candidate, Resume
 from jobs.models import PipelineStage
 from jobs.views import CanSeeJobs, visible_jobs
+from scorecards import services as scorecards
 from screening.serializers import ScreeningSummarySerializer
 
 
@@ -41,6 +42,11 @@ class AnswersSummarySerializer(serializers.Serializer):
     expired = serializers.BooleanField()
 
 
+class ScorecardCountSerializer(serializers.Serializer):
+    expected = serializers.IntegerField()
+    sent = serializers.IntegerField()
+
+
 class ApplicationSerializer(serializers.ModelSerializer):
     candidate = ApplicantSerializer(read_only=True)
     stage = ApplicationStageSerializer(read_only=True)
@@ -57,6 +63,8 @@ class ApplicationSerializer(serializers.ModelSerializer):
     alias = serializers.SerializerMethodField()
     # Null until the candidate is invited to answer the job's questions.
     answers = serializers.SerializerMethodField()
+    # Null until an interview of theirs has happened.
+    scorecards = serializers.SerializerMethodField()
 
     class Meta:
         model = Application
@@ -73,6 +81,7 @@ class ApplicationSerializer(serializers.ModelSerializer):
             "blind",
             "alias",
             "answers",
+            "scorecards",
         )
         read_only_fields = fields
 
@@ -82,6 +91,13 @@ class ApplicationSerializer(serializers.ModelSerializer):
         if request is None:
             return None
         return {"status": request.status, "expired": request.expired}
+
+    @extend_schema_field(ScorecardCountSerializer(allow_null=True))
+    def get_scorecards(self, application: Application) -> dict | None:
+        from scorecards import services
+
+        expected, sent = services.counts(application)
+        return {"expected": expected, "sent": sent} if expected else None
 
     def get_blind(self, application: Application) -> bool:
         return blind.hidden(application)
@@ -113,7 +129,7 @@ class JobApplicationsView(CompanyView):
         job = visible_jobs(request).filter(pk=pk).first()
         if job is None:
             raise exceptions.NotFound
-        applications = (
+        applications = scorecards.with_counts(
             Application.objects.filter(job=job)
             .select_related("candidate", "stage", "resume", "screening", "job", "answer_request")
             .order_by("-created_at")

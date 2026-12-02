@@ -107,6 +107,10 @@ class Interview(TenantModel):
     # Bumped by every change a calendar must apply to the event it already has.
     sequence = models.PositiveIntegerField(_("calendar sequence"), default=0)
     reminded_at = models.DateTimeField(_("reminded at"), null=True, blank=True)
+    # When whoever hadn't sent their scorecard a day after was reminded.
+    scorecards_reminded_at = models.DateTimeField(
+        _("scorecards reminded at"), null=True, blank=True
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,

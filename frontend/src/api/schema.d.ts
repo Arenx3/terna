@@ -411,6 +411,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/api/applications/{id}/scorecards/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description What the candidate's panel wrote, as far as the caller may read it. */
+    get: operations["applications_scorecards_retrieve"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/api/applications/{id}/screening/": {
     parameters: {
       query?: never
@@ -924,6 +941,66 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/api/interviews/{id}/scorecard/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description The caller's own scorecard for an interview: read, and saved as they write. */
+    get: operations["interviews_scorecard_retrieve"]
+    /** @description The caller's own scorecard for an interview: read, and saved as they write. */
+    put: operations["interviews_scorecard_update"]
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/interviews/{id}/scorecard/correct/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * @description Base for views over the active company's data: members only.
+     *
+     *     Events emitted during the request are attributed to the caller.
+     */
+    post: operations["interviews_scorecard_correct_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/interviews/{id}/scorecard/submit/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * @description Base for views over the active company's data: members only.
+     *
+     *     Events emitted during the request are attributed to the caller.
+     */
+    post: operations["interviews_scorecard_submit_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/api/interviews/{id}/slots/": {
     parameters: {
       query?: never
@@ -1107,6 +1184,32 @@ export interface paths {
      *     Events emitted during the request are attributed to the caller.
      */
     patch: operations["jobs_close_partial_update"]
+    trace?: never
+  }
+  "/api/jobs/{id}/competencies/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * @description Base for views over the active company's data: members only.
+     *
+     *     Events emitted during the request are attributed to the caller.
+     */
+    get: operations["jobs_competencies_list"]
+    /**
+     * @description Base for views over the active company's data: members only.
+     *
+     *     Events emitted during the request are attributed to the caller.
+     */
+    put: operations["jobs_competencies_update"]
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
     trace?: never
   }
   "/api/jobs/{id}/publish/": {
@@ -1629,6 +1732,7 @@ export interface components {
       readonly blind: boolean
       readonly alias: string
       readonly answers: components["schemas"]["AnswersSummary"] | null
+      readonly scorecards: components["schemas"]["ScorecardCount"] | null
     }
     ApplicationStage: {
       readonly id: number
@@ -1761,6 +1865,17 @@ export interface components {
       name: string
       role: string
     }
+    Competency: {
+      readonly id: number
+      name: string
+      /** What to look for */
+      guidance?: string
+    }
+    CompetencyItemRequest: {
+      name: string
+      /** @default  */
+      guidance: string
+    }
     /**
      * @description * `application/pdf` - application/pdf
      *     * `application/vnd.openxmlformats-officedocument.wordprocessingml.document` - application/vnd.openxmlformats-officedocument.wordprocessingml.document
@@ -1769,6 +1884,14 @@ export interface components {
     ContentTypeEnum:
       | "application/pdf"
       | "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    CorrectionRequest: {
+      ratings?: components["schemas"]["RatingRequest"][]
+      recommendation?:
+        | components["schemas"]["RecommendationEnum"]
+        | components["schemas"]["BlankEnum"]
+      summary?: string
+      reason: string
+    }
     /**
      * @description * `MX` - MX
      *     * `US` - US
@@ -1930,6 +2053,9 @@ export interface components {
      *     * `interview.scheduled` - Interview scheduled
      *     * `interview.rescheduled` - Interview moved to another time
      *     * `interview.cancelled` - Interview cancelled
+     *     * `scorecard.submitted` - Scorecard sent
+     *     * `scorecard.corrected` - Sent scorecard corrected
+     *     * `scorecard.due` - Scorecards still owed a day after
      *     * `clip.created` - Answer clip shared
      *     * `clip.viewed` - Answer clip viewed
      *     * `screening.overridden` - Screening verdict corrected
@@ -1966,6 +2092,9 @@ export interface components {
       | "interview.scheduled"
       | "interview.rescheduled"
       | "interview.cancelled"
+      | "scorecard.submitted"
+      | "scorecard.corrected"
+      | "scorecard.due"
       | "clip.created"
       | "clip.viewed"
       | "screening.overridden"
@@ -2316,9 +2445,10 @@ export interface components {
     /**
      * @description * `mention` - Mentioned in a comment
      *     * `assigned` - Assigned to interview
+     *     * `scorecard_due` - Scorecard still owed
      * @enum {string}
      */
-    NotificationKindEnum: "mention" | "assigned"
+    NotificationKindEnum: "mention" | "assigned" | "scorecard_due"
     /** @enum {unknown} */
     NullEnum: null
     OtherApplication: {
@@ -2349,6 +2479,14 @@ export interface components {
       by: components["schemas"]["Decider"]
       /** Format: date-time */
       at: string
+    }
+    PanelScorecards: {
+      /** @description The caller still owes a scorecard: until they send it, they see only their own. */
+      owed: boolean
+      competencies: components["schemas"]["Competency"][]
+      progress: components["schemas"]["Progress"][]
+      scorecards: components["schemas"]["Scorecard"][]
+      can_manage: boolean
     }
     Panelist: {
       /** Format: uuid */
@@ -2556,6 +2694,11 @@ export interface components {
       readonly title: string
       readonly status: components["schemas"]["JobStatusEnum"]
     }
+    Progress: {
+      interview: components["schemas"]["ScorecardInterview"]
+      sent: string[]
+      waiting: string[]
+    }
     PublicAnswers: {
       company: components["schemas"]["AnswersCompany"]
       job: components["schemas"]["AnswersJob"]
@@ -2666,6 +2809,36 @@ export interface components {
       takes_used: number
       answer: components["schemas"]["Answer"] | null
     }
+    Rating: {
+      competency: number
+      readonly name: string
+      readonly guidance: string
+      score?:
+        | (
+            | components["schemas"]["ScoreEnum"]
+            | components["schemas"]["NullEnum"]
+          )
+        | null
+      justification?: string
+    }
+    RatingRequest: {
+      competency: number
+      score?:
+        | (
+            | components["schemas"]["ScoreEnum"]
+            | components["schemas"]["NullEnum"]
+          )
+        | null
+      justification?: string
+    }
+    /**
+     * @description * `strong_yes` - Strong yes
+     *     * `yes` - Yes
+     *     * `no` - No
+     *     * `strong_no` - Strong no
+     * @enum {string}
+     */
+    RecommendationEnum: "strong_yes" | "yes" | "no" | "strong_no"
     /**
      * @description * `audio` - audio
      *     * `video` - video
@@ -2841,6 +3014,54 @@ export interface components {
       timezone: string
       weekly: components["schemas"]["BlockRequest"][]
     }
+    /**
+     * @description * `1` - 1
+     *     * `2` - 2
+     *     * `3` - 3
+     *     * `4` - 4
+     * @enum {integer}
+     */
+    ScoreEnum: 1 | 2 | 3 | 4
+    Scorecard: {
+      readonly id: number
+      readonly interview: components["schemas"]["ScorecardInterview"]
+      /** Interviewer (name) */
+      readonly interviewer_name: string
+      readonly mine: boolean
+      readonly status: components["schemas"]["ScorecardStatusEnum"]
+      readonly recommendation: components["schemas"]["RecommendationEnum"]
+      readonly summary: string
+      readonly ratings: components["schemas"]["Rating"][]
+      readonly history: components["schemas"]["Version"][]
+      /** Format: date-time */
+      readonly submitted_at: string | null
+      /** Format: date-time */
+      readonly updated_at: string
+    }
+    ScorecardCount: {
+      expected: number
+      sent: number
+    }
+    ScorecardInputRequest: {
+      ratings?: components["schemas"]["RatingRequest"][]
+      recommendation?:
+        | components["schemas"]["RecommendationEnum"]
+        | components["schemas"]["BlankEnum"]
+      summary?: string
+    }
+    ScorecardInterview: {
+      /** Format: uuid */
+      id: string
+      title: string
+      /** Format: date-time */
+      starts_at: string | null
+    }
+    /**
+     * @description * `draft` - Draft
+     *     * `submitted` - Submitted
+     * @enum {string}
+     */
+    ScorecardStatusEnum: "draft" | "submitted"
     Screening: {
       status: components["schemas"]["ScreeningStatusEnum"]
       resume_status:
@@ -3187,6 +3408,16 @@ export interface components {
      * @enum {string}
      */
     VerdictEnum: "meets" | "partial" | "no_evidence"
+    Version: {
+      /** Format: date-time */
+      submitted_at: string | null
+      /** Format: date-time */
+      corrected_at: string
+      reason: string
+      recommendation: string
+      summary: string
+      ratings: components["schemas"]["Rating"][]
+    }
     Weights: {
       must: number
       nice: number
@@ -3803,6 +4034,27 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["Profile"]
+        }
+      }
+    }
+  }
+  applications_scorecards_retrieve: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PanelScorecards"]
         }
       }
     }
@@ -4537,6 +4789,108 @@ export interface operations {
       }
     }
   }
+  interviews_scorecard_retrieve: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Scorecard"]
+        }
+      }
+    }
+  }
+  interviews_scorecard_update: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["ScorecardInputRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["ScorecardInputRequest"]
+        "multipart/form-data": components["schemas"]["ScorecardInputRequest"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Scorecard"]
+        }
+      }
+    }
+  }
+  interviews_scorecard_correct_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CorrectionRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["CorrectionRequest"]
+        "multipart/form-data": components["schemas"]["CorrectionRequest"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Scorecard"]
+        }
+      }
+    }
+  }
+  interviews_scorecard_submit_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["ScorecardInputRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["ScorecardInputRequest"]
+        "multipart/form-data": components["schemas"]["ScorecardInputRequest"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Scorecard"]
+        }
+      }
+    }
+  }
   interviews_slots_retrieve: {
     parameters: {
       query?: never
@@ -4850,6 +5204,54 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["Job"]
+        }
+      }
+    }
+  }
+  jobs_competencies_list: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Competency"][]
+        }
+      }
+    }
+  }
+  jobs_competencies_update: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CompetencyItemRequest"][]
+        "application/x-www-form-urlencoded": components["schemas"]["CompetencyItemRequest"][]
+        "multipart/form-data": components["schemas"]["CompetencyItemRequest"][]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Competency"][]
         }
       }
     }
