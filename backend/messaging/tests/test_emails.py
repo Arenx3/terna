@@ -183,7 +183,7 @@ def test_a_failing_email_is_retried_then_parked_with_its_reason(
     def broken(*args, **kwargs):
         raise SMTPServerDisconnected("Connection unexpectedly closed")
 
-    monkeypatch.setattr(tasks, "send_mail", broken)
+    monkeypatch.setattr(tasks.EmailMultiAlternatives, "send", broken)
     [message] = messages(acme)
     for _ in range(tasks.MAX_ATTEMPTS):
         tasks.send_email_message(str(acme.company.id), message.id)

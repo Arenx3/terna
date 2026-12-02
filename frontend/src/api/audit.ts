@@ -16,6 +16,7 @@ export const AUDIT_AREAS = [
   "screening",
   "answers",
   "clip",
+  "interview",
   "member",
   "invitation",
 ] as const

@@ -26,7 +26,25 @@ VARIABLES: dict[str, tuple[str, ...]] = {
     TemplateKind.APPLICATION_RECEIVED: BASE_VARIABLES,
     TemplateKind.STAGE_ADVANCED: (*BASE_VARIABLES, "stage.name"),
     TemplateKind.REJECTION: BASE_VARIABLES,
-    TemplateKind.INTERVIEW_INVITATION: BASE_VARIABLES,
+    TemplateKind.INTERVIEW_INVITATION: (*BASE_VARIABLES, "interview.title"),
+    TemplateKind.INTERVIEW_SCHEDULED: (
+        *BASE_VARIABLES,
+        "interview.title",
+        "interview.when",
+        "interview.where",
+    ),
+    TemplateKind.INTERVIEW_REMINDER: (
+        *BASE_VARIABLES,
+        "interview.title",
+        "interview.when",
+        "interview.where",
+    ),
+    TemplateKind.INTERVIEW_CANCELLED: (
+        *BASE_VARIABLES,
+        "interview.title",
+        "interview.when",
+        "interview.where",
+    ),
     TemplateKind.ANSWERS_INVITATION: (*BASE_VARIABLES, "answers.url", "answers.deadline"),
     # About every application the person has with the company, not one job.
     TemplateKind.PORTAL_LINK: (
@@ -47,6 +65,9 @@ SAMPLE = {
         "answers.url": "https://terna.example/answers/…",
         "answers.deadline": "2026-12-08",
         "portal.url": "https://terna.example/portal/…",
+        "interview.title": "Entrevista técnica",
+        "interview.when": "martes 9 de diciembre de 2026, 10:00 (America/Mexico_City)",
+        "interview.where": "Videollamada: https://meet.example/abc-defg",
     },
     "en": {
         "candidate.first_name": "Lucía",
@@ -57,6 +78,9 @@ SAMPLE = {
         "answers.url": "https://terna.example/answers/…",
         "answers.deadline": "2026-12-08",
         "portal.url": "https://terna.example/portal/…",
+        "interview.title": "Technical interview",
+        "interview.when": "Tuesday, December 9, 2026, 10:00 (America/Mexico_City)",
+        "interview.where": "Video call: https://meet.example/abc-defg",
     },
 }
 
@@ -135,20 +159,21 @@ DEFAULTS: dict[tuple[str, str], Text] = {
         "Best,\nThe {{ company.name }} team",
     ),
     (TemplateKind.INTERVIEW_INVITATION, "es"): Text(
-        "Queremos conocerte: entrevista para {{ job.title }}",
+        "Elige el horario de tu entrevista para {{ job.title }}",
         "Hola, {{ candidate.first_name }}:\n\n"
-        "Nos gustó tu perfil para {{ job.title }} y queremos invitarte a una entrevista.\n\n"
-        "En breve te enviaremos opciones de horario. Si necesitas algún ajuste para la "
-        "entrevista, avísanos.\n\n"
+        "Nos gustó tu perfil para {{ job.title }} y queremos invitarte a una entrevista "
+        "({{ interview.title }}). Elige el horario que mejor te acomode:\n\n"
+        "{{ portal.url }}\n\n"
+        "Si necesitas algún ajuste para la entrevista, avísanos.\n\n"
         "Saludos,\nEl equipo de {{ company.name }}",
     ),
     (TemplateKind.INTERVIEW_INVITATION, "en"): Text(
-        "Let's talk: interview for {{ job.title }}",
+        "Pick a time for your interview for {{ job.title }}",
         "Hi {{ candidate.first_name }},\n\n"
         "We liked your profile for {{ job.title }} and would like to invite you to an "
-        "interview.\n\n"
-        "We'll send you some time options shortly. If you need any accommodation for the "
-        "interview, just let us know.\n\n"
+        "interview ({{ interview.title }}). Pick the time that suits you best:\n\n"
+        "{{ portal.url }}\n\n"
+        "If you need any accommodation for the interview, just let us know.\n\n"
         "Best,\nThe {{ company.name }} team",
     ),
     (TemplateKind.ANSWERS_INVITATION, "es"): Text(
@@ -191,6 +216,66 @@ DEFAULTS: dict[tuple[str, str], Text] = {
         "{{ portal.url }}\n\n"
         "It's yours alone and works for 30 days. If you didn't ask for it, you can "
         "ignore this email.\n\n"
+        "Best,\nThe {{ company.name }} team",
+    ),
+    (TemplateKind.INTERVIEW_SCHEDULED, "es"): Text(
+        "Entrevista confirmada: {{ job.title }}",
+        "Hola, {{ candidate.first_name }}:\n\n"
+        "Tu entrevista ({{ interview.title }}) quedó agendada:\n\n"
+        "{{ interview.when }}\n"
+        "{{ interview.where }}\n\n"
+        "Te enviamos la invitación para tu calendario. Si necesitas cambiar el horario, "
+        "puedes hacerlo aquí:\n\n"
+        "{{ portal.url }}\n\n"
+        "Saludos,\nEl equipo de {{ company.name }}",
+    ),
+    (TemplateKind.INTERVIEW_SCHEDULED, "en"): Text(
+        "Interview confirmed: {{ job.title }}",
+        "Hi {{ candidate.first_name }},\n\n"
+        "Your interview ({{ interview.title }}) is scheduled:\n\n"
+        "{{ interview.when }}\n"
+        "{{ interview.where }}\n\n"
+        "The invitation for your calendar is attached. If you need another time, you can "
+        "change it here:\n\n"
+        "{{ portal.url }}\n\n"
+        "Best,\nThe {{ company.name }} team",
+    ),
+    (TemplateKind.INTERVIEW_REMINDER, "es"): Text(
+        "Recordatorio: tu entrevista para {{ job.title }}",
+        "Hola, {{ candidate.first_name }}:\n\n"
+        "Te recordamos tu entrevista ({{ interview.title }}):\n\n"
+        "{{ interview.when }}\n"
+        "{{ interview.where }}\n\n"
+        "Si necesitas cambiar el horario: {{ portal.url }}\n\n"
+        "¡Mucho éxito!\nEl equipo de {{ company.name }}",
+    ),
+    (TemplateKind.INTERVIEW_REMINDER, "en"): Text(
+        "Reminder: your interview for {{ job.title }}",
+        "Hi {{ candidate.first_name }},\n\n"
+        "A reminder of your interview ({{ interview.title }}):\n\n"
+        "{{ interview.when }}\n"
+        "{{ interview.where }}\n\n"
+        "If you need another time: {{ portal.url }}\n\n"
+        "Good luck!\nThe {{ company.name }} team",
+    ),
+    (TemplateKind.INTERVIEW_CANCELLED, "es"): Text(
+        "Cancelamos tu entrevista para {{ job.title }}",
+        "Hola, {{ candidate.first_name }}:\n\n"
+        "Tuvimos que cancelar tu entrevista ({{ interview.title }}) del "
+        "{{ interview.when }}. Lamentamos el cambio.\n\n"
+        "Te escribiremos pronto con los siguientes pasos. Mientras, puedes ver tu proceso "
+        "aquí:\n\n"
+        "{{ portal.url }}\n\n"
+        "Saludos,\nEl equipo de {{ company.name }}",
+    ),
+    (TemplateKind.INTERVIEW_CANCELLED, "en"): Text(
+        "Your interview for {{ job.title }} is cancelled",
+        "Hi {{ candidate.first_name }},\n\n"
+        "We had to cancel your interview ({{ interview.title }}) on "
+        "{{ interview.when }}. We're sorry for the change.\n\n"
+        "We'll write to you soon with the next steps. Meanwhile, you can follow your "
+        "application here:\n\n"
+        "{{ portal.url }}\n\n"
         "Best,\nThe {{ company.name }} team",
     ),
 }

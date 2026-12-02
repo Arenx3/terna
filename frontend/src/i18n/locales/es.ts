@@ -35,6 +35,7 @@ export const es: Resources = {
     home: "Inicio",
     team: "Equipo",
     jobs: "Vacantes",
+    availability: "Disponibilidad",
     pipeline: "Pipeline",
     audit: "Bitácora",
     emails: "Correos",
@@ -226,6 +227,11 @@ export const es: Resources = {
     answers_submitted: "La candidatura ya envió sus respuestas.",
     search_too_short: "Escribe al menos dos caracteres para buscar.",
     clip_expired: "Este clip venció.",
+    slot_taken: "Alguien acaba de tomar ese horario. Elige otro.",
+    interview_cancelled: "Esta entrevista se canceló.",
+    interview_duration: "Una entrevista dura entre 15 minutos y 4 horas.",
+    interview_window: "Elige fechas futuras, con máximo 60 días entre ellas.",
+    interview_panel: "Elige de 1 a 6 personas del equipo.",
     application_finished: "Esta postulación ya terminó.",
     portal_link_expired: "Este enlace venció. Pide uno nuevo.",
     clip_length:
@@ -525,6 +531,7 @@ export const es: Resources = {
       screening: "Screening",
       answers: "Respuestas",
       clip: "Clips",
+      interview: "Entrevistas",
     },
     person: "Persona",
     everyone: "Todas las personas",
@@ -569,6 +576,12 @@ export const es: Resources = {
         withdrawn: "{actor} retiró su postulación a {{job}}",
         assigned: "{actor} asignó entrevistadores a {subject}: {{names}}",
       },
+      interview: {
+        requested: "{actor} pidió a {subject} elegir horario para «{{title}}»",
+        scheduled: "{actor} agendó «{{title}}» para el {{when}}",
+        rescheduled: "{actor} cambió «{{title}}» al {{when}}",
+        cancelled: "{actor} canceló «{{title}}» de {subject}",
+      },
       candidate: {
         viewed: "{actor} vio el perfil de {subject}",
         revealed:
@@ -597,6 +610,81 @@ export const es: Resources = {
           "{actor} volvió al veredicto de Terna en «{{requirement}}» de {subject}",
       },
     },
+  },
+  availability: {
+    title: "Tu disponibilidad",
+    description:
+      "Cuándo puedes entrevistar. Cada candidato elige entre los horarios en que todo su panel está libre, así que esto es lo que hace funcionar la autoagenda.",
+    weekly: "Horario semanal",
+    timezone: "Zona horaria",
+    unavailable: "No disponible",
+    from: "Desde, {{day}}",
+    to: "Hasta, {{day}}",
+    removeBlock: "Quitar horario del {{day}}",
+    addBlock: "Agregar",
+    copyMonday: "Usar en días hábiles",
+    save: "Guardar horario",
+    saving: "Guardando…",
+    saved: "Guardado.",
+    timeOff: "Días libres",
+    timeOffHint:
+      "Vacaciones, citas o cualquier rato en que no puedas entrevistar, aunque tu horario semanal diga que sí.",
+    removeTimeOff: "Quitar día libre",
+    offFrom: "Desde",
+    offTo: "Hasta",
+    offNote: "Nota (opcional)",
+    offNotePlaceholder: "Vacaciones…",
+    addTimeOff: "Agregar",
+  },
+  interviews: {
+    ask: "Agendar entrevista",
+    none: "Aún no hay entrevistas.",
+    status: {
+      awaiting: "Esperando que elija horario",
+      scheduled: "Agendada",
+      cancelled: "Cancelada",
+    },
+    minutes_one: "{{count}} minuto",
+    minutes_other: "{{count}} minutos",
+    modes: {
+      video: "Videollamada",
+      in_person: "En persona",
+      phone: "Por teléfono",
+    },
+    withoutHours:
+      "{{names}} aún no define su disponibilidad: no habrá horarios que elegir hasta que lo haga.",
+    slotsOpen_one: "{{count}} horario disponible para elegir.",
+    slotsOpen_other: "{{count}} horarios disponibles para elegir.",
+    cancel: "Cancelar entrevista",
+    cancelTitle: "¿Cancelar «{{title}}»?",
+    cancelScheduled:
+      "El horario se libera y la persona y el panel reciben la cancelación en su calendario.",
+    cancelAwaiting:
+      "La persona ya no podrá elegir horario para esta entrevista.",
+    keep: "Mantener",
+    cancelConfirm: "Cancelar entrevista",
+    defaultTitle: "Entrevista con el equipo",
+    askTitle: "Entrevista con {{name}}",
+    askDescription:
+      "Le enviamos un enlace para que elija entre los horarios en que todo el panel está libre. Al elegir, todos reciben la invitación en su calendario.",
+    title: "Título",
+    duration: "Duración",
+    mode: "Modalidad",
+    where: {
+      video: "Enlace de la videollamada",
+      in_person: "Dirección",
+      phone: "Teléfono",
+    },
+    wherePlaceholder: {
+      video: "https://meet.example/abc-defg",
+      in_person: "Av. Constitución 123, Monterrey, NL",
+      phone: "+52 81 5555 0101",
+    },
+    panel: "Panel",
+    from: "Desde",
+    to: "Hasta",
+    asking: "Enviando…",
+    send: "Enviar opciones",
   },
   portal: {
     title: "Tu proceso en {{company}}",
@@ -656,6 +744,23 @@ export const es: Resources = {
     missingTitle: "No encontramos este enlace",
     missingHint:
       "Revisa que esté completo, o pide uno nuevo desde la página de empleo de la empresa.",
+    interview: {
+      pick: "Elige el horario de tu entrevista: {{title}}",
+      scheduled: "Tu entrevista: {{title}}",
+      addToCalendar: "Agregar a mi calendario",
+      change: "Cambiar horario",
+      keepTime: "Mantener el horario",
+      noTimes:
+        "Por ahora no hay horarios disponibles. Te escribiremos en cuanto los haya.",
+      inYourZone: "Horarios en tu zona horaria ({{zone}}).",
+      moreDays_one: "Ver {{count}} día más",
+      moreDays_other: "Ver {{count}} días más",
+      fewerDays: "Ver menos días",
+      where: "{mode}: {place}",
+      chooseFirst: "Elige un horario",
+      confirm: "Agendar: {{when}}",
+      booking: "Agendando…",
+    },
     ask: {
       title: "¿Ya te postulaste?",
       hint: "Escribe el correo con el que te postulaste y te enviamos el enlace para ver en qué va tu proceso.",
@@ -820,6 +925,7 @@ export const es: Resources = {
     tabs: {
       screening: "Screening",
       answers: "Respuestas",
+      interviews: "Entrevistas",
       activity: "Actividad",
       emails: "Correos",
       resume: "CV",
@@ -843,6 +949,9 @@ export const es: Resources = {
       submitted: "Se postuló a {{job}}",
       moved: "{{actor}} cambió la etapa a {{stage}}",
       withdrew: "Retiró su postulación a {{job}}",
+      interviewRequested: "{{actor}} pidió agendar «{{title}}»",
+      interviewScheduled: "{{actor}} agendó «{{title}}» para el {{when}}",
+      interviewCancelled: "{{actor}} canceló «{{title}}»",
       movedIn: "{{actor}} cambió la etapa a {{stage}} en {{job}}",
       emailed: "{{actor}} envió «{{subject}}»",
       assigned: "{{actor}} asignó a {{names}} para entrevistar",
@@ -1251,12 +1360,21 @@ export const es: Resources = {
       interview_invitation: "Invitación a entrevista",
       answers_invitation: "Invitación a responder preguntas",
       portal_link: "Enlace para seguir su proceso",
+      interview_scheduled: "Entrevista confirmada",
+      interview_reminder: "Recordatorio de entrevista",
+      interview_cancelled: "Entrevista cancelada",
     },
     kindHints: {
       application_received: "Se envía sola cuando alguien se postula.",
       stage_advanced: "Para avisar que alguien pasó a la siguiente etapa.",
       rejection: "Se ofrece al descartar a alguien desde el tablero.",
-      interview_invitation: "Para invitar a alguien a una entrevista.",
+      interview_invitation:
+        "Se envía al agendar una entrevista, con el enlace para elegir horario.",
+      interview_scheduled:
+        "Se envía cuando la persona elige horario, con la invitación para su calendario.",
+      interview_reminder: "Se envía un día antes de la entrevista.",
+      interview_cancelled:
+        "Se envía si se cancela una entrevista agendada, con la cancelación para su calendario.",
       answers_invitation:
         "El enlace privado para responder las preguntas de la vacante.",
       portal_link:
