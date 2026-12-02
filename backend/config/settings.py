@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "messaging",
     "screening",
     "answers",
+    "interviews",
     "demo",
 ]
 
@@ -272,6 +273,7 @@ CELERY_BEAT_SCHEDULE: dict = {
     "recover-recordings": {"task": "answers.tasks.recover_recordings", "schedule": 300.0},
     # Transcriptions never run (a lost kick) or whose worker died go again.
     "recover-transcripts": {"task": "answers.tasks.recover_transcripts", "schedule": 300.0},
+    "remind-interviews": {"task": "interviews.tasks.remind_interviews", "schedule": 600.0},
     # Résumés that were never read (or whose worker died) are read again.
     "recover-resume-extractions": {
         "task": "screening.tasks.recover_resume_extractions",

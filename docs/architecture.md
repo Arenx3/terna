@@ -84,6 +84,14 @@ Django Channels with the Redis channel layer. Each company and each job has its 
 - Blind review and role permissions apply to results: only applications the caller may see, with the candidate shown as a code and the text scrubbed.
 - No separate search engine: one less service to run.
 
+## Interviews
+
+- Each person on the team keeps weekly hours in their own time zone, plus time off.
+- The recruiter asks for an interview with a panel, a length and a range of dates. The candidate picks the time from their portal, among the times the whole panel is free: their weekly hours, minus time off and other interviews they hold, starting at least 12 hours ahead, every half hour.
+- Booking holds the time on every interviewer's calendar at once. A Postgres exclusion constraint (`btree_gist`, `tstzrange` overlap) refuses two holds of the same person that overlap, so two candidates booking the same time at the same moment can't both get it; the second is told to pick another.
+- Each change goes out as an iCalendar invitation (RFC 5545), in UTC, with the interview's id as UID: a new time is the same event with a higher `SEQUENCE`, a cancellation is the same event cancelled. The candidate's comes with their email; the panel's is sent by the default worker. No calendar account is needed; Google or Microsoft calendars can come later as optional providers.
+- A reminder goes to the candidate a day before.
+
 ## Local AI
 
 | Task | Tool | Notes |
@@ -125,7 +133,7 @@ Models are downloaded once into a dedicated volume. No external API is called. T
 | Candidates | `Candidate` (unique per company by email), `Application` |
 | Screening | `Resume`, `ResumePassage` (text, redacted text, page, embedding), `Screening` (counts per application), `RequirementMatch` (verdict, signals, evidence), `RequirementVector`, `Synonym`, `VerdictOverride` (a person's verdict, reason, suggestion at the time) |
 | Async answers | `Answer` (text, voice or video), `TranscriptSegment`, `Clip` |
-| Decision | `InterviewSlot`, `Interview`, `Scorecard`, `Shortlist` |
+| Decision | `Schedule`, `TimeOff`, `Interview`, `PanelSeat`, `Scorecard`, `Shortlist` |
 | Collaboration | `Comment`, `Notification` |
 | Platform | `OutboxEvent`, `AuditEvent`, `EmailTemplate` |
 | Privacy | `ConsentRecord`, `RetentionPolicy`, `DataRequest` |

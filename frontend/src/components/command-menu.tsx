@@ -1,6 +1,7 @@
 import {
   BookOpenTextIcon,
   BriefcaseBusinessIcon,
+  CalendarClockIcon,
   HouseIcon,
   MailIcon,
   LanguagesIcon,
@@ -96,6 +97,10 @@ export function CommandMenu({
                 <Label>{t("nav.jobs")}</Label>
               </CommandItem>
             ) : null}
+            <CommandItem onSelect={() => run(() => navigate("/availability"))}>
+              <CalendarClockIcon aria-hidden="true" />
+              <Label>{t("nav.availability")}</Label>
+            </CommandItem>
             <CommandItem onSelect={() => run(() => navigate("/team"))}>
               <UsersIcon aria-hidden="true" />
               <Label>{t("nav.team")}</Label>

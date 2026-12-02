@@ -13,6 +13,9 @@ class TemplateKind(models.TextChoices):
     INTERVIEW_INVITATION = "interview_invitation", _("Interview invitation")
     ANSWERS_INVITATION = "answers_invitation", _("Invitation to answer questions")
     PORTAL_LINK = "portal_link", _("Link to follow the application")
+    INTERVIEW_SCHEDULED = "interview_scheduled", _("Interview scheduled")
+    INTERVIEW_REMINDER = "interview_reminder", _("Interview reminder")
+    INTERVIEW_CANCELLED = "interview_cancelled", _("Interview cancelled")
 
 
 class EmailTemplate(TenantModel):
@@ -67,6 +70,8 @@ class EmailMessage(TenantModel):
     )
     # Empty: as soon as possible.
     scheduled_for = models.DateTimeField(_("scheduled for"), null=True, blank=True)
+    # An invitation for their calendar (iCalendar), sent along with the message.
+    calendar = models.TextField(_("calendar invitation"), blank=True)
     sent_at = models.DateTimeField(_("sent at"), null=True, blank=True)
     attempts = models.PositiveSmallIntegerField(_("attempts"), default=0)
     failure_reason = models.CharField(_("failure reason"), max_length=500, blank=True)

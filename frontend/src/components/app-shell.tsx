@@ -1,6 +1,7 @@
 import {
   BookOpenTextIcon,
   BriefcaseBusinessIcon,
+  CalendarClockIcon,
   HouseIcon,
   MailIcon,
   ScrollTextIcon,
@@ -124,6 +125,11 @@ export function AppShell() {
                     label={t("nav.jobs")}
                   />
                 ) : null}
+                <NavItem
+                  to="/availability"
+                  icon={CalendarClockIcon}
+                  label={t("nav.availability")}
+                />
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>

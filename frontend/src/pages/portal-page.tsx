@@ -19,6 +19,7 @@ import {
   type PortalApplication,
 } from "@/api/portal"
 import { LanguageMenu } from "@/components/language-menu"
+import { PortalInterview } from "@/components/portal-interview"
 import { ThemeMenu } from "@/components/theme-menu"
 import {
   AlertDialog,
@@ -190,6 +191,10 @@ function ApplicationCard({
 }) {
   const { t, i18n } = useTranslation()
   const titleId = `application-${application.id}`
+  // Something waits on them: the marker goes to it, not to the step.
+  const waiting =
+    application.answers !== null ||
+    application.interviews.some((interview) => interview.status === "awaiting")
 
   return (
     <article
@@ -204,11 +209,18 @@ function ApplicationCard({
         >
           {application.job.title}
         </h2>
-        <Steps application={application} />
+        <Steps application={application} quiet={waiting} />
         <Standing application={application} />
         {application.answers ? (
           <PendingAnswers answers={application.answers} />
         ) : null}
+        {application.interviews.map((interview) => (
+          <PortalInterview
+            key={interview.id}
+            token={token}
+            interview={interview}
+          />
+        ))}
       </div>
 
       <footer className="flex min-h-12 flex-col items-start gap-1 border-t px-6 py-3 sm:flex-row sm:items-center sm:justify-between sm:py-2">
@@ -225,8 +237,17 @@ function ApplicationCard({
   )
 }
 
-/** The four steps, with the current one under the marker: where you are. */
-function Steps({ application }: { application: PortalApplication }) {
+/**
+ * The four steps. The current one wears the marker (where you are) unless
+ * something is waiting on them: then the marker is on that.
+ */
+function Steps({
+  application,
+  quiet,
+}: {
+  application: PortalApplication
+  quiet: boolean
+}) {
   const { t } = useTranslation()
   const current = PORTAL_STEPS.indexOf(application.step)
 
@@ -264,7 +285,7 @@ function Steps({ application }: { application: PortalApplication }) {
                   className="mt-px size-3 shrink-0"
                 />
               ) : null}
-              <span className={cn(here && "marker")}>
+              <span className={cn(here && !quiet && "marker")}>
                 {t(`portal.steps.${step}`)}
               </span>
               {done ? (

@@ -80,6 +80,7 @@ def queue(
     language: str | None = None,
     scheduled_for: datetime | None = None,
     actor=_UNSET,
+    calendar: str = "",
 ) -> EmailMessage:
     """Write the email down and leave its sending to the outbox and a worker.
 
@@ -96,6 +97,7 @@ def queue(
             subject=subject,
             body=body,
             scheduled_for=scheduled_for,
+            calendar=calendar,
             created_by_name=getattr(who, "full_name", ""),
         )
         emit(
@@ -115,11 +117,20 @@ def queue_from_template(
     *,
     extra: dict[str, str] | None = None,
     actor=None,
+    calendar: str = "",
 ) -> EmailMessage:
     """An email straight from the template, no one editing it: by default as Terna
-    itself. `extra` fills variables only this email has, like a private link."""
+    itself. `extra` fills variables only this email has, like a private link, and
+    `calendar` goes along as an invitation."""
     text = draft(application, kind, extra=extra)
-    return queue(application, kind=kind, subject=text.subject, body=text.body, actor=actor)
+    return queue(
+        application,
+        kind=kind,
+        subject=text.subject,
+        body=text.body,
+        actor=actor,
+        calendar=calendar,
+    )
 
 
 def retry(message: EmailMessage) -> EmailMessage:

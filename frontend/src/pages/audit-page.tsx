@@ -355,7 +355,19 @@ function Entry({ entry }: { entry: AuditEvent }) {
     )
       ? (entry.payload as { interviewers: string[] }).interviewers.join(", ")
       : "",
-    title: typeof payload.subject === "string" ? payload.subject : "",
+    title:
+      typeof payload.subject === "string"
+        ? payload.subject
+        : typeof payload.title === "string"
+          ? payload.title
+          : "",
+    when:
+      typeof payload.starts_at === "string"
+        ? new Intl.DateTimeFormat(i18n.language, {
+            dateStyle: "medium",
+            timeStyle: "short",
+          }).format(new Date(payload.starts_at))
+        : "",
     job: typeof payload.job_title === "string" ? payload.job_title : "",
     ...screenedLabels(screened(entry.payload)),
   })

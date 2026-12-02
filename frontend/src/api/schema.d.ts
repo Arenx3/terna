@@ -296,6 +296,32 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/api/applications/{id}/interviews/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * @description Base for views over the active company's data: members only.
+     *
+     *     Events emitted during the request are attributed to the caller.
+     */
+    get: operations["applications_interviews_list"]
+    put?: never
+    /**
+     * @description Base for views over the active company's data: members only.
+     *
+     *     Events emitted during the request are attributed to the caller.
+     */
+    post: operations["applications_interviews_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/api/applications/{id}/move/": {
     parameters: {
       query?: never
@@ -877,6 +903,44 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/api/interviews/{id}/cancel/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * @description Base for views over the active company's data: members only.
+     *
+     *     Events emitted during the request are attributed to the caller.
+     */
+    post: operations["interviews_cancel_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/interviews/{id}/slots/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description The times the candidate would see: to check before asking. */
+    get: operations["interviews_slots_retrieve"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/api/invitations/{token}/": {
     parameters: {
       query?: never
@@ -1099,6 +1163,71 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/api/me/schedule/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description The caller's own interview hours in the active company. */
+    get: operations["me_schedule_retrieve"]
+    /** @description The caller's own interview hours in the active company. */
+    put: operations["me_schedule_update"]
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/me/time-off/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * @description Base for views over the active company's data: members only.
+     *
+     *     Events emitted during the request are attributed to the caller.
+     */
+    get: operations["me_time_off_list"]
+    put?: never
+    /**
+     * @description Base for views over the active company's data: members only.
+     *
+     *     Events emitted during the request are attributed to the caller.
+     */
+    post: operations["me_time_off_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/me/time-off/{id}/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * @description Base for views over the active company's data: members only.
+     *
+     *     Events emitted during the request are attributed to the caller.
+     */
+    delete: operations["me_time_off_destroy"]
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/api/notifications/": {
     parameters: {
       query?: never
@@ -1167,6 +1296,55 @@ export interface paths {
     get?: never
     put?: never
     post: operations["portal_applications_withdraw_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/portal/{token}/interviews/{id}/book/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["portal_interviews_book_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/portal/{token}/interviews/{id}/calendar/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description The scheduled interview as a calendar file, to add it by hand. */
+    get: operations["portal_interviews_calendar_retrieve"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/portal/{token}/interviews/{id}/slots/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["portal_interviews_slots_retrieve"]
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -1501,6 +1679,22 @@ export interface components {
     }
     /** @enum {unknown} */
     BlankEnum: ""
+    Block: {
+      weekday: number
+      start: string
+      end: string
+    }
+    BlockRequest: {
+      weekday: number
+      start: string
+      end: string
+    }
+    BookRequest: {
+      /** Format: date-time */
+      starts_at: string
+      /** @default  */
+      timezone: string
+    }
     CareersPage: {
       company: components["schemas"]["PublicCompany"]
       jobs: components["schemas"]["PublicJobSummary"][]
@@ -1732,6 +1926,10 @@ export interface components {
      *     * `screening.completed` - Screening completed
      *     * `answers.invited` - Invited to answer questions
      *     * `answers.submitted` - Answers sent
+     *     * `interview.requested` - Candidate asked to pick an interview time
+     *     * `interview.scheduled` - Interview scheduled
+     *     * `interview.rescheduled` - Interview moved to another time
+     *     * `interview.cancelled` - Interview cancelled
      *     * `clip.created` - Answer clip shared
      *     * `clip.viewed` - Answer clip viewed
      *     * `screening.overridden` - Screening verdict corrected
@@ -1764,6 +1962,10 @@ export interface components {
       | "screening.completed"
       | "answers.invited"
       | "answers.submitted"
+      | "interview.requested"
+      | "interview.scheduled"
+      | "interview.rescheduled"
+      | "interview.cancelled"
       | "clip.created"
       | "clip.viewed"
       | "screening.overridden"
@@ -1828,6 +2030,45 @@ export interface components {
       unread: number
       items: components["schemas"]["Notification"][]
     }
+    Interview: {
+      /** Format: uuid */
+      readonly id: string
+      readonly title: string
+      /** Duration in minutes */
+      readonly duration_minutes: number
+      readonly mode: components["schemas"]["ModeEnum"]
+      /** Where */
+      readonly location: string
+      /**
+       * From
+       * Format: date-time
+       */
+      readonly window_starts_at: string
+      /**
+       * Until
+       * Format: date-time
+       */
+      readonly window_ends_at: string
+      readonly status: components["schemas"]["InterviewStatusEnum"]
+      /** Format: date-time */
+      readonly starts_at: string | null
+      /** Format: date-time */
+      readonly ends_at: string | null
+      /** Candidate's time zone */
+      readonly candidate_timezone: string
+      readonly panel: components["schemas"]["Panelist"][]
+      /** Created by (name) */
+      readonly created_by_name: string
+      /** Format: date-time */
+      readonly created_at: string
+    }
+    /**
+     * @description * `awaiting` - Waiting for the candidate to pick a time
+     *     * `scheduled` - Scheduled
+     *     * `cancelled` - Cancelled
+     * @enum {string}
+     */
+    InterviewStatusEnum: "awaiting" | "scheduled" | "cancelled"
     InterviewersRequest: {
       users: string[]
     }
@@ -2019,6 +2260,13 @@ export interface components {
       /** Format: email */
       email: string
     }
+    /**
+     * @description * `video` - Video call
+     *     * `in_person` - In person
+     *     * `phone` - Phone
+     * @enum {string}
+     */
+    ModeEnum: "video" | "in_person" | "phone"
     MoveRequest: {
       stage: number
       from_stage: number
@@ -2039,6 +2287,18 @@ export interface components {
       body: string
       /** Format: date-time */
       scheduled_for?: string | null
+    }
+    NewInterviewRequest: {
+      title: string
+      duration_minutes: number
+      mode: components["schemas"]["ModeEnum"]
+      /** @default  */
+      location: string
+      panel: string[]
+      /** Format: date-time */
+      window_starts_at: string
+      /** Format: date-time */
+      window_ends_at: string
     }
     Notification: {
       readonly id: number
@@ -2089,6 +2349,11 @@ export interface components {
       by: components["schemas"]["Decider"]
       /** Format: date-time */
       at: string
+    }
+    Panelist: {
+      /** Format: uuid */
+      id: string
+      full_name: string
     }
     PartUrl: {
       part_number: number
@@ -2192,6 +2457,7 @@ export interface components {
         | null
       closing: components["schemas"]["PortalClosing"] | null
       answers: components["schemas"]["PortalAnswers"] | null
+      interviews: components["schemas"]["PortalInterview"][]
       can_withdraw: boolean
     }
     PortalClosing: {
@@ -2204,9 +2470,36 @@ export interface components {
       name: string
       slug: string
     }
+    /**
+     * @description An interview to pick a time for, or already set. Where it happens shows once
+     *     it's set; who interviews, never.
+     */
+    PortalInterview: {
+      /** Format: uuid */
+      id: string
+      title: string
+      duration_minutes: number
+      mode: components["schemas"]["ModeEnum"]
+      status: components["schemas"]["PortalInterviewStatusEnum"]
+      /** Format: date-time */
+      starts_at: string | null
+      /** Format: date-time */
+      ends_at: string | null
+      location: string
+    }
+    /**
+     * @description * `awaiting` - awaiting
+     *     * `scheduled` - scheduled
+     * @enum {string}
+     */
+    PortalInterviewStatusEnum: "awaiting" | "scheduled"
     PortalJob: {
       title: string
       language: string
+    }
+    PortalSlots: {
+      starts: string[]
+      duration_minutes: number
     }
     /**
      * @description * `pending` - pending
@@ -2540,6 +2833,14 @@ export interface components {
      * @enum {string}
      */
     SalaryPeriodEnum: "month" | "year"
+    Schedule: {
+      timezone: string
+      weekly: components["schemas"]["Block"][]
+    }
+    ScheduleRequest: {
+      timezone: string
+      weekly: components["schemas"]["BlockRequest"][]
+    }
     Screening: {
       status: components["schemas"]["ScreeningStatusEnum"]
       resume_status:
@@ -2680,6 +2981,12 @@ export interface components {
       /** @default en */
       language: components["schemas"]["LanguageEnum"]
     }
+    Slots: {
+      starts: string[]
+      duration_minutes: number
+      /** @description Interviewers on the panel who haven't set their hours yet. */
+      without_hours: string[]
+    }
     /**
      * @description * `careers` - Careers page
      * @enum {string}
@@ -2763,6 +3070,9 @@ export interface components {
      *     * `interview_invitation` - Interview invitation
      *     * `answers_invitation` - Invitation to answer questions
      *     * `portal_link` - Link to follow the application
+     *     * `interview_scheduled` - Interview scheduled
+     *     * `interview_reminder` - Interview reminder
+     *     * `interview_cancelled` - Interview cancelled
      * @enum {string}
      */
     TemplateKindEnum:
@@ -2772,6 +3082,24 @@ export interface components {
       | "interview_invitation"
       | "answers_invitation"
       | "portal_link"
+      | "interview_scheduled"
+      | "interview_reminder"
+      | "interview_cancelled"
+    TimeOff: {
+      readonly id: number
+      /** Format: date-time */
+      starts_at: string
+      /** Format: date-time */
+      ends_at: string
+      note?: string
+    }
+    TimeOffRequest: {
+      /** Format: date-time */
+      starts_at: string
+      /** Format: date-time */
+      ends_at: string
+      note?: string
+    }
     TimelineEvent: {
       readonly id: number
       readonly type: components["schemas"]["EventTypeEnum"]
@@ -3258,7 +3586,10 @@ export interface operations {
         kind:
           | "answers_invitation"
           | "application_received"
+          | "interview_cancelled"
           | "interview_invitation"
+          | "interview_reminder"
+          | "interview_scheduled"
           | "portal_link"
           | "rejection"
           | "stage_advanced"
@@ -3304,6 +3635,54 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["Teammate"][]
+        }
+      }
+    }
+  }
+  applications_interviews_list: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Interview"][]
+        }
+      }
+    }
+  }
+  applications_interviews_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewInterviewRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["NewInterviewRequest"]
+        "multipart/form-data": components["schemas"]["NewInterviewRequest"]
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Interview"]
         }
       }
     }
@@ -4137,6 +4516,48 @@ export interface operations {
       }
     }
   }
+  interviews_cancel_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Interview"]
+        }
+      }
+    }
+  }
+  interviews_slots_retrieve: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Slots"]
+        }
+      }
+    }
+  }
   invitations_retrieve: {
     parameters: {
       query?: never
@@ -4566,6 +4987,114 @@ export interface operations {
       }
     }
   }
+  me_schedule_retrieve: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Schedule"]
+        }
+      }
+    }
+  }
+  me_schedule_update: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ScheduleRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["ScheduleRequest"]
+        "multipart/form-data": components["schemas"]["ScheduleRequest"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Schedule"]
+        }
+      }
+    }
+  }
+  me_time_off_list: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["TimeOff"][]
+        }
+      }
+    }
+  }
+  me_time_off_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TimeOffRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["TimeOffRequest"]
+        "multipart/form-data": components["schemas"]["TimeOffRequest"]
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["TimeOff"]
+        }
+      }
+    }
+  }
+  me_time_off_destroy: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No response body */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
   notifications_retrieve: {
     parameters: {
       query?: never
@@ -4648,6 +5177,78 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["Portal"]
+        }
+      }
+    }
+  }
+  portal_interviews_book_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BookRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["BookRequest"]
+        "multipart/form-data": components["schemas"]["BookRequest"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Portal"]
+        }
+      }
+    }
+  }
+  portal_interviews_calendar_retrieve: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "text/calendar": string
+        }
+      }
+    }
+  }
+  portal_interviews_slots_retrieve: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortalSlots"]
         }
       }
     }

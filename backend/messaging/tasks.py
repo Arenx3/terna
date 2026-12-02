@@ -1,7 +1,7 @@
 from datetime import timedelta
 from smtplib import SMTPException
 
-from django.core.mail import send_mail
+from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
 from django.utils import timezone
 
@@ -43,12 +43,19 @@ def send_email_message(company_id: str, message_id: int) -> str:
     # message kept for the team never holds it.
     late = {"portal.url": portal.url(message.application.candidate)}
     try:
-        send_mail(
+        email = EmailMultiAlternatives(
             templates.render(message.subject, late),
             templates.render(message.body, late),
             None,
             [message.to],
         )
+        if message.calendar:
+            method = "CANCEL" if "METHOD:CANCEL" in message.calendar else "REQUEST"
+            email.attach_alternative(
+                message.calendar, f"text/calendar; method={method}; charset=UTF-8"
+            )
+            email.attach("invite.ics", message.calendar, "application/ics")
+        email.send()
     except (SMTPException, OSError) as exc:
         message.failure_reason = f"{type(exc).__name__}: {exc}"[:500]
         if message.attempts >= MAX_ATTEMPTS:

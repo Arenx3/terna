@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   ArrowRightIcon,
+  CalendarCheckIcon,
+  CalendarPlusIcon,
+  CalendarXIcon,
   CircleAlertIcon,
   DownloadIcon,
   EyeIcon,
@@ -36,6 +39,7 @@ import { useRole } from "@/auth/roles"
 import { useSession } from "@/auth/session"
 import { JobStatusBadge } from "@/components/jobs/job-status-badge"
 import { CandidateAnswers } from "@/components/profile/candidate-answers"
+import { CandidateInterviews } from "@/components/profile/candidate-interviews"
 import { CandidateEmails } from "@/components/profile/candidate-emails"
 import { ResumeTextView } from "@/components/profile/resume-text"
 import {
@@ -77,6 +81,7 @@ type Stage = { name: string; kind: StageKind }
 const PROFILE_TABS = [
   "screening",
   "answers",
+  "interviews",
   "activity",
   "resume",
   "emails",
@@ -250,6 +255,9 @@ function ProfileBody({
             </TabsTrigger>
           ) : null}
           <TabsTrigger value="answers">{t("profile.tabs.answers")}</TabsTrigger>
+          <TabsTrigger value="interviews">
+            {t("profile.tabs.interviews")}
+          </TabsTrigger>
           <TabsTrigger value="activity">
             {t("profile.tabs.activity")}
           </TabsTrigger>
@@ -283,6 +291,9 @@ function ProfileBody({
         ) : null}
         <TabsContent value="answers">
           <CandidateAnswers profile={profile} />
+        </TabsContent>
+        <TabsContent value="interviews">
+          <CandidateInterviews profile={profile} />
         </TabsContent>
         <TabsContent value="activity">
           <Activity profile={profile} />
@@ -560,44 +571,84 @@ function EventItem({
     job_title?: string
     interviewers?: string[]
     subject?: string
+    title?: string
+    starts_at?: string
   }
   const actor = event.actor_name || t("audit.system")
   const otherJob = event.entity_id !== String(profile.id)
 
-  const [Icon, text] =
-    event.type === "application.submitted"
-      ? [InboxIcon, t("profile.events.submitted", { job: event.entity_label })]
-      : event.type === "application.stage_changed"
-        ? [
-            ArrowRightIcon,
-            otherJob
-              ? t("profile.events.movedIn", {
-                  actor,
-                  stage: payload.to ? stageLabel(payload.to) : "",
-                  job: payload.job_title,
-                })
-              : t("profile.events.moved", {
-                  actor,
-                  stage: payload.to ? stageLabel(payload.to) : "",
-                }),
-          ]
-        : event.type === "application.withdrawn"
-          ? [UndoIcon, t("profile.events.withdrew", { job: payload.job_title })]
-          : event.type === "email.sent"
-            ? [
-                MailIcon,
-                t("profile.events.emailed", {
-                  actor,
-                  subject: payload.subject,
-                }),
-              ]
-            : [
-                UsersIcon,
-                t("profile.events.assigned", {
-                  actor,
-                  names: (payload.interviewers ?? []).join(", "),
-                }),
-              ]
+  const [Icon, text] = describe()
+
+  function describe(): [typeof InboxIcon, string] {
+    const stage = payload.to ? stageLabel(payload.to) : ""
+    switch (event.type) {
+      case "application.submitted":
+        return [
+          InboxIcon,
+          t("profile.events.submitted", { job: event.entity_label }),
+        ]
+      case "application.stage_changed":
+        return [
+          ArrowRightIcon,
+          otherJob
+            ? t("profile.events.movedIn", {
+                actor,
+                stage,
+                job: payload.job_title,
+              })
+            : t("profile.events.moved", { actor, stage }),
+        ]
+      case "application.withdrawn":
+        return [
+          UndoIcon,
+          t("profile.events.withdrew", { job: payload.job_title }),
+        ]
+      case "email.sent":
+        return [
+          MailIcon,
+          t("profile.events.emailed", { actor, subject: payload.subject }),
+        ]
+      case "interview.requested":
+        return [
+          CalendarPlusIcon,
+          t("profile.events.interviewRequested", {
+            actor,
+            title: payload.title,
+          }),
+        ]
+      case "interview.scheduled":
+      case "interview.rescheduled":
+        return [
+          CalendarCheckIcon,
+          t("profile.events.interviewScheduled", {
+            actor,
+            title: payload.title,
+            when: payload.starts_at
+              ? new Intl.DateTimeFormat(i18n.language, {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                }).format(new Date(payload.starts_at))
+              : "",
+          }),
+        ]
+      case "interview.cancelled":
+        return [
+          CalendarXIcon,
+          t("profile.events.interviewCancelled", {
+            actor,
+            title: payload.title,
+          }),
+        ]
+      default:
+        return [
+          UsersIcon,
+          t("profile.events.assigned", {
+            actor,
+            names: (payload.interviewers ?? []).join(", "),
+          }),
+        ]
+    }
+  }
 
   return (
     <li className="flex items-start gap-3 pl-1 text-sm text-muted-foreground">

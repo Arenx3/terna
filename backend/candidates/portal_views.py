@@ -8,6 +8,7 @@ from rest_framework.response import Response
 
 from candidates import pipeline, portal
 from candidates.models import Application, Candidate
+from interviews.models import Interview
 from jobs.public import PublicView
 from tenancy.context import tenant_context
 from tenancy.models import Company
@@ -35,6 +36,20 @@ class PortalClosingSerializer(serializers.Serializer):
     sent_at = serializers.DateTimeField()
 
 
+class PortalInterviewSerializer(serializers.Serializer):
+    """An interview to pick a time for, or already set. Where it happens shows once
+    it's set; who interviews, never."""
+
+    id = serializers.UUIDField()
+    title = serializers.CharField()
+    duration_minutes = serializers.IntegerField()
+    mode = serializers.ChoiceField(choices=Interview.Mode.choices)
+    status = serializers.ChoiceField(choices=["awaiting", "scheduled"])
+    starts_at = serializers.DateTimeField(allow_null=True)
+    ends_at = serializers.DateTimeField(allow_null=True)
+    location = serializers.CharField(allow_blank=True)
+
+
 class PortalApplicationSerializer(serializers.Serializer):
     """One application as its candidate sees it: no stage names, notes or scores."""
 
@@ -48,6 +63,7 @@ class PortalApplicationSerializer(serializers.Serializer):
     )
     closing = PortalClosingSerializer(allow_null=True)
     answers = PortalAnswersSerializer(allow_null=True)
+    interviews = PortalInterviewSerializer(many=True)
     can_withdraw = serializers.BooleanField()
 
 
@@ -89,8 +105,26 @@ def _application(application: Application) -> dict:
         "outcome": standing.outcome,
         "closing": standing.closing.__dict__ if standing.closing else None,
         "answers": None if finished else portal.answers_link(application),
+        "interviews": [] if finished else _interviews(application),
         "can_withdraw": application.stage.kind not in portal.ENDED,
     }
+
+
+def _interviews(application: Application) -> list[dict]:
+    rows = application.interviews.exclude(status=Interview.Status.CANCELLED).order_by("created_at")
+    return [
+        {
+            "id": row.id,
+            "title": row.title,
+            "duration_minutes": row.duration_minutes,
+            "mode": row.mode,
+            "status": row.status,
+            "starts_at": row.starts_at,
+            "ends_at": row.ends_at,
+            "location": row.location if row.status == Interview.Status.SCHEDULED else "",
+        }
+        for row in rows
+    ]
 
 
 class PortalView(PublicView):

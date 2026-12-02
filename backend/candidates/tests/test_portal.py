@@ -146,6 +146,7 @@ def test_the_portal_never_tells_what_the_team_thinks(acme, application, stages, 
         "outcome",
         "closing",
         "answers",
+        "interviews",
         "can_withdraw",
     }
     told = json.dumps(page)
