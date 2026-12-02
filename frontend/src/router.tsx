@@ -9,6 +9,7 @@ import { AcceptInvitationPage } from "@/pages/accept-invitation-page"
 import { ApplicationPage } from "@/pages/application-page"
 import { AuditPage } from "@/pages/audit-page"
 import { AvailabilityPage } from "@/pages/availability-page"
+import { CalibrationPage } from "@/pages/calibration-page"
 import { AnswersPage } from "@/pages/answers-page"
 import { CareersPage } from "@/pages/careers-page"
 import { DictionaryPage } from "@/pages/dictionary-page"
@@ -61,6 +62,7 @@ export const router = createBrowserRouter([
           { path: "settings/emails", element: <EmailsPage /> },
           { path: "settings/synonyms", element: <DictionaryPage /> },
           { path: "availability", element: <AvailabilityPage /> },
+          { path: "calibration", element: <CalibrationPage /> },
         ],
       },
     ],

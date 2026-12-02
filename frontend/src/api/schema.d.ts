@@ -694,6 +694,44 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/api/calibration/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * @description Base for views over the active company's data: members only.
+     *
+     *     Events emitted during the request are attributed to the caller.
+     */
+    get: operations["calibration_retrieve"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/calibration/{user_id}/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description The scores behind someone's deviation: each, beside the panel's consensus. */
+    get: operations["calibration_list"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/api/careers/{slug}/": {
     parameters: {
       query?: never
@@ -1799,6 +1837,25 @@ export interface components {
       /** @default  */
       timezone: string
     }
+    Calibration: {
+      min_shared: number
+      interviewers: components["schemas"]["InterviewerCalibration"][]
+    }
+    CalibrationEvidence: {
+      scorecard_id: number
+      application_id: number
+      /** Format: uuid */
+      job_id: string
+      job_title: string
+      candidate: string
+      interview_title: string
+      competency: string
+      score: number
+      /** Format: double */
+      consensus: number
+      /** Format: double */
+      difference: number
+    }
     CareersPage: {
       company: components["schemas"]["PublicCompany"]
       jobs: components["schemas"]["PublicJobSummary"][]
@@ -1870,6 +1927,10 @@ export interface components {
       name: string
       /** What to look for */
       guidance?: string
+    }
+    CompetencyDeviation: {
+      name: string
+      deviation: components["schemas"]["Deviation"]
     }
     CompetencyItemRequest: {
       name: string
@@ -1965,6 +2026,25 @@ export interface components {
     Detail: {
       detail: string
       code?: string
+    }
+    Deviation: {
+      /** @description How many scores it rests on. */
+      n: number
+      /**
+       * Format: double
+       * @description Above the panel (+) or below it (-), in points.
+       */
+      mean: number | null
+      /**
+       * Format: double
+       * @description 95% interval, lower end.
+       */
+      low: number | null
+      /**
+       * Format: double
+       * @description 95% interval, upper end.
+       */
+      high: number | null
     }
     Draft: {
       kind: components["schemas"]["TemplateKindEnum"]
@@ -2198,6 +2278,17 @@ export interface components {
      * @enum {string}
      */
     InterviewStatusEnum: "awaiting" | "scheduled" | "cancelled"
+    InterviewerCalibration: {
+      /** Format: uuid */
+      user_id: string
+      name: string
+      /** @description Candidates scored with someone else. */
+      shared: number
+      /** @description Candidates still missing for a conclusion. */
+      needed: number
+      deviation: components["schemas"]["Deviation"] | null
+      competencies: components["schemas"]["CompetencyDeviation"][]
+    }
     InterviewersRequest: {
       users: string[]
     }
@@ -4438,6 +4529,52 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["Detail"]
+        }
+      }
+    }
+  }
+  calibration_retrieve: {
+    parameters: {
+      query?: {
+        /** @description Only this job's interviews. */
+        job?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Calibration"]
+        }
+      }
+    }
+  }
+  calibration_list: {
+    parameters: {
+      query?: {
+        /** @description Only this job's interviews. */
+        job?: string
+      }
+      header?: never
+      path: {
+        user_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["CalibrationEvidence"][]
         }
       }
     }

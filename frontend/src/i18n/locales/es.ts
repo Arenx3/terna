@@ -36,6 +36,7 @@ export const es: Resources = {
     team: "Equipo",
     jobs: "Vacantes",
     availability: "Disponibilidad",
+    calibration: "Calibración",
     pipeline: "Pipeline",
     audit: "Bitácora",
     emails: "Correos",
@@ -638,6 +639,37 @@ export const es: Resources = {
           "{actor} volvió al veredicto de Terna en «{{requirement}}» de {subject}",
       },
     },
+  },
+  calibration: {
+    title: "Calibración del panel",
+    description_one:
+      "Si alguien califica más duro o más suave que el resto del panel, con los mismos candidatos y competencias. Cada punto es la diferencia promedio contra lo que calificaron los demás; la línea, qué tan segura es (95%). Se muestra desde {{count}} candidato en común. Informa: ningún puntaje se ajusta.",
+    description_other:
+      "Si alguien califica más duro o más suave que el resto del panel, con los mismos candidatos y competencias. Cada punto es la diferencia promedio contra lo que calificaron los demás; la línea, qué tan segura es (95%). Se muestra desde {{count}} candidatos en común. Informa: ningún puntaje se ajusta.",
+    job: "Vacante",
+    allJobs: "Todas las vacantes",
+    empty: "Aún no hay scorecards enviados con otra persona del panel.",
+    chartLabel: "Desviación de cada entrevistador respecto al panel",
+    harder: "← Más duro",
+    panel: "El panel",
+    softer: "Más suave →",
+    tooltip_one:
+      "{{value}} puntos (95%: {{low}} a {{high}}), {{count}} calificación",
+    tooltip_other:
+      "{{value}} puntos (95%: {{low}} a {{high}}), {{count}} calificaciones",
+    margin: "± {{value}}",
+    notEnough_one:
+      "Falta {{count}} candidato en común para concluir ({{shared}} hasta ahora).",
+    notEnough_other:
+      "Faltan {{count}} candidatos en común para concluir ({{shared}} hasta ahora).",
+    basis_one: "{{count}} calificación, en {{shared}} candidatos.",
+    basis_other: "{{count}} calificaciones, en {{shared}} candidatos.",
+    evidenceCaption: "Calificaciones de {{name}} frente al panel",
+    candidate: "Candidato",
+    competency: "Competencia",
+    theirScore: "Su calificación",
+    panelScore: "El panel",
+    difference: "Diferencia",
   },
   scorecards: {
     title: "Scorecard: {{title}}",
