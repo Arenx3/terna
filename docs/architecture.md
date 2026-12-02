@@ -99,6 +99,7 @@ Django Channels with the Redis channel layer. Each company and each job has its 
 - Independence is enforced by the API: someone on an interview's panel who hasn't sent their scorecard for it reads no one else's scorecards on that candidate, through any endpoint. Drafts are never shown to anyone but their author, and events carry no scores.
 - A sent scorecard is closed. A correction needs a reason, and the version it replaces stays in its history.
 - The board card shows how many scorecards held interviews expect and how many came in, live. A day after an interview, whoever still owes one gets a notification.
+- **Calibration** compares each interviewer with the rest of the panel: for every score they sent, the consensus is the mean of what the others sent for that candidate and competency. Their deviation is the mean difference, with a 95% interval, overall and per competency. It shows from 5 candidates in common, lists every score behind it, and never adjusts one. Admins and recruiters see the whole team; everyone else, only themselves.
 
 ## Local AI
 

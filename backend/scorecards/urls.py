@@ -1,8 +1,14 @@
 from django.urls import path
 
-from scorecards import views
+from scorecards import calibration_views, views
 
 urlpatterns = [
+    path("calibration/", calibration_views.CalibrationView.as_view(), name="calibration"),
+    path(
+        "calibration/<uuid:user_id>/",
+        calibration_views.CalibrationEvidenceView.as_view(),
+        name="calibration-evidence",
+    ),
     path("jobs/<uuid:pk>/competencies/", views.CompetenciesView.as_view(), name="competencies"),
     path("interviews/<uuid:pk>/scorecard/", views.MyScorecardView.as_view(), name="my-scorecard"),
     path(

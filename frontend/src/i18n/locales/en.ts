@@ -35,6 +35,7 @@ export const en = {
     team: "Team",
     jobs: "Jobs",
     availability: "Availability",
+    calibration: "Calibration",
     pipeline: "Pipeline",
     audit: "Audit log",
     emails: "Emails",
@@ -623,6 +624,36 @@ export const en = {
           "{actor} went back to Terna's verdict on “{{requirement}}” for {subject}",
       },
     },
+  },
+  calibration: {
+    title: "Panel calibration",
+    description_one:
+      "Whether someone scores harder or softer than the rest of the panel, on the same candidates and competencies. Each dot is the average difference from what the others scored; the line, how sure that is (95%). It shows from {{count}} candidate in common. It informs: no score is adjusted.",
+    description_other:
+      "Whether someone scores harder or softer than the rest of the panel, on the same candidates and competencies. Each dot is the average difference from what the others scored; the line, how sure that is (95%). It shows from {{count}} candidates in common. It informs: no score is adjusted.",
+    job: "Job",
+    allJobs: "All jobs",
+    empty: "No scorecards sent alongside someone else on the panel yet.",
+    chartLabel: "Each interviewer's deviation from the panel",
+    harder: "← Harder",
+    panel: "The panel",
+    softer: "Softer →",
+    tooltip_one: "{{value}} points (95%: {{low}} to {{high}}), {{count}} score",
+    tooltip_other:
+      "{{value}} points (95%: {{low}} to {{high}}), {{count}} scores",
+    margin: "± {{value}}",
+    notEnough_one:
+      "{{count}} more candidate in common needed for a conclusion ({{shared}} so far).",
+    notEnough_other:
+      "{{count}} more candidates in common needed for a conclusion ({{shared}} so far).",
+    basis_one: "{{count}} score, across {{shared}} candidates.",
+    basis_other: "{{count}} scores, across {{shared}} candidates.",
+    evidenceCaption: "{{name}}'s scores against the panel",
+    candidate: "Candidate",
+    competency: "Competency",
+    theirScore: "Their score",
+    panelScore: "The panel",
+    difference: "Difference",
   },
   scorecards: {
     title: "Scorecard: {{title}}",

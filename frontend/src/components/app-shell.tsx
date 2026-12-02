@@ -2,6 +2,7 @@ import {
   BookOpenTextIcon,
   BriefcaseBusinessIcon,
   CalendarClockIcon,
+  ScaleIcon,
   HouseIcon,
   MailIcon,
   ScrollTextIcon,
@@ -129,6 +130,11 @@ export function AppShell() {
                   to="/availability"
                   icon={CalendarClockIcon}
                   label={t("nav.availability")}
+                />
+                <NavItem
+                  to="/calibration"
+                  icon={ScaleIcon}
+                  label={t("nav.calibration")}
                 />
               </SidebarMenu>
             </SidebarGroupContent>
