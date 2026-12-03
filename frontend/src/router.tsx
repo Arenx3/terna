@@ -26,6 +26,7 @@ import { JobsPage } from "@/pages/jobs-page"
 import { LoginPage } from "@/pages/login-page"
 import { NotFoundPage } from "@/pages/not-found-page"
 import { PipelinePage } from "@/pages/pipeline-page"
+import { PrivacyPage } from "@/pages/privacy-page"
 import { PortalPage } from "@/pages/portal-page"
 import { PrivacyNoticePage } from "@/pages/privacy-notice-page"
 import { PublicJobPage } from "@/pages/public-job-page"
@@ -63,6 +64,7 @@ export const router = createBrowserRouter([
           { path: "team", element: <TeamPage /> },
           { path: "settings/pipeline", element: <PipelinePage /> },
           { path: "settings/audit", element: <AuditPage /> },
+          { path: "settings/privacy", element: <PrivacyPage /> },
           { path: "settings/emails", element: <EmailsPage /> },
           { path: "settings/synonyms", element: <DictionaryPage /> },
           { path: "availability", element: <AvailabilityPage /> },

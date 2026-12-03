@@ -31,6 +31,7 @@ export const es: Resources = {
     logout: "Cerrar sesión",
   },
   nav: {
+    privacy: "Privacidad",
     analytics: "Analytics",
     label: "Principal",
     home: "Inicio",
@@ -559,6 +560,7 @@ export const es: Resources = {
     filters: "Filtrar la bitácora",
     activity: "Actividad",
     areas: {
+      privacy: "Privacidad",
       all: "Toda la actividad",
       job: "Vacantes",
       member: "Equipo",
@@ -587,8 +589,21 @@ export const es: Resources = {
     loadError: "No pudimos cargar la bitácora.",
     retry: "Reintentar",
     adminOnly: "Solo los admins pueden ver la bitácora.",
+    purgedSubject: "una persona cuyos datos se purgaron",
     system: "Terna",
     events: {
+      privacy: {
+        retention_changed: "{actor} cambió la política de retención",
+        notice_published: "{actor} publicó el aviso de privacidad {{version}}",
+        purge_scheduled_one:
+          "{actor} avisó que se purgará {{count}} postulación",
+        purge_scheduled_other:
+          "{actor} avisó que se purgarán {{count}} postulaciones",
+        purged_one:
+          "{actor} purgó los datos personales de {{count}} postulación",
+        purged_other:
+          "{actor} purgó los datos personales de {{count}} postulaciones",
+      },
       job: {
         created: "{actor} creó la vacante {subject}",
         published: "{actor} publicó {subject}",
@@ -612,6 +627,8 @@ export const es: Resources = {
         revoked: "{actor} canceló la invitación de {subject}",
       },
       application: {
+        held: "{actor} conservó a {subject} por motivo legal: «{{reason}}»",
+        hold_released: "{actor} liberó la conservación de {subject}",
         awaiting_response:
           "{subject} espera respuesta del equipo desde hace más de {{days}} días",
         submitted: "{actor} se postuló a {subject}",
@@ -927,6 +944,88 @@ export const es: Resources = {
       save: "Guardar",
       saving: "Guardando…",
       saved: "Guardado.",
+    },
+  },
+  privacy: {
+    title: "Privacidad",
+    description:
+      "Los datos de candidatos son personales (LFPDPPP, GDPR): se guardan solo mientras hacen falta. Aquí decides cuánto tiempo, ves qué se purgará y publicas el aviso que aceptan al postularse.",
+    adminOnly: "Solo los admins ven la privacidad de la empresa.",
+    saving: "Guardando…",
+    outcome: { hired: "Contratada", closed: "Cerrada" },
+    policy: {
+      title: "Retención",
+      note: "Cuánto tiempo después de cerrar una postulación se borran sus datos personales: CV, grabaciones, transcripciones, notas, correos y clips. Analytics conserva un registro anónimo.",
+      closed_months: "Meses tras cerrar",
+      closed_monthsHint: "Rechazadas, retiradas o no elegidas.",
+      hired_months: "Meses tras contratar",
+      hired_monthsHint: "0 conserva a quien se contrata.",
+      notice_days: "Días de aviso",
+      notice_daysHint: "Los admins reciben un aviso antes de cada purga.",
+      save: "Guardar política",
+      saved: "Guardada. Lo que ahora toque purgar se avisará primero.",
+      announced_one: "Nada se purga sin avisar {{count}} día antes.",
+      announced_other: "Nada se purga sin avisar {{count}} días antes.",
+    },
+    upcoming: {
+      title: "Próximas purgas",
+      note_one:
+        "Lo que se purgará en el próximo día. Conserva por motivo legal lo que deba quedarse.",
+      note_other:
+        "Lo que se purgará en los próximos {{count}} días. Conserva por motivo legal lo que deba quedarse.",
+      none_one: "Nada que purgar en el próximo día.",
+      none_other: "Nada que purgar en los próximos {{count}} días.",
+      on: "Se purga el {{date}} · cerrada el {{closed}}",
+    },
+    held: {
+      title: "Conservadas por motivo legal",
+      note: "No se purgan mientras tengan un motivo. Al liberarlas, se vuelven a avisar antes de purgarse.",
+      by: "Por {{name}} {{time}}",
+      release: "Liberar",
+      releaseFor: "Liberar la conservación de {{name}}",
+    },
+    purged: {
+      title: "Purgas recientes",
+      note: "Solo cuántas: de quién ya no queda nada.",
+      none: "Aún no se ha purgado nada.",
+      count_one: "{{count}} postulación purgada",
+      count_other: "{{count}} postulaciones purgadas",
+    },
+    hold: {
+      label: "Retención",
+      policy: "Según la política",
+      short: "Conservar",
+      action: "Conservar a {{name}} por motivo legal",
+      title: "Conservar a {{name}}",
+      description:
+        "No se purgará mientras tenga este motivo. Queda en la bitácora.",
+      reason: "Motivo legal",
+      placeholder:
+        "Por ejemplo: demanda laboral en curso, expediente 123/2026…",
+      reasonRequired: "Escribe el motivo legal.",
+      cancel: "Cancelar",
+      confirm: "Conservar",
+      saving: "Guardando…",
+    },
+    notice: {
+      title: "Aviso de privacidad",
+      default:
+        "Hoy se usa el aviso de Terna. Publica el tuyo para que quienes postulen acepten tu versión.",
+      current:
+        "Versión {{version}}, publicada por {{name}} el {{date}}. Cada consentimiento guarda la versión aceptada.",
+      view: "Ver el aviso público",
+      es: "Texto en español",
+      en: "Texto en inglés (opcional)",
+      placeholder: "## Quiénes somos\nAcme Industrial trata tus datos para…",
+      required: "Escribe el aviso en español.",
+      hint: "## al inicio de una línea crea un título; una línea en blanco, un párrafo.",
+      publish: "Publicar {{version}}",
+      confirmTitle: "¿Publicar la versión {{version}}?",
+      confirmBody:
+        "Quienes postulen desde ahora aceptarán esta versión. Las anteriores quedan registradas y no cambian.",
+      cancel: "Cancelar",
+      confirm: "Publicar {{version}}",
+      publishing: "Publicando…",
     },
   },
   calibration: {
@@ -1443,6 +1542,7 @@ export const es: Resources = {
     assigned: "{actor} te asignó para entrevistar a {candidate}",
     scorecard_due: "Tu scorecard de {candidate} sigue pendiente",
     shortlist_shared: "{actor} te compartió la terna de {job}",
+    purge_scheduled: "Hay datos de candidatos por purgarse. Revísalos antes.",
     awaiting_response: "{candidate} espera respuesta del equipo",
   },
   answers: {

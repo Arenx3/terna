@@ -6,6 +6,7 @@ import {
   ChartColumnIcon,
   HouseIcon,
   MailIcon,
+  ShieldCheckIcon,
   LanguagesIcon,
   LogOutIcon,
   MonitorIcon,
@@ -139,6 +140,14 @@ export function CommandMenu({
               >
                 <BookOpenTextIcon aria-hidden="true" />
                 <Label>{t("nav.dictionary")}</Label>
+              </CommandItem>
+            ) : null}
+            {isAdmin ? (
+              <CommandItem
+                onSelect={() => run(() => navigate("/settings/privacy"))}
+              >
+                <ShieldCheckIcon aria-hidden="true" />
+                <Label>{t("nav.privacy")}</Label>
               </CommandItem>
             ) : null}
             {isAdmin ? (

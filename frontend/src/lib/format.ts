@@ -3,11 +3,15 @@ function regional(language: string) {
   return language.startsWith("es") ? "es-MX" : language
 }
 
+// A calendar day with no time ("2026-12-10") is that day wherever the reader is:
+// read as UTC midnight, it would show the day before west of Greenwich.
+const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/
+
 /** "12 Nov 2026" / "12 nov 2026". */
 export function shortDate(iso: string, language: string) {
   return new Intl.DateTimeFormat(regional(language), {
     dateStyle: "medium",
-  }).format(new Date(iso))
+  }).format(new Date(CALENDAR_DAY.test(iso) ? `${iso}T12:00:00` : iso))
 }
 
 /** Initials for an avatar: "Ana Pérez" → "AP". */

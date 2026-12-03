@@ -8,6 +8,7 @@ from datetime import timedelta
 from pathlib import Path
 from urllib.parse import quote
 
+from celery.schedules import crontab
 from kombu import Queue
 
 from config.env import env, env_bool, env_int, env_list
@@ -43,6 +44,7 @@ INSTALLED_APPS = [
     "scorecards",
     "shortlists",
     "analytics",
+    "privacy",
     "demo",
 ]
 
@@ -279,6 +281,8 @@ CELERY_BEAT_SCHEDULE: dict = {
     "remind-interviews": {"task": "interviews.tasks.remind_interviews", "schedule": 600.0},
     "remind-scorecards": {"task": "scorecards.tasks.remind_scorecards", "schedule": 600.0},
     "alert-waiting": {"task": "analytics.tasks.alert_waiting", "schedule": 3600.0},
+    # Daily, at night (UTC 08:00 is 02:00 in Mexico City).
+    "purge-expired": {"task": "privacy.tasks.purge_expired", "schedule": crontab(hour=8, minute=0)},
     # Résumés that were never read (or whose worker died) are read again.
     "recover-resume-extractions": {
         "task": "screening.tasks.recover_resume_extractions",

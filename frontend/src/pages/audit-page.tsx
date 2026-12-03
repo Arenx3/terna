@@ -371,6 +371,9 @@ function Entry({ entry }: { entry: AuditEvent }) {
     job: typeof payload.job_title === "string" ? payload.job_title : "",
     // A decided terna: how many were closed with the message, and without.
     sent: Number((entry.payload as { sent?: number } | null)?.sent ?? 0),
+    // Purges: how many applications they were about.
+    count: Number((entry.payload as { count?: number } | null)?.count ?? 0),
+    version: typeof payload.version === "string" ? payload.version : "",
     // A candidate waiting on the team: for how long the company allows.
     days: Number((entry.payload as { days?: number } | null)?.days ?? 0),
     skipped: Number(
@@ -400,7 +403,10 @@ function Entry({ entry }: { entry: AuditEvent }) {
           actor: <span className="font-medium text-foreground">{actor}</span>,
           subject: (
             <span className="font-medium break-words text-foreground">
-              {entry.entity_label}
+              {entry.entity_label ||
+                ((entry.payload as { purged?: boolean } | null)?.purged
+                  ? t("audit.purgedSubject")
+                  : "")}
             </span>
           ),
         })}

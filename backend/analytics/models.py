@@ -30,7 +30,10 @@ class ApplicationFact(TenantModel):
 
     application = models.OneToOneField(
         Application,
-        on_delete=models.CASCADE,
+        # No database link: the record outlives the application when its personal
+        # data is purged, so the figures stay the same.
+        on_delete=models.DO_NOTHING,
+        db_constraint=False,
         primary_key=True,
         related_name="+",
         verbose_name=_("application"),
@@ -51,6 +54,8 @@ class ApplicationFact(TenantModel):
     last_team_at = models.DateTimeField(_("team's last move"), null=True, blank=True)
     # When the team was last told this candidate is waiting.
     alerted_at = models.DateTimeField(_("alerted at"), null=True, blank=True)
+    # The application's personal data was purged: this anonymous record stays.
+    purged_at = models.DateTimeField(_("purged at"), null=True, blank=True)
 
     class Meta:
         verbose_name = _("application fact")
@@ -72,7 +77,13 @@ class StageVisit(TenantModel):
     """A stretch of time an application spent in one stage."""
 
     application = models.ForeignKey(
-        Application, on_delete=models.CASCADE, related_name="+", verbose_name=_("application")
+        Application,
+        # No database link: the record outlives the application when its personal
+        # data is purged, so the figures stay the same.
+        on_delete=models.DO_NOTHING,
+        db_constraint=False,
+        related_name="+",
+        verbose_name=_("application"),
     )
     job = models.ForeignKey(Job, on_delete=models.CASCADE, related_name="+", verbose_name=_("job"))
     kind = models.CharField(_("kind"), max_length=20, choices=StageKind.choices)
@@ -97,7 +108,13 @@ class QuestionAsk(TenantModel):
     whether they answered it (in which)."""
 
     application = models.ForeignKey(
-        Application, on_delete=models.CASCADE, related_name="+", verbose_name=_("application")
+        Application,
+        # No database link: the record outlives the application when its personal
+        # data is purged, so the figures stay the same.
+        on_delete=models.DO_NOTHING,
+        db_constraint=False,
+        related_name="+",
+        verbose_name=_("application"),
     )
     job = models.ForeignKey(Job, on_delete=models.CASCADE, related_name="+", verbose_name=_("job"))
     # Kept as a number: the question can be deleted, the ask stays counted.

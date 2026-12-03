@@ -70,6 +70,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
+import { HoldRow } from "@/components/privacy/hold-row"
 import { TernaMembership } from "@/components/terna/terna-membership"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
@@ -233,6 +234,12 @@ function ProfileBody({
               <dt className="text-muted-foreground">{t("terna.tab")}</dt>
               <dd>
                 <TernaMembership profile={profile} />
+              </dd>
+              <dt className="text-muted-foreground">
+                {t("privacy.hold.label")}
+              </dt>
+              <dd>
+                <HoldRow profile={profile} />
               </dd>
             </>
           ) : null}

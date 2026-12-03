@@ -193,15 +193,22 @@ RELEVANT = sorted(
 
 
 def rebuild() -> int:
-    """Throw this company's tables away and replay its audit log, oldest first."""
-    ApplicationFact.objects.all().delete()
-    StageVisit.objects.all().delete()
-    QuestionAsk.objects.all().delete()
+    """Throw this company's tables away and replay its audit log, oldest first.
+    Purged applications keep their anonymous records: their events no longer carry
+    what a replay needs, and their figures must not change."""
+    purged = set(
+        ApplicationFact.objects.filter(purged_at__isnull=False).values_list("pk", flat=True)
+    )
+    ApplicationFact.objects.filter(purged_at__isnull=True).delete()
+    StageVisit.objects.exclude(application_id__in=purged).delete()
+    QuestionAsk.objects.exclude(application_id__in=purged).delete()
     count = 0
     events = AuditEvent.objects.filter(entity_type="application", type__in=RELEVANT).order_by(
         "source_event_id"
     )
     for row in events.iterator():
+        if _application_id(row) in purged:
+            continue
         apply(
             Happened(
                 id=row.source_event_id,
