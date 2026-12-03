@@ -83,8 +83,13 @@ def notify(event: OutboxEvent) -> None:
     elif event.type == EventType.SCORECARD_DUE:
         kind, recipients = Notification.Kind.SCORECARD_DUE, event.payload.get("owing", [])
         comment_id = None
+    elif event.type == EventType.SHORTLIST_SHARED:
+        kind, recipients = Notification.Kind.SHORTLIST_SHARED, event.payload.get("notify", [])
+        comment_id = None
     else:
         return
+    # A terna is about a job: its notification points at the first finalist.
+    application_id = int(event.payload.get("application_id") or event.entity_id)
     recipients = [uid for uid in recipients if uid != str(event.actor_id)]
     if not recipients:
         return
@@ -94,7 +99,7 @@ def notify(event: OutboxEvent) -> None:
                 company_id=event.company_id,
                 recipient_id=uid,
                 kind=kind,
-                application_id=int(event.entity_id),
+                application_id=application_id,
                 comment_id=comment_id,
                 actor_name=event.actor_name,
                 source_event_id=event.id,

@@ -369,6 +369,11 @@ function Entry({ entry }: { entry: AuditEvent }) {
           }).format(new Date(payload.starts_at))
         : "",
     job: typeof payload.job_title === "string" ? payload.job_title : "",
+    // A decided terna: how many were closed with the message, and without.
+    sent: Number((entry.payload as { sent?: number } | null)?.sent ?? 0),
+    skipped: Number(
+      (entry.payload as { skipped?: number } | null)?.skipped ?? 0
+    ),
     ...screenedLabels(screened(entry.payload)),
   })
   const actor = entry.actor_name || t("audit.system")

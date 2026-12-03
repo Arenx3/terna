@@ -31,6 +31,7 @@ import { PublicJobPage } from "@/pages/public-job-page"
 import { ResetPasswordPage } from "@/pages/reset-password-page"
 import { SignupPage } from "@/pages/signup-page"
 import { TeamPage } from "@/pages/team-page"
+import { JobTernaPage, SharedTernaPage } from "@/pages/terna-page"
 import { VerifyEmailPage } from "@/pages/verify-email-page"
 
 export const router = createBrowserRouter([
@@ -54,7 +55,9 @@ export const router = createBrowserRouter([
             element: <JobAnswersPage />,
             children: [{ path: ":applicationId", element: <ProfileSheet /> }],
           },
+          { path: "jobs/:jobId/terna", element: <JobTernaPage /> },
           { path: "clips/:token", element: <ClipPage /> },
+          { path: "terna/:token", element: <SharedTernaPage /> },
           { path: "applications/:applicationId", element: <ApplicationPage /> },
           { path: "team", element: <TeamPage /> },
           { path: "settings/pipeline", element: <PipelinePage /> },

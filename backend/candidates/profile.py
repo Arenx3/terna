@@ -168,6 +168,7 @@ class InterviewersSerializer(serializers.Serializer):
 class NotificationSerializer(serializers.ModelSerializer):
     candidate = serializers.SerializerMethodField()
     job_id = serializers.UUIDField(source="application.job_id", read_only=True)
+    job_title = serializers.CharField(source="application.job.title", read_only=True)
 
     class Meta:
         model = Notification
@@ -178,6 +179,7 @@ class NotificationSerializer(serializers.ModelSerializer):
             "application",
             "candidate",
             "job_id",
+            "job_title",
             "created_at",
             "read_at",
         )

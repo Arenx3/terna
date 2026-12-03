@@ -70,6 +70,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
+import { TernaMembership } from "@/components/terna/terna-membership"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -141,6 +142,7 @@ function ProfileBody({
 }) {
   const { t, i18n } = useTranslation()
   const stageLabel = useStageLabel()
+  const { canSeeJobs } = useRole()
   const { candidate } = profile
   const name = useCandidateName()(profile)
   // The screening first: it's what a recruiter opens a candidate to check. A link
@@ -226,6 +228,14 @@ function ProfileBody({
           <dd>
             <Interviewers profile={profile} />
           </dd>
+          {canSeeJobs ? (
+            <>
+              <dt className="text-muted-foreground">{t("terna.tab")}</dt>
+              <dd>
+                <TernaMembership profile={profile} />
+              </dd>
+            </>
+          ) : null}
         </dl>
       </header>
 

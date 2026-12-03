@@ -40,6 +40,7 @@ export function NotificationsMenu() {
   // Boards are for people who work on jobs; interviewers open the candidate alone.
   // Either way, on the activity: where the comment or the assignment is.
   const href = (item: AppNotification) => {
+    if (item.kind === "shortlist_shared") return `/jobs/${item.job_id}/terna`
     // An owed scorecard opens where it's written; the rest, on the timeline.
     const tab = item.kind === "scorecard_due" ? "interviews" : "activity"
     return canSeeJobs
@@ -119,6 +120,9 @@ export function NotificationsMenu() {
                       ),
                       candidate: (
                         <span className="font-medium">{item.candidate}</span>
+                      ),
+                      job: (
+                        <span className="font-medium">{item.job_title}</span>
                       ),
                     })}
                   </span>

@@ -44,6 +44,8 @@ class EventType(models.TextChoices):
     SCORECARD_DUE = "scorecard.due", _("Scorecards still owed a day after")
     CLIP_CREATED = "clip.created", _("Answer clip shared")
     CLIP_VIEWED = "clip.viewed", _("Answer clip viewed")
+    SHORTLIST_SHARED = "shortlist.shared", _("Terna shared with the hiring manager")
+    SHORTLIST_DECIDED = "shortlist.decided", _("Terna decided")
     SCREENING_OVERRIDDEN = "screening.overridden", _("Screening verdict corrected")
     SCREENING_OVERRIDE_WITHDRAWN = (
         "screening.override_withdrawn",
