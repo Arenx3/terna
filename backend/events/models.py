@@ -50,6 +50,12 @@ class EventType(models.TextChoices):
         "application.awaiting_response",
         _("Candidate waiting on the team too long"),
     )
+    APPLICATION_HELD = "application.held", _("Application kept for a legal reason")
+    APPLICATION_HOLD_RELEASED = "application.hold_released", _("Legal hold released")
+    PRIVACY_RETENTION_CHANGED = "privacy.retention_changed", _("Retention policy changed")
+    PRIVACY_NOTICE_PUBLISHED = "privacy.notice_published", _("Privacy notice published")
+    PRIVACY_PURGE_SCHEDULED = "privacy.purge_scheduled", _("Purge announced")
+    PRIVACY_PURGED = "privacy.purged", _("Candidates' personal data purged")
     SCREENING_OVERRIDDEN = "screening.overridden", _("Screening verdict corrected")
     SCREENING_OVERRIDE_WITHDRAWN = (
         "screening.override_withdrawn",

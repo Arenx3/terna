@@ -89,12 +89,16 @@ def notify(event: OutboxEvent) -> None:
     elif event.type == EventType.APPLICATION_AWAITING:
         kind, recipients = Notification.Kind.AWAITING_RESPONSE, event.payload.get("notify", [])
         comment_id = None
+    elif event.type == EventType.PRIVACY_PURGE_SCHEDULED:
+        kind, recipients = Notification.Kind.PURGE_SCHEDULED, event.payload.get("notify", [])
+        comment_id = None
     else:
         return
     # A terna is about a job: its notification points at the first finalist.
     application_id = int(event.payload.get("application_id") or event.entity_id)
     recipients = [uid for uid in recipients if uid != str(event.actor_id)]
-    if not recipients:
+    # The application may be gone since (its data purged): nothing to point at.
+    if not recipients or not Application.objects.filter(pk=application_id).exists():
         return
     Notification.objects.bulk_create(
         [

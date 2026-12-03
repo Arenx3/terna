@@ -313,6 +313,24 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/api/applications/{id}/hold/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description Keep an application past the retention policy for a legal reason, or stop. */
+    post: operations["applications_hold_create"]
+    /** @description Keep an application past the retention policy for a legal reason, or stop. */
+    delete: operations["applications_hold_destroy"]
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/api/applications/{id}/interviewers/": {
     parameters: {
       query?: never
@@ -848,6 +866,23 @@ export interface paths {
      *     The answer never says whether the address applied.
      */
     post: operations["careers_portal_link_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/careers/{slug}/privacy/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description The notice candidates accept when applying: the company's, or Terna's. */
+    get: operations["careers_privacy_retrieve"]
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -1627,6 +1662,45 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/api/privacy/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * @description Base for views over the active company's data: members only.
+     *
+     *     Events emitted during the request are attributed to the caller.
+     */
+    get: operations["privacy_retrieve"]
+    /** @description Change the policy. Whatever it makes due is announced before any purge. */
+    put: operations["privacy_update"]
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/privacy/notice/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description Publish a new version. Candidates applying from now on accept this one. */
+    post: operations["privacy_notice_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/api/screening/dictionary/": {
     parameters: {
       query?: never
@@ -2387,6 +2461,12 @@ export interface components {
      *     * `shortlist.shared` - Terna shared with the hiring manager
      *     * `shortlist.decided` - Terna decided
      *     * `application.awaiting_response` - Candidate waiting on the team too long
+     *     * `application.held` - Application kept for a legal reason
+     *     * `application.hold_released` - Legal hold released
+     *     * `privacy.retention_changed` - Retention policy changed
+     *     * `privacy.notice_published` - Privacy notice published
+     *     * `privacy.purge_scheduled` - Purge announced
+     *     * `privacy.purged` - Candidates' personal data purged
      *     * `screening.overridden` - Screening verdict corrected
      *     * `screening.override_withdrawn` - Screening correction withdrawn
      * @enum {string}
@@ -2429,6 +2509,12 @@ export interface components {
       | "shortlist.shared"
       | "shortlist.decided"
       | "application.awaiting_response"
+      | "application.held"
+      | "application.hold_released"
+      | "privacy.retention_changed"
+      | "privacy.notice_published"
+      | "privacy.purge_scheduled"
+      | "privacy.purged"
       | "screening.overridden"
       | "screening.override_withdrawn"
     Evidence: {
@@ -2549,6 +2635,15 @@ export interface components {
      * @enum {string}
      */
     HealthStatusEnum: "ok" | "error"
+    Hold: {
+      hold_reason: string
+      /** Format: date-time */
+      held_at: string | null
+      held_by_name: string
+    }
+    HoldInputRequest: {
+      reason: string
+    }
     Inbox: {
       unread: number
       items: components["schemas"]["Notification"][]
@@ -2839,6 +2934,21 @@ export interface components {
       /** Format: date-time */
       window_ends_at: string
     }
+    Notice: {
+      version: string
+      /** @description False: Terna's default notice. */
+      custom: boolean
+      body_es: string
+      body_en: string
+      /** Format: date-time */
+      published_at: string | null
+      published_by_name: string
+    }
+    NoticeInputRequest: {
+      body_es: string
+      /** @default  */
+      body_en: string
+    }
     Notification: {
       readonly id: number
       readonly kind: components["schemas"]["NotificationKindEnum"]
@@ -2859,6 +2969,7 @@ export interface components {
      *     * `scorecard_due` - Scorecard still owed
      *     * `shortlist_shared` - Terna shared with you
      *     * `awaiting_response` - Candidate waiting on the team
+     *     * `purge_scheduled` - Candidates' data about to be purged
      * @enum {string}
      */
     NotificationKindEnum:
@@ -2867,6 +2978,7 @@ export interface components {
       | "scorecard_due"
       | "shortlist_shared"
       | "awaiting_response"
+      | "purge_scheduled"
     /** @enum {unknown} */
     NullEnum: null
     OtherApplication: {
@@ -2879,13 +2991,6 @@ export interface components {
        */
       readonly created_at: string
     }
-    /**
-     * @description * `hired` - hired
-     *     * `not_selected` - not_selected
-     *     * `withdrawn` - withdrawn
-     * @enum {string}
-     */
-    OutcomeEnum: "hired" | "not_selected" | "withdrawn"
     OverrideRequest: {
       verdict: components["schemas"]["VerdictEnum"]
       reason: string
@@ -2978,6 +3083,18 @@ export interface components {
       /** Format: email */
       email: string
     }
+    Policy: {
+      closed_months: number
+      /** @description 0 keeps the people hired. */
+      hired_months: number
+      notice_days: number
+    }
+    PolicyRequest: {
+      closed_months: number
+      /** @description 0 keeps the people hired. */
+      hired_months: number
+      notice_days: number
+    }
     Portal: {
       company: components["schemas"]["PortalCompany"]
       first_name: string
@@ -3007,7 +3124,7 @@ export interface components {
       since: string | null
       outcome:
         | (
-            | components["schemas"]["OutcomeEnum"]
+            | components["schemas"]["PortalApplicationOutcomeEnum"]
             | components["schemas"]["NullEnum"]
           )
         | null
@@ -3016,6 +3133,13 @@ export interface components {
       interviews: components["schemas"]["PortalInterview"][]
       can_withdraw: boolean
     }
+    /**
+     * @description * `hired` - hired
+     *     * `not_selected` - not_selected
+     *     * `withdrawn` - withdrawn
+     * @enum {string}
+     */
+    PortalApplicationOutcomeEnum: "hired" | "not_selected" | "withdrawn"
     PortalClosing: {
       subject: string
       body: string
@@ -3057,6 +3181,15 @@ export interface components {
       starts: string[]
       duration_minutes: number
     }
+    PrivacySettings: {
+      policy: components["schemas"]["Policy"]
+      /** @description Due within the notice, soonest first. */
+      upcoming: components["schemas"]["Retained"][]
+      held: components["schemas"]["Retained"][]
+      /** @description The last purges, by day. */
+      purged: components["schemas"]["PurgeDay"][]
+      notice: components["schemas"]["Notice"]
+    }
     /**
      * @description * `pending` - pending
      *     * `processing` - processing
@@ -3095,6 +3228,12 @@ export interface components {
       readonly alias: string
       readonly blind_review: boolean
       readonly revealed: components["schemas"]["Reveal"] | null
+      /** Legal hold reason */
+      readonly hold_reason: string
+      /** Format: date-time */
+      readonly held_at: string | null
+      /** Held by */
+      readonly held_by_name: string
     }
     ProfileCandidate: {
       id: number
@@ -3175,6 +3314,15 @@ export interface components {
        */
       readonly published_at: string | null
     }
+    PublicNotice: {
+      version: string
+      /** @description False: Terna's default notice. */
+      custom: boolean
+      body_es: string
+      body_en: string
+      /** Format: date-time */
+      published_at: string | null
+    }
     PublicRequirement: {
       readonly text: string
       readonly kind: components["schemas"]["RequirementKindEnum"]
@@ -3184,6 +3332,11 @@ export interface components {
       max: number
       currency: string
       period: components["schemas"]["SalaryPeriodEnum"]
+    }
+    PurgeDay: {
+      /** Format: date */
+      day: string
+      count: number
     }
     Question: {
       id?: number | null
@@ -3395,6 +3548,31 @@ export interface components {
       blind: boolean
       passages: components["schemas"]["Passage"][]
     }
+    Retained: {
+      application: number
+      candidate: string
+      /** Format: uuid */
+      job_id: string
+      job_title: string
+      outcome: components["schemas"]["RetainedOutcomeEnum"]
+      /** Format: date-time */
+      closed_at: string
+      /**
+       * Format: date
+       * @description Null while on hold.
+       */
+      purge_on: string | null
+      hold_reason: string
+      held_by_name: string
+      /** Format: date-time */
+      held_at: string | null
+    }
+    /**
+     * @description * `hired` - hired
+     *     * `closed` - closed
+     * @enum {string}
+     */
+    RetainedOutcomeEnum: "hired" | "closed"
     Reveal: {
       /** Format: date-time */
       at: string
@@ -4411,6 +4589,54 @@ export interface operations {
       }
     }
   }
+  applications_hold_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["HoldInputRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["HoldInputRequest"]
+        "multipart/form-data": components["schemas"]["HoldInputRequest"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Hold"]
+        }
+      }
+    }
+  }
+  applications_hold_destroy: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Hold"]
+        }
+      }
+    }
+  }
   applications_interviewers_update: {
     parameters: {
       query?: never
@@ -5200,6 +5426,27 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["LinkSent"]
+        }
+      }
+    }
+  }
+  careers_privacy_retrieve: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PublicNotice"]
         }
       }
     }
@@ -6409,6 +6656,75 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["LinkSent"]
+        }
+      }
+    }
+  }
+  privacy_retrieve: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PrivacySettings"]
+        }
+      }
+    }
+  }
+  privacy_update: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PolicyRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["PolicyRequest"]
+        "multipart/form-data": components["schemas"]["PolicyRequest"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PrivacySettings"]
+        }
+      }
+    }
+  }
+  privacy_notice_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NoticeInputRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["NoticeInputRequest"]
+        "multipart/form-data": components["schemas"]["NoticeInputRequest"]
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Notice"]
         }
       }
     }

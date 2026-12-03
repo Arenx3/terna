@@ -6,6 +6,7 @@ import {
   ChartColumnIcon,
   HouseIcon,
   MailIcon,
+  ShieldCheckIcon,
   ScrollTextIcon,
   SearchIcon,
   UsersIcon,
@@ -171,6 +172,13 @@ export function AppShell() {
                     to="/settings/synonyms"
                     icon={BookOpenTextIcon}
                     label={t("nav.dictionary")}
+                  />
+                ) : null}
+                {isAdmin ? (
+                  <NavItem
+                    to="/settings/privacy"
+                    icon={ShieldCheckIcon}
+                    label={t("nav.privacy")}
                   />
                 ) : null}
                 {isAdmin ? (

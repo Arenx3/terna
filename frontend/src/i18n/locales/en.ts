@@ -30,6 +30,7 @@ export const en = {
     logout: "Log out",
   },
   nav: {
+    privacy: "Privacy",
     analytics: "Analytics",
     label: "Main",
     home: "Home",
@@ -543,6 +544,7 @@ export const en = {
     filters: "Filter the audit log",
     activity: "Activity",
     areas: {
+      privacy: "Privacy",
       all: "All activity",
       job: "Jobs",
       member: "Team",
@@ -570,8 +572,20 @@ export const en = {
     loadError: "Couldn't load the audit log.",
     retry: "Try again",
     adminOnly: "Only admins can read the audit log.",
+    purgedSubject: "someone whose data was purged",
     system: "Terna",
     events: {
+      privacy: {
+        retention_changed: "{actor} changed the retention policy",
+        notice_published: "{actor} published privacy notice {{version}}",
+        purge_scheduled_one:
+          "{actor} announced {{count}} application to be purged",
+        purge_scheduled_other:
+          "{actor} announced {{count}} applications to be purged",
+        purged_one: "{actor} purged the personal data of {{count}} application",
+        purged_other:
+          "{actor} purged the personal data of {{count}} applications",
+      },
       job: {
         created: "{actor} created the job {subject}",
         published: "{actor} published {subject}",
@@ -595,6 +609,8 @@ export const en = {
         revoked: "{actor} cancelled the invitation for {subject}",
       },
       application: {
+        held: "{actor} kept {subject} for a legal reason: “{{reason}}”",
+        hold_released: "{actor} released the hold on {subject}",
         awaiting_response:
           "{subject} has waited on the team for over {{days}} days",
         submitted: "{actor} applied to {subject}",
@@ -911,6 +927,88 @@ export const en = {
       save: "Save",
       saving: "Saving…",
       saved: "Saved.",
+    },
+  },
+  privacy: {
+    title: "Privacy",
+    description:
+      "Candidates' data is personal (LFPDPPP, GDPR): it's kept only while it's needed. Decide for how long, see what's about to be purged, and publish the notice people accept when applying.",
+    adminOnly: "Only admins see the company's privacy settings.",
+    saving: "Saving…",
+    outcome: { hired: "Hired", closed: "Closed" },
+    policy: {
+      title: "Retention",
+      note: "How long after an application closes its personal data is deleted: résumé, recordings, transcripts, notes, emails and clips. Analytics keep an anonymous record.",
+      closed_months: "Months after closing",
+      closed_monthsHint: "Rejected, withdrawn or not chosen.",
+      hired_months: "Months after hiring",
+      hired_monthsHint: "0 keeps the people hired.",
+      notice_days: "Days of notice",
+      notice_daysHint: "Admins are told before each purge.",
+      save: "Save policy",
+      saved: "Saved. Anything now due is announced first.",
+      announced_one: "Nothing is purged without {{count}} day of notice.",
+      announced_other: "Nothing is purged without {{count}} days of notice.",
+    },
+    upcoming: {
+      title: "Upcoming purges",
+      note_one:
+        "What will be purged in the next day. Keep for a legal reason what must stay.",
+      note_other:
+        "What will be purged in the next {{count}} days. Keep for a legal reason what must stay.",
+      none_one: "Nothing to purge in the next day.",
+      none_other: "Nothing to purge in the next {{count}} days.",
+      on: "Purged on {{date}} · closed on {{closed}}",
+    },
+    held: {
+      title: "Kept for a legal reason",
+      note: "Not purged while they have a reason. Released, they're announced again before any purge.",
+      by: "By {{name}} {{time}}",
+      release: "Release",
+      releaseFor: "Release the hold on {{name}}",
+    },
+    purged: {
+      title: "Recent purges",
+      note: "Only how many: nothing is left of who.",
+      none: "Nothing has been purged yet.",
+      count_one: "{{count}} application purged",
+      count_other: "{{count}} applications purged",
+    },
+    hold: {
+      label: "Retention",
+      policy: "By the policy",
+      short: "Keep",
+      action: "Keep {{name}} for a legal reason",
+      title: "Keep {{name}}",
+      description:
+        "Not purged while it has this reason. It's recorded in the audit log.",
+      reason: "Legal reason",
+      placeholder:
+        "For example: employment lawsuit in progress, case 123/2026…",
+      reasonRequired: "Write the legal reason.",
+      cancel: "Cancel",
+      confirm: "Keep",
+      saving: "Saving…",
+    },
+    notice: {
+      title: "Privacy notice",
+      default:
+        "Terna's notice is in use. Publish your own so applicants accept your version.",
+      current:
+        "Version {{version}}, published by {{name}} on {{date}}. Each consent records the version accepted.",
+      view: "View the public notice",
+      es: "Spanish text",
+      en: "English text (optional)",
+      placeholder: "## Who we are\nAcme Industrial processes your data to…",
+      required: "Write the notice in Spanish.",
+      hint: "## at the start of a line makes a heading; a blank line, a paragraph.",
+      publish: "Publish {{version}}",
+      confirmTitle: "Publish version {{version}}?",
+      confirmBody:
+        "Applicants accept this version from now on. Earlier ones stay on record, unchanged.",
+      cancel: "Cancel",
+      confirm: "Publish {{version}}",
+      publishing: "Publishing…",
     },
   },
   calibration: {
@@ -1422,6 +1520,7 @@ export const en = {
     assigned: "{actor} assigned you to interview {candidate}",
     scorecard_due: "Your scorecard for {candidate} is still pending",
     shortlist_shared: "{actor} shared the terna for {job} with you",
+    purge_scheduled: "Candidates' data is about to be purged. Review it first.",
     awaiting_response: "{candidate} is waiting on the team",
   },
   answers: {

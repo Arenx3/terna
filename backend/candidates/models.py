@@ -119,6 +119,12 @@ class Application(TenantModel):
         _("rejection reason"), max_length=20, choices=RejectionReason.choices, blank=True
     )
     rejection_note = models.TextField(_("rejection note"), blank=True, max_length=1000)
+    # Kept past the retention policy for a legal reason, by someone, saying which.
+    hold_reason = models.TextField(_("legal hold reason"), blank=True, max_length=1000)
+    held_at = models.DateTimeField(_("held at"), null=True, blank=True)
+    held_by_name = models.CharField(_("held by"), max_length=150, blank=True)
+    # When the admins were told this application's data is about to be purged.
+    purge_warned_at = models.DateTimeField(_("purge announced at"), null=True, blank=True)
     # In a blind review, who showed this candidate to the team, when and why.
     revealed_at = models.DateTimeField(_("revealed at"), null=True, blank=True)
     revealed_by = models.ForeignKey(
@@ -247,6 +253,7 @@ class Notification(TenantModel):
         SCORECARD_DUE = "scorecard_due", _("Scorecard still owed")
         SHORTLIST_SHARED = "shortlist_shared", _("Terna shared with you")
         AWAITING_RESPONSE = "awaiting_response", _("Candidate waiting on the team")
+        PURGE_SCHEDULED = "purge_scheduled", _("Candidates' data about to be purged")
 
     recipient = models.ForeignKey(
         settings.AUTH_USER_MODEL,

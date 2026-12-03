@@ -117,6 +117,14 @@ Django Channels with the Redis channel layer. Each company and each job has its 
 - A candidate whose last move was theirs (applying, sending answers) and who hasn't heard from the team (a move, an email, an invitation, an interview) for longer than the company's limit is flagged. An hourly task tells admins and recruiters once per wait, as a notification, and the page lists them longest first. Admins set the limit; 0 turns it off.
 - Charts follow one method: a single ink, thin bars from one baseline, values printed beside the marks, a hover readout, and the same figures as a data table, which screen readers always get and anyone can switch to.
 
+## Retention and privacy
+
+- Each company sets how many months after an application closes its personal data is kept (12 by default), and separately for the person hired (kept by default: their file lives with the employer). Admins are told a configurable number of days ahead (7 by default), with a notification and a list of what's coming; nothing is purged that they weren't told about that long before. An application can be kept for a legal reason, recorded with who and why; released, it's announced again before any purge.
+- A daily `beat` task purges, one application at a time and in an order a crash can't turn into orphans: first its objects in storage (the résumé, every recording and what was made from it: HLS, thumbnails, audio), then, in one transaction, its rows (cascading to résumé text and embeddings, answers, transcripts, clips, interviews, scorecards, emails, comments, notifications, consent records) and the candidate if nothing else of theirs is left. If that transaction fails, the rows still name every object, so the next run deletes them again (deleting what's gone is a no-op) and finishes.
+- What stays is anonymous: the analytics record of the application (source, dates, how far it got) and a ledger entry (which job, when it closed, when it was purged). Analytics read the same figures before and after, and a rebuild from the audit log keeps the purged records as they are.
+- The audit log stays append-only. Its trigger lets one change through: a redaction, declared for the transaction, that keeps every fact of an event (type, entity, actor id, times) and only blanks the label, a candidate actor's name and the payload's free text (ids, stages, codes and counts stay). Deleting a row is impossible for every role. The purge emits `privacy.purged` with counts only.
+- The privacy notice is the company's own and versioned: each published version is final, the careers page shows the current one, the apply form asks for it, and each consent records the version accepted. Until a company publishes one, candidates read Terna's default.
+
 ## Local AI
 
 | Task | Tool | Notes |
@@ -162,7 +170,7 @@ Models are downloaded once into a dedicated volume. No external API is called. T
 | Collaboration | `Comment`, `Notification` |
 | Analytics | `ApplicationFact`, `StageVisit`, `QuestionAsk` (projections, rebuilt from the audit log) |
 | Platform | `OutboxEvent`, `AuditEvent`, `EmailTemplate` |
-| Privacy | `ConsentRecord`, `RetentionPolicy`, `DataRequest` |
+| Privacy | `ConsentRecord`, `RetentionPolicy`, `PrivacyNotice` (versioned), `PurgedApplication` (anonymous ledger), `DataRequest` |
 
 ## Planned decision records
 

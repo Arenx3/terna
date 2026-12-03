@@ -114,6 +114,9 @@ class ProfileSerializer(serializers.ModelSerializer):
             "alias",
             "blind_review",
             "revealed",
+            "hold_reason",
+            "held_at",
+            "held_by_name",
         )
         read_only_fields = fields
 

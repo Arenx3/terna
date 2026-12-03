@@ -41,6 +41,7 @@ export function NotificationsMenu() {
   // Either way, on the activity: where the comment or the assignment is.
   const href = (item: AppNotification) => {
     if (item.kind === "shortlist_shared") return `/jobs/${item.job_id}/terna`
+    if (item.kind === "purge_scheduled") return "/settings/privacy"
     // An owed scorecard opens where it's written; the rest, on the timeline.
     const tab =
       item.kind === "scorecard_due"

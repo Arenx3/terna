@@ -23,11 +23,13 @@ from events.outbox import emit
 from jobs.models import Job
 from messaging import sending
 from messaging.models import TemplateKind
+from privacy.models import DEFAULT_NOTICE_VERSION
 
 logger = logging.getLogger(__name__)
 
 # Bump when the privacy notice text changes: consent is recorded per version.
-PRIVACY_NOTICE_VERSION = "2026-11-25"
+# Terna's default notice; a company that publishes its own is asked for that one.
+PRIVACY_NOTICE_VERSION = DEFAULT_NOTICE_VERSION
 
 FORM_SALT = "candidates.apply-form"
 UPLOAD_SALT = "candidates.resume-upload"
@@ -52,6 +54,7 @@ class Applicant:
     ip_address: str | None
     user_agent: str
     source: str = Application.Source.CAREERS
+    notice_version: str = PRIVACY_NOTICE_VERSION
 
 
 SOURCE_ALIASES = {
@@ -164,7 +167,7 @@ def apply(job: Job, applicant: Applicant, ticket: str) -> tuple[Application, boo
             ConsentRecord.objects.create(
                 candidate=candidate,
                 application=application,
-                notice_version=PRIVACY_NOTICE_VERSION,
+                notice_version=applicant.notice_version,
                 purpose=ConsentRecord.Purpose.RECRUITMENT,
                 ip_address=applicant.ip_address,
                 user_agent=applicant.user_agent[:300],

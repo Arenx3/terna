@@ -90,3 +90,38 @@ print(made)
     .split(/\r?\n/)
     .at(-1)
 }
+
+/**
+ * The candidate was turned down thirteen months ago and the admins were told a
+ * week ago: the daily purge runs now. Returns how many applications it purged.
+ */
+export function purgeDue(candidateEmail: string) {
+  const email = JSON.stringify(candidateEmail)
+  return shell(`
+from datetime import timedelta
+from dateutil.relativedelta import relativedelta
+from django.utils import timezone
+from candidates.models import Application
+from privacy import retention
+from tenancy.context import all_company_ids, tenant_context
+purged = 0
+for company in all_company_ids():
+    with tenant_context(company):
+        found = list(Application.objects.filter(candidate__email=${email}))
+        if not found:
+            continue
+        for application in found:
+            rejected = application.job.stages.get(kind="rejected")
+            Application.objects.filter(pk=application.pk).update(
+                stage=rejected,
+                rejection_reason="requirements",
+                stage_entered_at=timezone.now() - relativedelta(months=13),
+                purge_warned_at=timezone.now() - timedelta(days=8),
+            )
+        purged += retention.purge()
+print(purged)
+`)
+    .trim()
+    .split(/\r?\n/)
+    .at(-1)
+}

@@ -10,6 +10,7 @@ from rest_framework.throttling import BaseThrottle
 from candidates import services, storage
 from jobs.models import Job
 from jobs.public import PublicView
+from privacy import notices
 from tenancy.context import tenant_context
 
 MESSAGES = {
@@ -81,14 +82,6 @@ class ApplySerializer(serializers.Serializer):
     def validate_source(self, value: str) -> str:
         return services.source_of(value)
 
-    def validate_notice_version(self, value: str) -> str:
-        if value != services.PRIVACY_NOTICE_VERSION:
-            raise serializers.ValidationError(
-                _("The privacy notice changed. Reload the page to read it."),
-                code="notice_outdated",
-            )
-        return value
-
 
 class AppliedSerializer(serializers.Serializer):
     status = serializers.CharField()
@@ -118,7 +111,7 @@ class ApplyView(OpenJobView):
             job = self.open_job(pk)
             data = {
                 "form_token": services.form_token(job),
-                "privacy_notice_version": services.PRIVACY_NOTICE_VERSION,
+                "privacy_notice_version": notices.current_version(),
                 "max_size": storage.MAX_RESUME_BYTES,
                 "content_types": list(storage.CONTENT_TYPES),
             }
@@ -136,6 +129,16 @@ class ApplyView(OpenJobView):
                 # A bot: answer like a success, keep nothing.
                 services.discard_upload(data["upload"], job)
                 return Response({"status": "received"}, status=status.HTTP_202_ACCEPTED)
+            version = notices.current_version()
+            if data["notice_version"] != version:
+                raise exceptions.ValidationError(
+                    {
+                        "notice_version": [
+                            _("The privacy notice changed. Reload the page to read it.")
+                        ]
+                    },
+                    code="notice_outdated",
+                )
             try:
                 services.check_form(data["form_token"], job, submitting=True)
                 services.apply(
@@ -148,6 +151,7 @@ class ApplyView(OpenJobView):
                         ip_address=BaseThrottle().get_ident(request),
                         user_agent=request.headers.get("User-Agent", ""),
                         source=data["source"],
+                        notice_version=version,
                     ),
                     data["upload"],
                 )
