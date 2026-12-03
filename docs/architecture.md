@@ -101,6 +101,14 @@ Django Channels with the Redis channel layer. Each company and each job has its 
 - The board card shows how many scorecards held interviews expect and how many came in, live. A day after an interview, whoever still owes one gets a notification.
 - **Calibration** compares each interviewer with the rest of the panel: for every score they sent, the consensus is the mean of what the others sent for that candidate and competency. Their deviation is the mean difference, with a 95% interval, overall and per competency. It shows from 5 candidates in common, lists every score behind it, and never adjusts one. Admins and recruiters see the whole team; everyone else, only themselves.
 
+## The terna
+
+- A job's terna holds up to three finalists, in order, each with the recruiter's note and up to three of their clips. Admins and recruiters build it from the candidate's profile or from the terna page.
+- The finalists are compared side by side on what the rest of Terna already shows, and never on a score alone: each requirement with its verdict and the résumé lines behind it (or who corrected it and why), each competency with the panel's average, its range and every score with its written reason, and the chosen clips with what was said in them. Scorecard independence holds here too: whoever still owes a scorecard for a finalist reads none of the others'.
+- Sharing makes a signed link (company and terna, `django.core.signing`) that lasts 1, 7 or 30 days; sharing again moves the expiry. Like a clip, it opens only for someone in that company who may see the job: its admins and recruiters, and its hiring manager, who is notified. The hiring manager sees the terna only while a link is valid, and the decision for good once taken. An expired link answers `410`, one from another company `404`.
+- Deciding is one transaction: the chosen finalist moves to hired, and everyone else still in the process moves to rejected (*another candidate was chosen*). The request must name each of them, either to get the closing email or to be closed without one; anyone left out refuses the decision. The closing email starts from the company's rejection template in each person's language, is edited once, filled in per person and scheduled. Events `shortlist.shared` and `shortlist.decided` carry who was put forward and how many were closed each way.
+- The page prints on light paper with the workspace around it hidden.
+
 ## Local AI
 
 | Task | Tool | Notes |
@@ -142,7 +150,7 @@ Models are downloaded once into a dedicated volume. No external API is called. T
 | Candidates | `Candidate` (unique per company by email), `Application` |
 | Screening | `Resume`, `ResumePassage` (text, redacted text, page, embedding), `Screening` (counts per application), `RequirementMatch` (verdict, signals, evidence), `RequirementVector`, `Synonym`, `VerdictOverride` (a person's verdict, reason, suggestion at the time) |
 | Async answers | `Answer` (text, voice or video), `TranscriptSegment`, `Clip` |
-| Decision | `Schedule`, `TimeOff`, `Interview`, `PanelSeat`, `Scorecard`, `Shortlist` |
+| Decision | `Schedule`, `TimeOff`, `Interview`, `PanelSeat`, `Scorecard`, `Shortlist`, `Finalist` |
 | Collaboration | `Comment`, `Notification` |
 | Platform | `OutboxEvent`, `AuditEvent`, `EmailTemplate` |
 | Privacy | `ConsentRecord`, `RetentionPolicy`, `DataRequest` |

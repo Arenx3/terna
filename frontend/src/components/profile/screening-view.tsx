@@ -289,7 +289,7 @@ function RequirementGroup({
 }
 
 /** The verdict at a glance. Decorative: the verdict is also written beside it. */
-function VerdictGlyph({ verdict }: { verdict: Verdict | null }) {
+export function VerdictGlyph({ verdict }: { verdict: Verdict | null }) {
   const base = "mt-0.5 grid size-4 shrink-0 place-items-center rounded-full"
   if (verdict === "meets") {
     return (

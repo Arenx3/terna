@@ -1286,6 +1286,86 @@ export interface paths {
     patch: operations["jobs_publish_partial_update"]
     trace?: never
   }
+  "/api/jobs/{id}/shortlist/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * @description Base for views over the active company's data: members only.
+     *
+     *     Events emitted during the request are attributed to the caller.
+     */
+    get: operations["jobs_shortlist_retrieve"]
+    /** @description Replace the finalists, in order (at most three). */
+    put: operations["jobs_shortlist_update"]
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/jobs/{id}/shortlist/closing/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description Who else is still in the process, and the closing email to propose to them. */
+    get: operations["jobs_shortlist_closing_retrieve"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/jobs/{id}/shortlist/decide/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * @description Choose, say why, and close the process for everyone else: each one named
+     *     in `send` (the closing email, at `scheduled_for`) or in `skip` (no email).
+     */
+    post: operations["jobs_shortlist_decide_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/jobs/{id}/shortlist/share/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * @description Base for views over the active company's data: members only.
+     *
+     *     Events emitted during the request are attributed to the caller.
+     */
+    post: operations["jobs_shortlist_share_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/api/jobs/pipeline-template/": {
     parameters: {
       query?: never
@@ -1544,6 +1624,26 @@ export interface paths {
     post?: never
     /** @description A built-in entry the company had replaced comes back. */
     delete: operations["screening_dictionary_destroy"]
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/shortlists/{token}/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * @description Open a shared terna. Someone outside the company, or who can't see the job,
+     *     finds nothing; an expired link says so and shows nothing.
+     */
+    get: operations["shortlists_retrieve"]
+    put?: never
+    post?: never
+    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -1908,6 +2008,46 @@ export interface components {
       id: string
       title: string
     }
+    ClipSummary: {
+      /** Format: uuid */
+      id: string
+      /** @description Null once the clip expired. */
+      path: string | null
+      question: string
+      /** Format: double */
+      start: number
+      /** Format: double */
+      end: number
+      /** Format: date-time */
+      expires_at: string
+      expired: boolean
+      created_by_name: string
+      excerpt: string
+    }
+    Closing: {
+      /** @description Everyone else still in the process. */
+      people: components["schemas"]["ClosingPerson"][]
+      drafts: components["schemas"]["ClosingDraft"][]
+      variables: string[]
+    }
+    ClosingDraft: {
+      language: components["schemas"]["LanguageEnum"]
+      subject: string
+      body: string
+    }
+    ClosingDraftRequest: {
+      language: components["schemas"]["LanguageEnum"]
+      subject: string
+      body: string
+    }
+    ClosingPerson: {
+      application: number
+      candidate: string
+      hidden: boolean
+      stage: components["schemas"]["FinalistStage"]
+      finalist: boolean
+      language: string
+    }
     Comment: {
       readonly id: number
       readonly author_name: string
@@ -1936,6 +2076,16 @@ export interface components {
       name: string
       /** @default  */
       guidance: string
+    }
+    CompetencySummary: {
+      name: string
+      n: number
+      /** Format: double */
+      average: number | null
+      low: number | null
+      high: number | null
+      /** @description Every score behind the average. */
+      ratings: components["schemas"]["ScoreWithEvidence"][]
     }
     /**
      * @description * `application/pdf` - application/pdf
@@ -2018,10 +2168,30 @@ export interface components {
      * @enum {integer}
      */
     DaysEnum: 1 | 7 | 30
+    DecideInputRequest: {
+      chosen: number
+      reason: string
+      send?: number[]
+      skip?: number[]
+      drafts?: components["schemas"]["ClosingDraftRequest"][]
+      /** Format: date-time */
+      scheduled_for?: string | null
+    }
     Decider: {
       /** Format: uuid */
       id: string | null
       name: string
+    }
+    Decision: {
+      chosen: number
+      reason: string
+      /** Format: date-time */
+      decided_at: string
+      decided_by_name: string
+      /** @description Closed with the closing email. */
+      sent: number
+      /** @description Closed explicitly without one. */
+      skipped: number
     }
     Detail: {
       detail: string
@@ -2138,6 +2308,8 @@ export interface components {
      *     * `scorecard.due` - Scorecards still owed a day after
      *     * `clip.created` - Answer clip shared
      *     * `clip.viewed` - Answer clip viewed
+     *     * `shortlist.shared` - Terna shared with the hiring manager
+     *     * `shortlist.decided` - Terna decided
      *     * `screening.overridden` - Screening verdict corrected
      *     * `screening.override_withdrawn` - Screening correction withdrawn
      * @enum {string}
@@ -2177,6 +2349,8 @@ export interface components {
       | "scorecard.due"
       | "clip.created"
       | "clip.viewed"
+      | "shortlist.shared"
+      | "shortlist.decided"
       | "screening.overridden"
       | "screening.override_withdrawn"
     Evidence: {
@@ -2212,6 +2386,39 @@ export interface components {
      */
     ExtractionStatusEnum:
       "pending" | "processing" | "ready" | "needs_review" | "failed"
+    Finalist: {
+      application: number
+      position: number
+      candidate: string
+      hidden: boolean
+      stage: components["schemas"]["FinalistStage"]
+      /** @description False once hired, rejected or withdrawn. */
+      in_process: boolean
+      note: string
+      screening: components["schemas"]["Screening"]
+      scorecards: components["schemas"]["FinalistScorecards"]
+      clips: components["schemas"]["ClipSummary"][]
+      /** @description Every clip of this candidate, for whoever edits the terna. */
+      clip_options: components["schemas"]["ClipSummary"][]
+    }
+    FinalistInputRequest: {
+      application: number
+      /** @default  */
+      note: string
+      clips?: string[]
+    }
+    FinalistScorecards: {
+      /** @description The caller still owes their own scorecard: the others stay hidden. */
+      owed: boolean
+      sent: number
+      recommendations: components["schemas"]["Leaning"][]
+      competencies: components["schemas"]["CompetencySummary"][]
+    }
+    FinalistStage: {
+      id: number
+      kind: string
+      name: string
+    }
     FoundTerm: {
       /** @description As the requirement writes it. */
       term: string
@@ -2434,6 +2641,11 @@ export interface components {
      * @enum {string}
      */
     LanguageEnum: "en" | "es"
+    Leaning: {
+      interviewer_name: string
+      recommendation: components["schemas"]["RecommendationEnum"]
+      summary: string
+    }
     LevelSignal: {
       language: string
       required: string
@@ -2528,6 +2740,7 @@ export interface components {
       readonly candidate: string
       /** Format: uuid */
       readonly job_id: string
+      readonly job_title: string
       /** Format: date-time */
       readonly created_at: string
       /** Format: date-time */
@@ -2537,9 +2750,11 @@ export interface components {
      * @description * `mention` - Mentioned in a comment
      *     * `assigned` - Assigned to interview
      *     * `scorecard_due` - Scorecard still owed
+     *     * `shortlist_shared` - Terna shared with you
      * @enum {string}
      */
-    NotificationKindEnum: "mention" | "assigned" | "scorecard_due"
+    NotificationKindEnum:
+      "mention" | "assigned" | "scorecard_due" | "shortlist_shared"
     /** @enum {unknown} */
     NullEnum: null
     OtherApplication: {
@@ -3113,6 +3328,12 @@ export interface components {
      * @enum {integer}
      */
     ScoreEnum: 1 | 2 | 3 | 4
+    ScoreWithEvidence: {
+      interviewer_name: string
+      score: number
+      /** @description The evidence the score rests on. */
+      justification: string
+    }
     Scorecard: {
       readonly id: number
       readonly interview: components["schemas"]["ScorecardInterview"]
@@ -3262,6 +3483,45 @@ export interface components {
       company: components["schemas"]["Company"]
       companies: components["schemas"]["Company"][]
     }
+    Share: {
+      path: string
+      /** Format: date-time */
+      expires_at: string
+    }
+    ShareInputRequest: {
+      /** @default 7 */
+      days: components["schemas"]["DaysEnum"]
+    }
+    Shortlist: {
+      job: components["schemas"]["ShortlistJob"]
+      status: components["schemas"]["ShortlistStatusEnum"]
+      max_finalists: number
+      /** Format: date-time */
+      shared_at: string | null
+      shared_by_name: string
+      /** Format: date-time */
+      expires_at: string | null
+      link_expired: boolean
+      /** @description The link to share; only for whoever shares it. */
+      path: string | null
+      can_edit: boolean
+      can_decide: boolean
+      competencies: string[]
+      finalists: components["schemas"]["Finalist"][]
+      decision: components["schemas"]["Decision"] | null
+    }
+    ShortlistJob: {
+      /** Format: uuid */
+      id: string
+      title: string
+      hiring_manager: string | null
+    }
+    /**
+     * @description * `open` - Open
+     *     * `decided` - Decided
+     * @enum {string}
+     */
+    ShortlistStatusEnum: "open" | "decided"
     /**
      * @description * `keyword` - keyword
      *     * `semantic` - semantic
@@ -5482,6 +5742,129 @@ export interface operations {
       }
     }
   }
+  jobs_shortlist_retrieve: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Shortlist"]
+        }
+      }
+    }
+  }
+  jobs_shortlist_update: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FinalistInputRequest"][]
+        "application/x-www-form-urlencoded": components["schemas"]["FinalistInputRequest"][]
+        "multipart/form-data": components["schemas"]["FinalistInputRequest"][]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Shortlist"]
+        }
+      }
+    }
+  }
+  jobs_shortlist_closing_retrieve: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Closing"]
+        }
+      }
+    }
+  }
+  jobs_shortlist_decide_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DecideInputRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["DecideInputRequest"]
+        "multipart/form-data": components["schemas"]["DecideInputRequest"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Shortlist"]
+        }
+      }
+    }
+  }
+  jobs_shortlist_share_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["ShareInputRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["ShareInputRequest"]
+        "multipart/form-data": components["schemas"]["ShareInputRequest"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Share"]
+        }
+      }
+    }
+  }
   jobs_pipeline_template_retrieve: {
     parameters: {
       query?: never
@@ -5901,6 +6284,27 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["Entry"][]
+        }
+      }
+    }
+  }
+  shortlists_retrieve: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Shortlist"]
         }
       }
     }

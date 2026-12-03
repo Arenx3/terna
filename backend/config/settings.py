@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "answers",
     "interviews",
     "scorecards",
+    "shortlists",
     "demo",
 ]
 

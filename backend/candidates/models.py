@@ -236,6 +236,7 @@ class Notification(TenantModel):
         MENTION = "mention", _("Mentioned in a comment")
         ASSIGNED = "assigned", _("Assigned to interview")
         SCORECARD_DUE = "scorecard_due", _("Scorecard still owed")
+        SHORTLIST_SHARED = "shortlist_shared", _("Terna shared with you")
 
     recipient = models.ForeignKey(
         settings.AUTH_USER_MODEL,

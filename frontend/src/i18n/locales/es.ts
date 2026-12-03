@@ -222,6 +222,21 @@ export const es: Resources = {
     },
   },
   errors: {
+    shortlist_decided: "Esta terna ya se decidió.",
+    too_many_finalists: "La terna admite hasta tres finalistas.",
+    duplicate_finalist: "Cada finalista solo una vez.",
+    not_in_process: "Solo puedes elegir a personas que siguen en el proceso.",
+    clip_choice: "Elige hasta tres clips de esta persona.",
+    no_finalists: "Agrega al menos una persona finalista antes de compartir.",
+    not_a_finalist: "Elige a una de las personas finalistas.",
+    closure_incomplete:
+      "Indica para cada persona si recibe el mensaje de cierre o no.",
+    closure_both:
+      "Una persona quedó marcada con y sin mensaje. Elige una opción.",
+    closing_missing:
+      "Escribe el mensaje de cierre en el idioma de cada persona.",
+    unrendered_variable: "Reemplaza las {{variables}} antes de enviar.",
+    shortlist_expired: "El enlace de esta terna venció.",
     resume_reading: "Ya estamos leyendo este CV. Espera unos segundos.",
     no_questions:
       "Esta vacante aún no tiene preguntas. Agrégalas en su configuración.",
@@ -556,6 +571,7 @@ export const es: Resources = {
       clip: "Clips",
       interview: "Entrevistas",
       scorecard: "Scorecards",
+      shortlist: "Terna",
     },
     person: "Persona",
     everyone: "Todas las personas",
@@ -611,6 +627,11 @@ export const es: Resources = {
         corrected: "{actor} corrigió su scorecard de «{{title}}» de {subject}",
         due: "Faltan scorecards de «{{title}}» de {subject}",
       },
+      shortlist: {
+        shared: "{actor} compartió la terna de {subject}",
+        decided:
+          "{actor} decidió la terna de {subject}: {{sent}} con mensaje de cierre, {{skipped}} sin él",
+      },
       candidate: {
         viewed: "{actor} vio el perfil de {subject}",
         revealed:
@@ -638,6 +659,169 @@ export const es: Resources = {
         override_withdrawn:
           "{actor} volvió al veredicto de Terna en «{{requirement}}» de {subject}",
       },
+    },
+  },
+  terna: {
+    tab: "Terna",
+    title: "Terna",
+    eyebrow: "Terna",
+    caption_one: "Comparación de {{count}} finalista",
+    caption_other: "Comparación de {{count}} finalistas lado a lado",
+    print: "Imprimir",
+    empty: "La terna aún no tiene finalistas.",
+    emptyHint:
+      "Agrega hasta tres finalistas. Se comparan lado a lado con sus requisitos, scorecards, clips y tus notas.",
+    emptySlot: "Lugar libre",
+    outOfProcess: "Ya no está en el proceso",
+    blind: "Revisión ciega",
+    expired: "Este enlace venció",
+    expiredHint:
+      "Pide a la persona reclutadora que vuelva a compartir la terna.",
+    notShared: "La terna aún no se comparte",
+    notSharedHint:
+      "Cuando la persona reclutadora la comparta, te avisaremos y la verás aquí.",
+    notFound: "No encontramos esta terna",
+    notFoundHint:
+      "El enlace no existe o es de otra empresa. Revisa que estés en la empresa correcta.",
+    error: "No pudimos cargar la terna.",
+    status: {
+      draft: "Borrador: solo reclutamiento la ve hasta compartirla.",
+      shared:
+        "{{name}} la compartió con {{manager}} · el enlace vence el {{date}}",
+      team: "el equipo de la vacante",
+      expired:
+        "El enlace venció el {{date}}. Compártela de nuevo para abrirla.",
+      decided: "Decidida.",
+    },
+    sections: {
+      screening: "Requisitos",
+      scorecards: "Scorecards del panel",
+      clips: "Clips clave",
+      note: "Notas de reclutamiento",
+    },
+    screening: {
+      summary: "Resumen",
+      notReady: "Su screening aún no está listo.",
+      correctedBy: "{{name}}: «{{reason}}»",
+      more_one: "y {{count}} evidencia más en su perfil",
+      more_other: "y {{count}} evidencias más en su perfil",
+    },
+    scorecards: {
+      recommendations: "Recomendación",
+      owed: "Envía tu scorecard para ver los del resto del panel.",
+      none: "Aún no hay scorecards enviados.",
+      unscored: "Sin calificar",
+      range_one:
+        "Promedio {{average}} de 4, de {{low}} a {{high}}, con {{count}} calificación",
+      range_other:
+        "Promedio {{average}} de 4, de {{low}} a {{high}}, con {{count}} calificaciones",
+      spread_one: "{{low}}–{{high}} · {{count}} calificación",
+      spread_other: "{{low}}–{{high}} · {{count}} calificaciones",
+    },
+    clips: {
+      label: "Momentos elegidos",
+      none: "Sin clips.",
+      choose: "Elegir clips",
+      chooseLabel: "Hasta {{max}} clips",
+      noOptions:
+        "Esta persona no tiene clips. Créalos desde sus respuestas en el perfil.",
+      expired: "Vencido",
+      open: "Ver clip",
+    },
+    note: {
+      label: "Por qué está aquí",
+      none: "Sin notas.",
+      placeholder: "Por qué es finalista, qué confirmar con el hiring manager…",
+      edit: "Nota sobre {{name}}",
+    },
+    edit: {
+      add: "Agregar finalista",
+      slotHint_one: "Queda {{count}} lugar.",
+      slotHint_other: "Quedan {{count}} lugares.",
+      inProcess: "En el proceso",
+      nobodyLeft: "No hay más personas en el proceso.",
+      left: "Mover a {{name}} a la izquierda",
+      right: "Mover a {{name}} a la derecha",
+      remove: "Quitar a {{name}} de la terna",
+      removeTitle: "¿Quitar a {{name}} de la terna?",
+      removeHint:
+        "Su nota y los clips elegidos se pierden. Sigue en el proceso y puedes volver a agregarla.",
+      keep: "Conservar",
+      removeConfirm: "Quitar de la terna",
+    },
+    share: {
+      open: "Compartir",
+      again: "Compartir de nuevo",
+      title: "Compartir la terna",
+      description:
+        "{{name}} recibirá un aviso con el enlace. Solo lo abre el equipo de la vacante.",
+      noManager:
+        "Esta vacante no tiene hiring manager: copia el enlace y compártelo. Solo lo abre el equipo de la vacante.",
+      expiresIn: "Vence en",
+      action: "Crear enlace",
+      sharing: "Creando…",
+      link: "Enlace a la terna",
+      copy: "Copiar",
+      copied: "Copiado",
+      sentTo: "Avisamos a {{name}}. El enlace vence el {{date}}.",
+      until: "El enlace vence el {{date}}.",
+      done: "Listo",
+    },
+    decide: {
+      open: "Decidir",
+      title: "Elegir a la persona",
+      description:
+        "La persona elegida pasa a contratada. Tu motivo queda en el registro de la vacante.",
+      closeTitle: "Cerrar el proceso",
+      closeDescription:
+        "Para cada persona que sigue en el proceso, elige si recibe el mensaje de cierre o queda cerrada sin él.",
+      step: "Paso {{step}} de {{total}}",
+      who: "¿A quién eliges?",
+      why: "¿Por qué?",
+      whyPlaceholder:
+        "Lo que inclinó la decisión, con la evidencia de la terna…",
+      pickOne: "Elige a una de las personas finalistas.",
+      reasonRequired: "Escribe por qué: queda en el registro de la vacante.",
+      next: "Siguiente",
+      back: "Atrás",
+      cancel: "Cancelar",
+      others_one: "{{count}} persona sigue en el proceso",
+      others_other: "{{count}} personas siguen en el proceso",
+      nobody: "Nadie más sigue en el proceso.",
+      finalist: "Finalista",
+      closeFor: "Cierre para {{name}}",
+      send: "Con mensaje",
+      skip: "Sin mensaje",
+      email: "Mensaje de cierre",
+      variablesHint:
+        "Sale de la plantilla de descarte de tu empresa. {{variable}} se llena con el nombre de cada persona.",
+      summary: "Eliges a {{name}}.",
+      summarySend_one: "{{count}} persona recibirá el mensaje de cierre;",
+      summarySend_other: "{{count}} personas recibirán el mensaje de cierre;",
+      summarySend_zero: "Nadie recibirá mensaje de cierre;",
+      summarySkip_one: "{{count}} quedará cerrada sin mensaje.",
+      summarySkip_other: "{{count}} quedarán cerradas sin mensaje.",
+      summarySkip_zero: "nadie queda sin mensaje.",
+      confirm: "Decidir y cerrar",
+      inLanguage: "{{label}} ({{language}})",
+      deciding: "Decidiendo…",
+    },
+    decision: {
+      label: "Decisión",
+      headline: "{{name}} eligió a {{chosen}}",
+      chosenBadge: "Elegida",
+      closure:
+        "{{sent}} con mensaje de cierre · {{skipped}} cerradas sin mensaje",
+    },
+    membership: {
+      finalist: "Finalista {{position}} de {{total}}",
+      add: "Agregar a la terna",
+      full_one: "La terna ya tiene {{count}} finalista",
+      full_other: "La terna ya tiene {{count}} finalistas",
+      decided: "La terna ya se decidió",
+      notIn: "No es finalista",
+      notShared: "Aún no se comparte",
+      view: "Ver terna",
     },
   },
   calibration: {
@@ -1153,6 +1337,7 @@ export const es: Resources = {
     mention: "{actor} te mencionó en {candidate}",
     assigned: "{actor} te asignó para entrevistar a {candidate}",
     scorecard_due: "Tu scorecard de {candidate} sigue pendiente",
+    shortlist_shared: "{actor} te compartió la terna de {job}",
   },
   answers: {
     format: { text: "Texto", audio: "Audio", video: "Video" },
