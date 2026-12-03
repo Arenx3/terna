@@ -46,6 +46,10 @@ class EventType(models.TextChoices):
     CLIP_VIEWED = "clip.viewed", _("Answer clip viewed")
     SHORTLIST_SHARED = "shortlist.shared", _("Terna shared with the hiring manager")
     SHORTLIST_DECIDED = "shortlist.decided", _("Terna decided")
+    APPLICATION_AWAITING = (
+        "application.awaiting_response",
+        _("Candidate waiting on the team too long"),
+    )
     SCREENING_OVERRIDDEN = "screening.overridden", _("Screening verdict corrected")
     SCREENING_OVERRIDE_WITHDRAWN = (
         "screening.override_withdrawn",

@@ -68,7 +68,16 @@ class Application(TenantModel):
     """A candidate applying to one job. Applying again changes nothing."""
 
     class Source(models.TextChoices):
+        """Where the candidate found the job: the careers page itself, or a link
+        shared on a job board or by someone, tagged `?source=` (or `utm_source`)."""
+
         CAREERS = "careers", _("Careers page")
+        LINKEDIN = "linkedin", _("LinkedIn")
+        INDEED = "indeed", _("Indeed")
+        OCC = "occ", _("OCC Mundial")
+        COMPUTRABAJO = "computrabajo", _("Computrabajo")
+        REFERRAL = "referral", _("Referral")
+        OTHER = "other", _("Other")
 
     class RejectionReason(models.TextChoices):
         REQUIREMENTS = "requirements", _("Doesn't meet the requirements")
@@ -237,6 +246,7 @@ class Notification(TenantModel):
         ASSIGNED = "assigned", _("Assigned to interview")
         SCORECARD_DUE = "scorecard_due", _("Scorecard still owed")
         SHORTLIST_SHARED = "shortlist_shared", _("Terna shared with you")
+        AWAITING_RESPONSE = "awaiting_response", _("Candidate waiting on the team")
 
     recipient = models.ForeignKey(
         settings.AUTH_USER_MODEL,

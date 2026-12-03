@@ -57,6 +57,10 @@ class Company(models.Model):
     name = models.CharField(_("name"), max_length=200)
     # The company's address on its public careers page: /careers/<slug>.
     slug = models.SlugField(_("slug"), max_length=60, unique=True)
+    # A candidate waiting on the team for longer than this is flagged; 0 turns it off.
+    response_alert_days = models.PositiveSmallIntegerField(
+        _("days before a waiting candidate is flagged"), default=5
+    )
     created_at = models.DateTimeField(_("created at"), auto_now_add=True)
 
     # Row-level security on this table keys on the primary key, not on company_id.

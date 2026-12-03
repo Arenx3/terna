@@ -4,6 +4,44 @@
  */
 
 export interface paths {
+  "/api/analytics/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * @description Base for views over the active company's data: members only.
+     *
+     *     Events emitted during the request are attributed to the caller.
+     */
+    get: operations["analytics_retrieve"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/analytics/alerts/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** @description How long a candidate may wait on the team before admins and recruiters hear. */
+    put: operations["analytics_alerts_update"]
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/api/answers/{token}/": {
     parameters: {
       query?: never
@@ -1751,6 +1789,34 @@ export interface components {
       full_name?: string
       password?: string
     }
+    AlertSettings: {
+      /** @description Days a candidate may wait; 0 turns alerts off. */
+      days: number
+    }
+    AlertSettingsRequest: {
+      /** @description Days a candidate may wait; 0 turns alerts off. */
+      days: number
+    }
+    Analytics: {
+      period: components["schemas"]["AnalyticsPeriod"]
+      /** Format: uuid */
+      job: string | null
+      applications: number
+      hires: number
+      time_to_hire: components["schemas"]["Duration"]
+      funnel: components["schemas"]["FunnelStep"][]
+      stages: components["schemas"]["StageTime"][]
+      sources: components["schemas"]["SourceResult"][]
+      formats: components["schemas"]["FormatResult"][]
+      waiting: components["schemas"]["Waiting"]
+    }
+    AnalyticsPeriod: {
+      days: number
+      /** Format: date-time */
+      since: string
+      /** Format: date-time */
+      until: string
+    }
     /**
      * @description An answer. Recordings come with short-lived links: the file as recorded
      *     (`media_url`) and, once processed, HLS to stream (`stream_url`, video) or AAC
@@ -1898,6 +1964,8 @@ export interface components {
       phone: string
       /** @default  */
       website: string
+      /** @default  */
+      source: string
     }
     AuditEvent: {
       readonly id: number
@@ -2222,6 +2290,14 @@ export interface components {
       subject: string
       body: string
     }
+    Duration: {
+      /** @description How many it rests on. */
+      n: number
+      /** Format: double */
+      median_days: number | null
+      /** Format: double */
+      p75_days: number | null
+    }
     EmailMessage: {
       readonly id: number
       readonly kind: components["schemas"]["TemplateKindEnum"]
@@ -2310,6 +2386,7 @@ export interface components {
      *     * `clip.viewed` - Answer clip viewed
      *     * `shortlist.shared` - Terna shared with the hiring manager
      *     * `shortlist.decided` - Terna decided
+     *     * `application.awaiting_response` - Candidate waiting on the team too long
      *     * `screening.overridden` - Screening verdict corrected
      *     * `screening.override_withdrawn` - Screening correction withdrawn
      * @enum {string}
@@ -2351,6 +2428,7 @@ export interface components {
       | "clip.viewed"
       | "shortlist.shared"
       | "shortlist.decided"
+      | "application.awaiting_response"
       | "screening.overridden"
       | "screening.override_withdrawn"
     Evidence: {
@@ -2419,12 +2497,41 @@ export interface components {
       kind: string
       name: string
     }
+    FormatResult: {
+      format: components["schemas"]["AnswerFormatEnum"]
+      /** @description Questions asked that allowed this format. */
+      offered: number
+      /** @description Of those, answered (in any format). */
+      answered: number
+      /** @description Answers given in this format. */
+      chosen: number
+    }
     FoundTerm: {
       /** @description As the requirement writes it. */
       term: string
       /** @description As the résumé writes it: an alias, maybe. */
       matched: string
     }
+    FunnelStep: {
+      kind: components["schemas"]["FunnelStepKindEnum"]
+      /** @description Got to this stage, or a later one. */
+      reached: number
+      /**
+       * Format: double
+       * @description Share of the previous stage's that got here.
+       */
+      conversion: number | null
+    }
+    /**
+     * @description * `applied` - applied
+     *     * `screening` - screening
+     *     * `interview` - interview
+     *     * `offer` - offer
+     *     * `hired` - hired
+     * @enum {string}
+     */
+    FunnelStepKindEnum:
+      "applied" | "screening" | "interview" | "offer" | "hired"
     Health: {
       status: components["schemas"]["HealthStatusEnum"]
       checks: {
@@ -2751,10 +2858,15 @@ export interface components {
      *     * `assigned` - Assigned to interview
      *     * `scorecard_due` - Scorecard still owed
      *     * `shortlist_shared` - Terna shared with you
+     *     * `awaiting_response` - Candidate waiting on the team
      * @enum {string}
      */
     NotificationKindEnum:
-      "mention" | "assigned" | "scorecard_due" | "shortlist_shared"
+      | "mention"
+      | "assigned"
+      | "scorecard_due"
+      | "shortlist_shared"
+      | "awaiting_response"
     /** @enum {unknown} */
     NullEnum: null
     OtherApplication: {
@@ -3561,9 +3673,29 @@ export interface components {
     }
     /**
      * @description * `careers` - Careers page
+     *     * `linkedin` - LinkedIn
+     *     * `indeed` - Indeed
+     *     * `occ` - OCC Mundial
+     *     * `computrabajo` - Computrabajo
+     *     * `referral` - Referral
+     *     * `other` - Other
      * @enum {string}
      */
-    SourceEnum: "careers"
+    SourceEnum:
+      | "careers"
+      | "linkedin"
+      | "indeed"
+      | "occ"
+      | "computrabajo"
+      | "referral"
+      | "other"
+    SourceResult: {
+      source: components["schemas"]["SourceEnum"]
+      applications: number
+      /** @description Got to an interview, or further. */
+      interviews: number
+      hires: number
+    }
     Stage: {
       id?: number | null
       /** @default  */
@@ -3597,6 +3729,23 @@ export interface components {
       /** @default false */
       invites_to_answer: boolean
     }
+    StageTime: {
+      /** @description How many it rests on. */
+      n: number
+      /** Format: double */
+      median_days: number | null
+      /** Format: double */
+      p75_days: number | null
+      kind: components["schemas"]["StageTimeKindEnum"]
+    }
+    /**
+     * @description * `applied` - applied
+     *     * `screening` - screening
+     *     * `interview` - interview
+     *     * `offer` - offer
+     * @enum {string}
+     */
+    StageTimeKindEnum: "applied" | "screening" | "interview" | "offer"
     /**
      * @description * `received` - received
      *     * `in_review` - in_review
@@ -3769,6 +3918,26 @@ export interface components {
       summary: string
       ratings: components["schemas"]["Rating"][]
     }
+    Waiting: {
+      /** @description The company's limit; 0 when alerts are off. */
+      days: number
+      count: number
+      /** @description The longest waits first. */
+      items: components["schemas"]["WaitingCandidate"][]
+      can_configure: boolean
+    }
+    WaitingCandidate: {
+      application: number
+      candidate: string
+      /** Format: uuid */
+      job_id: string
+      job_title: string
+      /**
+       * Format: date-time
+       * @description The candidate's last move.
+       */
+      since: string
+    }
     Weights: {
       must: number
       nice: number
@@ -3800,6 +3969,54 @@ export interface components {
 }
 export type $defs = Record<string, never>
 export interface operations {
+  analytics_retrieve: {
+    parameters: {
+      query?: {
+        days?: 180 | 30 | 365 | 90
+        /** @description One job's figures. */
+        job?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Analytics"]
+        }
+      }
+    }
+  }
+  analytics_alerts_update: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AlertSettingsRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["AlertSettingsRequest"]
+        "multipart/form-data": components["schemas"]["AlertSettingsRequest"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["AlertSettings"]
+        }
+      }
+    }
+  }
   answers_retrieve: {
     parameters: {
       query?: never

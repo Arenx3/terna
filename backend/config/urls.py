@@ -30,6 +30,7 @@ urlpatterns = [
     path("api/", include("interviews.urls")),
     path("api/", include("scorecards.urls")),
     path("api/", include("shortlists.urls")),
+    path("api/", include("analytics.urls")),
     path(
         "api/media/<str:token>/master.m3u8",
         no_transaction(answer_views.stream_master),

@@ -75,6 +75,11 @@ class ApplySerializer(serializers.Serializer):
     phone = serializers.CharField(max_length=40, required=False, allow_blank=True, default="")
     # Left empty by people; filled by bots that complete every field.
     website = serializers.CharField(required=False, allow_blank=True, default="")
+    # Where the link came from (`?source=` or `utm_source`); unknown ones count as other.
+    source = serializers.CharField(required=False, allow_blank=True, default="", max_length=60)
+
+    def validate_source(self, value: str) -> str:
+        return services.source_of(value)
 
     def validate_notice_version(self, value: str) -> str:
         if value != services.PRIVACY_NOTICE_VERSION:
@@ -142,6 +147,7 @@ class ApplyView(OpenJobView):
                         language=getattr(request, "LANGUAGE_CODE", "es")[:2],
                         ip_address=BaseThrottle().get_ident(request),
                         user_agent=request.headers.get("User-Agent", ""),
+                        source=data["source"],
                     ),
                     data["upload"],
                 )

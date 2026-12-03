@@ -3,6 +3,7 @@ import {
   BriefcaseBusinessIcon,
   CalendarClockIcon,
   ScaleIcon,
+  ChartColumnIcon,
   HouseIcon,
   MailIcon,
   LanguagesIcon,
@@ -96,6 +97,12 @@ export function CommandMenu({
               <CommandItem onSelect={() => run(() => navigate("/jobs"))}>
                 <BriefcaseBusinessIcon aria-hidden="true" />
                 <Label>{t("nav.jobs")}</Label>
+              </CommandItem>
+            ) : null}
+            {canSeeJobs ? (
+              <CommandItem onSelect={() => run(() => navigate("/analytics"))}>
+                <ChartColumnIcon aria-hidden="true" />
+                <Label>{t("nav.analytics")}</Label>
               </CommandItem>
             ) : null}
             <CommandItem onSelect={() => run(() => navigate("/availability"))}>

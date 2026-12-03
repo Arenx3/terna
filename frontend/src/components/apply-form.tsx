@@ -8,7 +8,7 @@ import {
 } from "lucide-react"
 import { useEffect, useId, useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
-import { Link } from "react-router"
+import { Link, useSearchParams } from "react-router"
 
 import {
   applyFormQuery,
@@ -68,6 +68,9 @@ export function ApplyForm({
 }) {
   const { t, i18n } = useTranslation()
   const form = useQuery(applyFormQuery(slug, jobId))
+  // A link shared on a job board says where it was shared: ?source= or utm_source.
+  const [params] = useSearchParams()
+  const source = params.get("source") ?? params.get("utm_source") ?? ""
   const ids = {
     name: useId(),
     email: useId(),
@@ -155,6 +158,7 @@ export function ApplyForm({
         email,
         phone: String(values.get("phone") ?? "").trim(),
         website: String(values.get("website") ?? ""),
+        source,
       })
       setDone({ name: fullName.split(" ")[0] ?? fullName, email })
     } catch (error) {
