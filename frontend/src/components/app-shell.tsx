@@ -3,6 +3,7 @@ import {
   BriefcaseBusinessIcon,
   CalendarClockIcon,
   ScaleIcon,
+  ChartColumnIcon,
   HouseIcon,
   MailIcon,
   ScrollTextIcon,
@@ -124,6 +125,13 @@ export function AppShell() {
                     to="/jobs"
                     icon={BriefcaseBusinessIcon}
                     label={t("nav.jobs")}
+                  />
+                ) : null}
+                {canSeeJobs ? (
+                  <NavItem
+                    to="/analytics"
+                    icon={ChartColumnIcon}
+                    label={t("nav.analytics")}
                   />
                 ) : null}
                 <NavItem

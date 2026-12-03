@@ -29,6 +29,8 @@ class Command(BaseCommand):
         self.ensure_cors()
         if env_bool("DEMO_DATA", True):
             call_command("seed_demo")
+        # History from before analytics existed: projected once, from the audit log.
+        call_command("rebuild_analytics", if_empty=True)
 
     def ensure_app_role(self) -> None:
         role = settings.DATABASE_APP_ROLE

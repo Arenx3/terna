@@ -109,6 +109,14 @@ Django Channels with the Redis channel layer. Each company and each job has its 
 - Deciding is one transaction: the chosen finalist moves to hired, and everyone else still in the process moves to rejected (*another candidate was chosen*). The request must name each of them, either to get the closing email or to be closed without one; anyone left out refuses the decision. The closing email starts from the company's rejection template in each person's language, is edited once, filled in per person and scheduled. Events `shortlist.shared` and `shortlist.decided` carry who was put forward and how many were closed each way.
 - The page prints on light paper with the workspace around it hidden.
 
+## Analytics
+
+- Figures come from tables a worker keeps, never from the operational tables on each visit. An outbox consumer projects the events that move a candidate into `ApplicationFact` (source, when they applied, the furthest stage reached, the outcome, the candidate's and the team's last move), `StageVisit` (each stretch in a stage) and `QuestionAsk` (each question put to a candidate, in the formats it allowed, and how it was answered). Every update is idempotent, so a redelivered event changes nothing, and only the latest stage move decides an outcome even if an older one arrives late. `manage.py rebuild_analytics` replays the audit log into fresh tables; the bootstrap runs it once for history from before analytics existed.
+- Definitions, for a period and optionally one job: applications received in it; time to hire for hires in it (median and p75, PostgreSQL's `percentile_cont`); the funnel as how many of the period's applications reached each stage or a later one, and the share of the previous stage's; time in each stage from the visits that ended in it; results by source; and, per answer format, the share answered of the questions that allowed it.
+- Sources: the careers page by default, or the tag of the link someone applied from (`?source=` or `utm_source`), mapped to known boards (LinkedIn, Indeed, OCC Mundial, Computrabajo, referrals) or *other*. Free text is never stored as typed.
+- A candidate whose last move was theirs (applying, sending answers) and who hasn't heard from the team (a move, an email, an invitation, an interview) for longer than the company's limit is flagged. An hourly task tells admins and recruiters once per wait, as a notification, and the page lists them longest first. Admins set the limit; 0 turns it off.
+- Charts follow one method: a single ink, thin bars from one baseline, values printed beside the marks, a hover readout, and the same figures as a data table, which screen readers always get and anyone can switch to.
+
 ## Local AI
 
 | Task | Tool | Notes |
@@ -152,6 +160,7 @@ Models are downloaded once into a dedicated volume. No external API is called. T
 | Async answers | `Answer` (text, voice or video), `TranscriptSegment`, `Clip` |
 | Decision | `Schedule`, `TimeOff`, `Interview`, `PanelSeat`, `Scorecard`, `Shortlist`, `Finalist` |
 | Collaboration | `Comment`, `Notification` |
+| Analytics | `ApplicationFact`, `StageVisit`, `QuestionAsk` (projections, rebuilt from the audit log) |
 | Platform | `OutboxEvent`, `AuditEvent`, `EmailTemplate` |
 | Privacy | `ConsentRecord`, `RetentionPolicy`, `DataRequest` |
 

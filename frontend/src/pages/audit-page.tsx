@@ -371,6 +371,8 @@ function Entry({ entry }: { entry: AuditEvent }) {
     job: typeof payload.job_title === "string" ? payload.job_title : "",
     // A decided terna: how many were closed with the message, and without.
     sent: Number((entry.payload as { sent?: number } | null)?.sent ?? 0),
+    // A candidate waiting on the team: for how long the company allows.
+    days: Number((entry.payload as { days?: number } | null)?.days ?? 0),
     skipped: Number(
       (entry.payload as { skipped?: number } | null)?.skipped ?? 0
     ),

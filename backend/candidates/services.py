@@ -51,6 +51,29 @@ class Applicant:
     language: str
     ip_address: str | None
     user_agent: str
+    source: str = Application.Source.CAREERS
+
+
+SOURCE_ALIASES = {
+    "linkedin.com": "linkedin",
+    "lnkd.in": "linkedin",
+    "indeed.com": "indeed",
+    "occ.com.mx": "occ",
+    "occmundial": "occ",
+    "computrabajo.com": "computrabajo",
+    "referido": "referral",
+    "referencia": "referral",
+}
+
+
+def source_of(value: str) -> str:
+    """The source a link was tagged with, as one of ours. Untagged is the careers
+    page; a tag we don't know is "other", never stored as typed."""
+    tag = value.strip().lower()
+    if not tag:
+        return Application.Source.CAREERS
+    tag = SOURCE_ALIASES.get(tag, tag)
+    return tag if tag in Application.Source.values else Application.Source.OTHER
 
 
 def form_token(job: Job) -> str:
@@ -136,6 +159,7 @@ def apply(job: Job, applicant: Applicant, ticket: str) -> tuple[Application, boo
                 candidate=candidate,
                 stage=job.stages.order_by("position").first(),
                 resume=resume,
+                source=applicant.source,
             )
             ConsentRecord.objects.create(
                 candidate=candidate,
@@ -150,7 +174,15 @@ def apply(job: Job, applicant: Applicant, ticket: str) -> tuple[Application, boo
                 entity_type="application",
                 entity_id=application.id,
                 label=job.title,
-                payload={"job_id": str(job.id)},
+                payload={
+                    "job_id": str(job.id),
+                    "source": application.source,
+                    "stage": {
+                        "id": application.stage_id,
+                        "kind": application.stage.kind,
+                        "name": application.stage.name,
+                    },
+                },
                 # Candidates have no account: the event names them, without a user id.
                 actor=SimpleNamespace(id=None, full_name=candidate.full_name),
             )

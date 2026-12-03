@@ -86,6 +86,9 @@ def notify(event: OutboxEvent) -> None:
     elif event.type == EventType.SHORTLIST_SHARED:
         kind, recipients = Notification.Kind.SHORTLIST_SHARED, event.payload.get("notify", [])
         comment_id = None
+    elif event.type == EventType.APPLICATION_AWAITING:
+        kind, recipients = Notification.Kind.AWAITING_RESPONSE, event.payload.get("notify", [])
+        comment_id = None
     else:
         return
     # A terna is about a job: its notification points at the first finalist.
