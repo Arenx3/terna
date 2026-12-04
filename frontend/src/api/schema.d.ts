@@ -926,6 +926,40 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/api/data-requests/confirm/{token}/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description The link in the confirmation email: the request counts from here. */
+    post: operations["data_requests_confirm_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/data-requests/export/{token}/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description The export's link: straight to storage, while it lasts. */
+    get: operations["data_requests_export_retrieve"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/api/email-templates/": {
     parameters: {
       query?: never
@@ -1662,6 +1696,24 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/api/portal/{token}/requests/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description The person's requests about their data, and a way to make one. */
+    get: operations["portal_requests_list"]
+    put?: never
+    /** @description The person's requests about their data, and a way to make one. */
+    post: operations["portal_requests_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/api/privacy/": {
     parameters: {
       query?: never
@@ -1695,6 +1747,107 @@ export interface paths {
     put?: never
     /** @description Publish a new version. Candidates applying from now on accept this one. */
     post: operations["privacy_notice_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/privacy/requests/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description Confirmed requests: open ones first, soonest deadline first. */
+    get: operations["privacy_requests_list"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/privacy/requests/{id}/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * @description Base for views over the active company's data: members only.
+     *
+     *     Events emitted during the request are attributed to the caller.
+     */
+    get: operations["privacy_requests_retrieve"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/privacy/requests/{id}/reject/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * @description Base for views over the active company's data: members only.
+     *
+     *     Events emitted during the request are attributed to the caller.
+     */
+    post: operations["privacy_requests_reject_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/privacy/requests/{id}/resolve/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * @description Base for views over the active company's data: members only.
+     *
+     *     Events emitted during the request are attributed to the caller.
+     */
+    post: operations["privacy_requests_resolve_create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/privacy/requests/{id}/start/": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * @description Base for views over the active company's data: members only.
+     *
+     *     Events emitted during the request are attributed to the caller.
+     */
+    post: operations["privacy_requests_start_create"]
     delete?: never
     options?: never
     head?: never
@@ -2102,6 +2255,11 @@ export interface components {
       company: components["schemas"]["PublicCompany"]
       jobs: components["schemas"]["PublicJobSummary"][]
     }
+    ChangesRequest: {
+      full_name?: string
+      email?: string
+      phone?: string
+    }
     /**
      * @description A clip as the team opens it: the answer's media and transcript, from `start` to
      *     `end`. In a blind review, nothing to play and the text redacted.
@@ -2229,6 +2387,13 @@ export interface components {
       /** @description Every score behind the average. */
       ratings: components["schemas"]["ScoreWithEvidence"][]
     }
+    Confirmed: {
+      reference: string
+      kind: components["schemas"]["DataRequestKindEnum"]
+      company: string
+      /** Format: date */
+      due_on: string | null
+    }
     /**
      * @description * `application/pdf` - application/pdf
      *     * `application/vnd.openxmlformats-officedocument.wordprocessingml.document` - application/vnd.openxmlformats-officedocument.wordprocessingml.document
@@ -2303,6 +2468,25 @@ export interface components {
       readonly name: string
       readonly slug: string
     }
+    /**
+     * @description * `access` - Access
+     *     * `rectification` - Rectification
+     *     * `cancellation` - Cancellation (erasure)
+     *     * `opposition` - Opposition
+     * @enum {string}
+     */
+    DataRequestKindEnum:
+      "access" | "rectification" | "cancellation" | "opposition"
+    /**
+     * @description * `unconfirmed` - Waiting for the email confirmation
+     *     * `received` - Received
+     *     * `in_progress` - In progress
+     *     * `resolved` - Resolved
+     *     * `rejected` - Rejected
+     * @enum {string}
+     */
+    DataRequestStatusEnum:
+      "unconfirmed" | "received" | "in_progress" | "resolved" | "rejected"
     /**
      * @description * `1` - 1
      *     * `7` - 7
@@ -2467,6 +2651,10 @@ export interface components {
      *     * `privacy.notice_published` - Privacy notice published
      *     * `privacy.purge_scheduled` - Purge announced
      *     * `privacy.purged` - Candidates' personal data purged
+     *     * `data_request.received` - Data request received
+     *     * `data_request.resolved` - Data request resolved
+     *     * `data_request.rejected` - Data request rejected
+     *     * `data_request.due_soon` - Data request close to its deadline
      *     * `screening.overridden` - Screening verdict corrected
      *     * `screening.override_withdrawn` - Screening correction withdrawn
      * @enum {string}
@@ -2515,6 +2703,10 @@ export interface components {
       | "privacy.notice_published"
       | "privacy.purge_scheduled"
       | "privacy.purged"
+      | "data_request.received"
+      | "data_request.resolved"
+      | "data_request.rejected"
+      | "data_request.due_soon"
       | "screening.overridden"
       | "screening.override_withdrawn"
     Evidence: {
@@ -2647,6 +2839,32 @@ export interface components {
     Inbox: {
       unread: number
       items: components["schemas"]["Notification"][]
+    }
+    InboxRequest: {
+      id: number
+      reference: string
+      kind: components["schemas"]["DataRequestKindEnum"]
+      status: components["schemas"]["DataRequestStatusEnum"]
+      details: string
+      /** Format: date-time */
+      created_at: string
+      /** Format: date-time */
+      received_at: string | null
+      /** Format: date */
+      lfpdppp_due: string | null
+      /** Format: date */
+      gdpr_due: string | null
+      /** Format: date */
+      due_on: string | null
+      /** @description Negative: overdue. */
+      days_left: number | null
+      /** Format: date-time */
+      resolved_at: string | null
+      resolved_by_name: string
+      resolution: string
+      export_url: string | null
+      /** @description Null once their data is erased. */
+      person: components["schemas"]["RequestPerson"] | null
     }
     Interview: {
       /** Format: uuid */
@@ -2934,6 +3152,11 @@ export interface components {
       /** Format: date-time */
       window_ends_at: string
     }
+    NewRequestRequest: {
+      kind: components["schemas"]["DataRequestKindEnum"]
+      /** @default  */
+      details: string
+    }
     Notice: {
       version: string
       /** @description False: Terna's default notice. */
@@ -2970,6 +3193,8 @@ export interface components {
      *     * `shortlist_shared` - Terna shared with you
      *     * `awaiting_response` - Candidate waiting on the team
      *     * `purge_scheduled` - Candidates' data about to be purged
+     *     * `data_request` - Data request received
+     *     * `data_request_due` - Data request close to its deadline
      * @enum {string}
      */
     NotificationKindEnum:
@@ -2979,6 +3204,8 @@ export interface components {
       | "shortlist_shared"
       | "awaiting_response"
       | "purge_scheduled"
+      | "data_request"
+      | "data_request_due"
     /** @enum {unknown} */
     NullEnum: null
     OtherApplication: {
@@ -3176,6 +3403,18 @@ export interface components {
     PortalJob: {
       title: string
       language: string
+    }
+    PortalRequest: {
+      reference: string
+      kind: components["schemas"]["DataRequestKindEnum"]
+      status: components["schemas"]["DataRequestStatusEnum"]
+      /** Format: date-time */
+      created_at: string
+      /** Format: date */
+      due_on: string | null
+      resolution: string
+      /** @description While the export lasts. */
+      export_url: string | null
     }
     PortalSlots: {
       starts: string[]
@@ -3466,6 +3705,9 @@ export interface components {
       | "address"
       | "location"
       | "school"
+    RejectRequest: {
+      reason: string
+    }
     /**
      * @description * `requirements` - Doesn't meet the requirements
      *     * `other_candidate` - Another candidate was chosen
@@ -3482,6 +3724,21 @@ export interface components {
       | "no_response"
       | "compensation"
       | "other"
+    RequestApplication: {
+      id: number
+      /** Format: uuid */
+      job_id: string
+      job_title: string
+      stage_kind: string
+      hold_reason: string
+    }
+    RequestPerson: {
+      full_name: string
+      /** Format: email */
+      email: string
+      phone: string
+      applications: components["schemas"]["RequestApplication"][]
+    }
     Requirement: {
       id?: number | null
       text: string
@@ -3517,6 +3774,11 @@ export interface components {
       override: components["schemas"]["OverrideResult"] | null
       signals: components["schemas"]["Signals"] | null
       evidence: components["schemas"]["Evidence"][]
+    }
+    ResolveRequest: {
+      /** @default  */
+      note: string
+      changes?: components["schemas"]["ChangesRequest"]
     }
     ResumeFile: {
       /** File name */
@@ -5491,6 +5753,47 @@ export interface operations {
       }
     }
   }
+  data_requests_confirm_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["Confirmed"]
+        }
+      }
+    }
+  }
+  data_requests_export_retrieve: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No response body */
+      302: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
   email_templates_list: {
     parameters: {
       query?: never
@@ -6660,6 +6963,54 @@ export interface operations {
       }
     }
   }
+  portal_requests_list: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortalRequest"][]
+        }
+      }
+    }
+  }
+  portal_requests_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewRequestRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["NewRequestRequest"]
+        "multipart/form-data": components["schemas"]["NewRequestRequest"]
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortalRequest"]
+        }
+      }
+    }
+  }
   privacy_retrieve: {
     parameters: {
       query?: never
@@ -6725,6 +7076,121 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["Notice"]
+        }
+      }
+    }
+  }
+  privacy_requests_list: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["InboxRequest"][]
+        }
+      }
+    }
+  }
+  privacy_requests_retrieve: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["InboxRequest"]
+        }
+      }
+    }
+  }
+  privacy_requests_reject_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RejectRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["RejectRequest"]
+        "multipart/form-data": components["schemas"]["RejectRequest"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["InboxRequest"]
+        }
+      }
+    }
+  }
+  privacy_requests_resolve_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["ResolveRequest"]
+        "application/x-www-form-urlencoded": components["schemas"]["ResolveRequest"]
+        "multipart/form-data": components["schemas"]["ResolveRequest"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["InboxRequest"]
+        }
+      }
+    }
+  }
+  privacy_requests_start_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["InboxRequest"]
         }
       }
     }

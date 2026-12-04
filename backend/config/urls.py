@@ -28,6 +28,7 @@ urlpatterns = [
     path("api/careers/", include("privacy.public_urls")),
     path("api/answers/", include("answers.public_urls")),
     path("api/portal/", include("candidates.portal_urls")),
+    path("api/data-requests/", include("privacy.request_urls")),
     path("api/", include("interviews.urls")),
     path("api/", include("scorecards.urls")),
     path("api/", include("shortlists.urls")),

@@ -157,6 +157,8 @@ REST_FRAMEWORK = {
         "apply": env("APPLY_RATE", "20/hour"),
         # Emailing someone the link to their portal, per visitor IP.
         "portal_link": env("PORTAL_LINK_RATE", "10/hour"),
+        # Data requests from a portal, per visitor IP.
+        "data_request": env("DATA_REQUEST_RATE", "10/hour"),
         # Searching answers, per person: each new text asks the ml worker once.
         "answers_search": "120/min",
     },
@@ -221,6 +223,8 @@ SPECTACULAR_SETTINGS = {
         "EventTypeEnum": "events.models.EventType",
         "SalaryPeriodEnum": "jobs.models.Job.SalaryPeriod",
         "RejectionReasonEnum": "candidates.models.Application.RejectionReason",
+        "DataRequestKindEnum": "privacy.models.DataRequest.Kind",
+        "DataRequestStatusEnum": "privacy.models.DataRequest.Status",
         "TemplateKindEnum": "messaging.models.TemplateKind",
         "EmailStatusEnum": "messaging.models.EmailMessage.Status",
         "ExtractionStatusEnum": "screening.models.ResumeExtraction.Status",
@@ -282,6 +286,7 @@ CELERY_BEAT_SCHEDULE: dict = {
     "remind-scorecards": {"task": "scorecards.tasks.remind_scorecards", "schedule": 600.0},
     "alert-waiting": {"task": "analytics.tasks.alert_waiting", "schedule": 3600.0},
     # Daily, at night (UTC 08:00 is 02:00 in Mexico City).
+    "watch-data-requests": {"task": "privacy.tasks.watch_requests", "schedule": 3600.0},
     "purge-expired": {"task": "privacy.tasks.purge_expired", "schedule": crontab(hour=8, minute=0)},
     # Résumés that were never read (or whose worker died) are read again.
     "recover-resume-extractions": {

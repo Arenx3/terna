@@ -20,6 +20,7 @@ export const AUDIT_AREAS = [
   "scorecard",
   "shortlist",
   "privacy",
+  "data_request",
   "member",
   "invitation",
 ] as const

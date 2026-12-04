@@ -56,6 +56,10 @@ class EventType(models.TextChoices):
     PRIVACY_NOTICE_PUBLISHED = "privacy.notice_published", _("Privacy notice published")
     PRIVACY_PURGE_SCHEDULED = "privacy.purge_scheduled", _("Purge announced")
     PRIVACY_PURGED = "privacy.purged", _("Candidates' personal data purged")
+    DATA_REQUEST_RECEIVED = "data_request.received", _("Data request received")
+    DATA_REQUEST_RESOLVED = "data_request.resolved", _("Data request resolved")
+    DATA_REQUEST_REJECTED = "data_request.rejected", _("Data request rejected")
+    DATA_REQUEST_DUE = "data_request.due_soon", _("Data request close to its deadline")
     SCREENING_OVERRIDDEN = "screening.overridden", _("Screening verdict corrected")
     SCREENING_OVERRIDE_WITHDRAWN = (
         "screening.override_withdrawn",

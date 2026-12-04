@@ -254,6 +254,8 @@ class Notification(TenantModel):
         SHORTLIST_SHARED = "shortlist_shared", _("Terna shared with you")
         AWAITING_RESPONSE = "awaiting_response", _("Candidate waiting on the team")
         PURGE_SCHEDULED = "purge_scheduled", _("Candidates' data about to be purged")
+        DATA_REQUEST = "data_request", _("Data request received")
+        DATA_REQUEST_DUE = "data_request_due", _("Data request close to its deadline")
 
     recipient = models.ForeignKey(
         settings.AUTH_USER_MODEL,
