@@ -10,7 +10,7 @@ All AI runs on your own machine. No API keys, no external accounts, no cost.
 
 [Leer en español](README.es.md)
 
-> **Status:** in development, Phase 5 (decision and product). The features below are the roadmap. Each one is checked off as it ships.
+> **Status:** all five phases have shipped. Everything below runs today, on your machine.
 
 ## Why
 
@@ -67,7 +67,7 @@ Details in [docs/architecture.md](docs/architecture.md).
 - [x] **Phase 2, Core ATS:** jobs with requirements and stages, public careers page, applications, real-time kanban pipeline, candidate profile, email, audit log
 - [x] **Phase 3, Explainable screening:** résumé parsing, personal data redaction, requirement matching with evidence, recruiter overrides, blind review, matching quality measured in CI ([how](docs/evaluation.md))
 - [x] **Phase 4, Async screening:** per-job questions answered in text, voice or video, in-browser recorder, resumable uploads, transcription, search and clips
-- [ ] **Phase 5, Decision and product:** interview scheduling, calibrated scorecards, the Terna view, analytics, candidate portal, privacy requests, demo data
+- [x] **Phase 5, Decision and product:** interview scheduling, calibrated scorecards, the Terna view, analytics, candidate portal, privacy requests, demo data
 
 Progress is tracked in the [milestones](https://github.com/Arenx3/terna/milestones).
 
@@ -81,9 +81,9 @@ docker compose up -d --build --wait
 
 No accounts, API keys or `.env` needed. Secrets are generated on first start and kept in the `terna_secrets` volume. To change a default (ports, email or storage provider), copy `.env.example` to `.env`.
 
-The first start also adds demo data: two fictional companies with a team and a few jobs. Sign in as **ana@acme.mx** with the password **terna-demo-2026**. Set `DEMO_DATA=false` for a real deployment.
+The first start also adds demo data: two fictional companies, and the whole hiring journey at one of them ([try it](#try-it-in-5-minutes)). Sign in as **ana@acme.example** with the password **terna-demo-2026**. Set `DEMO_DATA=false` for a real deployment.
 
-**Requirements:** Docker with Compose v2.24 or later. Give Docker at least 8 GB of memory: the local AI models in later phases need it.
+**Requirements:** Docker with Compose v2.24 or later. Give Docker at least 8 GB of memory: the local AI models need it.
 
 | URL | What |
 |---|---|
@@ -101,7 +101,33 @@ docker compose exec backend sh -c 'cat /run/secrets/storage_access_key; echo; ca
 
 Stop with `docker compose down`. Add `-v` to also delete the data and the generated secrets.
 
-The stack runs today; product features land phase by phase.
+## Try it in 5 minutes
+
+After `docker compose up`, the demo tells the whole hiring journey at **Acme Industrial**. Everyone in it is fictional, and so are the companies, schools and voices. Sign in at http://localhost:8080 with the password **terna-demo-2026** as:
+
+| Who | Email | Sees |
+|---|---|---|
+| Ana Pérez, admin | ana@acme.example | everything |
+| Luis Hernández, recruiter | luis@acme.example | jobs and candidates |
+| Marta Gómez, hiring manager | marta@acme.example | her jobs, and the terna shared with her |
+| Diego Ramírez, interviewer | diego@acme.example | the candidates he interviews |
+
+A guided tour, as Ana:
+
+1. **Jobs → Senior Backend Engineer.** The board shows each candidate's must-haves met at a glance; open one to see every requirement with the résumé lines behind it.
+2. **Answers.** Mateo answered on video and Valentina by voice: their recordings are made, processed and transcribed on your machine in the first few minutes. Search "Kubernetes" to jump to the second it was said, and play Mateo's clip.
+3. **Interviews and scorecards.** Six candidates had their technical interview, each scored by a three-person panel in writing. Valentina meets the hiring manager in three days; Paula still has to pick a time.
+4. **Calibration.** Diego scores, on average, a full point below the rest of the panel, with every score behind it.
+5. **Terna.** Three finalists side by side, already shared with Marta. Decide, and close the process for everyone else, with or without a message.
+6. **Analytics.** Six months of a closed Customer Success search: conversion between stages, time in each stage, which sources brought the hire, and who is waiting on the team.
+7. **Privacy.** Camila asked for a copy of her data and the legal deadline is close; two year-old applications are about to be purged.
+8. **The candidate's side.** The careers page is at http://localhost:8080/careers/acme-industrial. Apply, then open the emails in Mailpit (http://localhost:8025): the portal link, the answers invitation, the interview invite.
+
+| Dark | Light |
+|---|---|
+| ![The Terna view](docs/screenshots/tour/terna-dark.png) | ![The Terna view](docs/screenshots/tour/terna-light.png) |
+| ![Analytics](docs/screenshots/tour/analytics-dark.png) | ![Analytics](docs/screenshots/tour/analytics-light.png) |
+| ![The board](docs/screenshots/tour/board-dark.png) | ![The board](docs/screenshots/tour/board-light.png) |
 
 ## Development
 

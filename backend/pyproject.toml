@@ -85,6 +85,8 @@ allowed-confusables = ["–", "’"]
 "**/migrations/**" = ["RUF012", "E501"]
 "**/serializers.py" = ["RUF012"]
 "**/views.py" = ["RUF012"]
+# Demo data reads as written: long sentences, and a seeded (not secure) random story.
+"demo/journey.py" = ["E501", "S311"]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings_test"
