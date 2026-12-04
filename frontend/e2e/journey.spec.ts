@@ -258,16 +258,14 @@ test("the hiring journey: from opening a job to closing it", async ({
   await waitForEmail(mario, /About your application/)
   await waitForEmail(ines, /About your application/)
 
+  // The hire shows in the figures: the closing emails go out after the outbox
+  // delivered the decision's moves, so by now the worker has projected them.
   await page.goto(`/analytics?job=${jobId}&days=30`)
-  // The hire shows in the figures, from the events the worker projected.
-  await expect(async () => {
-    await page.reload()
-    await expect(
-      page
-        .locator("dl > div")
-        .filter({ has: page.locator("dt", { hasText: /^Hires$/ }) })
-    ).toContainText(/Hires\s*1\s*In the last/, { timeout: 2_000 })
-  }).toPass({ timeout: 60_000 })
+  await expect(
+    page
+      .locator("dl > div")
+      .filter({ has: page.locator("dt", { hasText: /^Hires$/ }) })
+  ).toContainText(/Hires\s*1\s*In the last/, { timeout: 15_000 })
   await expectNoAccessibilityViolations(page)
 
   expect(purgeDue(mario)).toBe("1")
