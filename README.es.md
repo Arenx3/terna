@@ -10,7 +10,7 @@ Toda la IA corre en tu propia máquina. Sin API keys, sin cuentas externas, sin 
 
 [Read in English](README.md)
 
-> **Estado:** en desarrollo, Fase 5 (decisión y producto). Las funciones de abajo son el roadmap. Cada una se marca al quedar lista.
+> **Estado:** las cinco fases están listas. Todo lo de abajo ya corre, en tu máquina.
 
 ## Por qué
 
@@ -67,7 +67,7 @@ Detalles en [docs/architecture.md](docs/architecture.md) (en inglés).
 - [x] **Fase 2, ATS núcleo:** vacantes con requisitos y etapas, página pública de empleo, postulaciones, pipeline kanban en tiempo real, perfil del candidato, correos, auditoría
 - [x] **Fase 3, Screening explicable:** parsing de CV, ocultación de datos personales, matching por requisito con evidencia, correcciones del reclutador, revisión ciega, calidad del matching medida en CI ([cómo](docs/evaluation.md))
 - [x] **Fase 4, Preselección asíncrona:** preguntas por vacante respondidas en texto, audio o video, grabador en el navegador, subida resumible, transcripción, búsqueda y clips
-- [ ] **Fase 5, Decisión y producto:** agenda de entrevistas, scorecards calibrados, vista Terna, analytics, portal del candidato, solicitudes de privacidad, datos demo
+- [x] **Fase 5, Decisión y producto:** agenda de entrevistas, scorecards calibrados, vista Terna, analytics, portal del candidato, solicitudes de privacidad, datos demo
 
 El avance se sigue en los [milestones](https://github.com/Arenx3/terna/milestones).
 
@@ -81,9 +81,9 @@ docker compose up -d --build --wait
 
 No necesita cuentas, API keys ni `.env`. Los secretos se generan en el primer arranque y se guardan en el volumen `terna_secrets`. Para cambiar un valor por defecto (puertos, proveedor de correo o de almacenamiento), copia `.env.example` a `.env`.
 
-El primer arranque también agrega datos demo: dos empresas ficticias con su equipo y algunas vacantes. Inicia sesión como **ana@acme.mx** con la contraseña **terna-demo-2026**. Usa `DEMO_DATA=false` en un despliegue real.
+El primer arranque también agrega datos demo: dos empresas ficticias y el recorrido de contratación completo en una de ellas ([pruébalo](#pruébalo-en-5-minutos)). Inicia sesión como **ana@acme.example** con la contraseña **terna-demo-2026**. Usa `DEMO_DATA=false` en un despliegue real.
 
-**Requisitos:** Docker con Compose v2.24 o posterior. Asigna a Docker al menos 8 GB de memoria: los modelos de IA local de fases posteriores los necesitan.
+**Requisitos:** Docker con Compose v2.24 o posterior. Asigna a Docker al menos 8 GB de memoria: los modelos de IA local los necesitan.
 
 | URL | Qué es |
 |---|---|
@@ -101,7 +101,33 @@ docker compose exec backend sh -c 'cat /run/secrets/storage_access_key; echo; ca
 
 Detén todo con `docker compose down`. Agrega `-v` para borrar también los datos y los secretos generados.
 
-El stack ya corre; las funciones del producto llegan fase por fase.
+## Pruébalo en 5 minutos
+
+Después de `docker compose up`, la demo cuenta el recorrido de contratación completo en **Acme Industrial**. Todas las personas son ficticias, igual que las empresas, las escuelas y las voces. Entra en http://localhost:8080 con la contraseña **terna-demo-2026** como:
+
+| Quién | Correo | Ve |
+|---|---|---|
+| Ana Pérez, admin | ana@acme.example | todo |
+| Luis Hernández, reclutador | luis@acme.example | vacantes y candidatos |
+| Marta Gómez, hiring manager | marta@acme.example | sus vacantes y la terna que le compartieron |
+| Diego Ramírez, entrevistador | diego@acme.example | los candidatos que entrevista |
+
+Un recorrido guiado, como Ana:
+
+1. **Vacantes → Senior Backend Engineer.** El tablero muestra de un vistazo los requisitos obligatorios que cumple cada candidato; abre uno para ver cada requisito con las líneas del CV que lo respaldan.
+2. **Respuestas.** Mateo respondió en video y Valentina con voz: sus grabaciones se generan, procesan y transcriben en tu máquina en los primeros minutos. Busca "Kubernetes" para saltar al segundo en que lo dijeron y reproduce el clip de Mateo.
+3. **Entrevistas y scorecards.** Seis candidatos tuvieron su entrevista técnica, cada uno calificado por escrito por un panel de tres. Valentina conoce a la hiring manager en tres días; Paula aún debe elegir horario.
+4. **Calibración.** Diego califica, en promedio, un punto completo por debajo del resto del panel, con cada calificación detrás.
+5. **Terna.** Tres finalistas lado a lado, ya compartidos con Marta. Decide y cierra el proceso para los demás, con o sin mensaje.
+6. **Analytics.** Seis meses de una búsqueda cerrada de Customer Success: conversión entre etapas, tiempo en cada etapa, qué fuentes trajeron a la persona contratada y quién espera respuesta del equipo.
+7. **Privacidad.** Camila pidió una copia de sus datos y el plazo legal está cerca; dos postulaciones de hace un año están por purgarse.
+8. **Del lado del candidato.** La página de empleo está en http://localhost:8080/careers/acme-industrial. Postúlate y abre los correos en Mailpit (http://localhost:8025): el enlace al portal, la invitación a responder, la invitación a la entrevista.
+
+| Oscuro | Claro |
+|---|---|
+| ![La vista Terna](docs/screenshots/tour/terna-dark.png) | ![La vista Terna](docs/screenshots/tour/terna-light.png) |
+| ![Analytics](docs/screenshots/tour/analytics-dark.png) | ![Analytics](docs/screenshots/tour/analytics-light.png) |
+| ![El tablero](docs/screenshots/tour/board-dark.png) | ![El tablero](docs/screenshots/tour/board-light.png) |
 
 ## Desarrollo
 
