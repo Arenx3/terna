@@ -17,6 +17,7 @@ import {
 } from "@/api/privacy"
 import { useRole } from "@/auth/roles"
 import { useSession } from "@/auth/session"
+import { DataRequestsInbox } from "@/components/privacy/data-requests-inbox"
 import { HoldDialog } from "@/components/privacy/hold-dialog"
 import {
   AlertDialog,
@@ -73,6 +74,7 @@ export function PrivacyPage() {
         </p>
       ) : (
         <>
+          <DataRequestsInbox />
           <PolicyForm key={JSON.stringify(data.data.policy)} data={data.data} />
           <Upcoming data={data.data} />
           <Held data={data.data} />

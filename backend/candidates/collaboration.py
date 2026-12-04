@@ -92,10 +92,20 @@ def notify(event: OutboxEvent) -> None:
     elif event.type == EventType.PRIVACY_PURGE_SCHEDULED:
         kind, recipients = Notification.Kind.PURGE_SCHEDULED, event.payload.get("notify", [])
         comment_id = None
+    elif event.type == EventType.DATA_REQUEST_RECEIVED:
+        kind, recipients = Notification.Kind.DATA_REQUEST, event.payload.get("notify", [])
+        comment_id = None
+    elif event.type == EventType.DATA_REQUEST_DUE:
+        kind, recipients = Notification.Kind.DATA_REQUEST_DUE, event.payload.get("notify", [])
+        comment_id = None
     else:
         return
-    # A terna is about a job: its notification points at the first finalist.
-    application_id = int(event.payload.get("application_id") or event.entity_id)
+    # A terna (a job) or a data request (a person) points at one of their
+    # applications; anything else is about an application itself.
+    anchor = event.payload.get("application_id")
+    if anchor is None and event.entity_type != "application":
+        return
+    application_id = int(anchor or event.entity_id)
     recipients = [uid for uid in recipients if uid != str(event.actor_id)]
     # The application may be gone since (its data purged): nothing to point at.
     if not recipients or not Application.objects.filter(pk=application_id).exists():

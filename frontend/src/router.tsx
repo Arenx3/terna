@@ -11,6 +11,7 @@ import { AuditPage } from "@/pages/audit-page"
 import { AvailabilityPage } from "@/pages/availability-page"
 import { AnalyticsPage } from "@/pages/analytics-page"
 import { CalibrationPage } from "@/pages/calibration-page"
+import { DataRequestConfirmPage } from "@/pages/data-request-confirm-page"
 import { AnswersPage } from "@/pages/answers-page"
 import { CareersPage } from "@/pages/careers-page"
 import { DictionaryPage } from "@/pages/dictionary-page"
@@ -78,6 +79,8 @@ export const router = createBrowserRouter([
   { path: "answers/:token", element: <AnswersPage /> },
   // A candidate following their applications, from their private link.
   { path: "portal/:token", element: <PortalPage /> },
+  // Confirming a request about one's data, from the link in the email.
+  { path: "data-requests/:token", element: <DataRequestConfirmPage /> },
   {
     // Public: no session needed, and none is restored.
     path: "careers/:slug",

@@ -156,7 +156,9 @@ def _scrub_ternas(application: Application) -> None:
             Shortlist.objects.filter(pk=shortlist.pk).update(reason=cleaned)
 
 
-def purge_application(application: Application, now: datetime | None = None) -> None:
+def purge_application(
+    application: Application, now: datetime | None = None, *, reason: str | None = None
+) -> None:
     now = now or timezone.now()
     keys, prefixes = storage_keys(application)
     _delete_objects(keys, prefixes)
@@ -171,7 +173,7 @@ def purge_application(application: Application, now: datetime | None = None) -> 
         pk = application.pk
         candidate = application.candidate
         resume_id = application.resume_id
-        reason = (
+        reason = reason or (
             PurgedApplication.Reason.HIRED
             if application.stage.kind == StageKind.HIRED
             else PurgedApplication.Reason.CLOSED

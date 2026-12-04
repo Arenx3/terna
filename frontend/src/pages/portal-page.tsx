@@ -19,6 +19,7 @@ import {
   type PortalApplication,
 } from "@/api/portal"
 import { LanguageMenu } from "@/components/language-menu"
+import { PortalDataRequests } from "@/components/portal-data-requests"
 import { PortalInterview } from "@/components/portal-interview"
 import { ThemeMenu } from "@/components/theme-menu"
 import {
@@ -166,6 +167,8 @@ function Applications({ token, data }: { token: string; data: Portal }) {
           application={application}
         />
       ))}
+
+      <PortalDataRequests token={token} />
 
       <footer className="flex flex-col gap-1 border-t pt-6 text-xs text-pretty text-faint-foreground">
         <p>{t("portal.private")}</p>

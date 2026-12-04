@@ -67,6 +67,8 @@ class PurgedApplication(TenantModel):
     class Reason(models.TextChoices):
         CLOSED = "closed", _("Closed")
         HIRED = "hired", _("Hired")
+        # Erased because the person asked (a cancellation request).
+        REQUEST = "request", _("At the person's request")
 
     application_id = models.BigIntegerField(_("application"))
     job = models.ForeignKey(Job, on_delete=models.CASCADE, related_name="+", verbose_name=_("job"))
@@ -85,3 +87,73 @@ class PurgedApplication(TenantModel):
 
     def __str__(self) -> str:
         return f"{self.application_id} purged {self.purged_at:%Y-%m-%d}"
+
+
+class DataRequest(TenantModel):
+    """A person exercising their rights over their data (ARCO under the LFPDPPP;
+    access, rectification, erasure and objection under the GDPR).
+
+    The request is the record the company keeps that it answered, and in time:
+    once the person's data is erased it keeps no personal data, only what was
+    asked, when, by when, and how it ended.
+    """
+
+    class Kind(models.TextChoices):
+        ACCESS = "access", _("Access")
+        RECTIFICATION = "rectification", _("Rectification")
+        CANCELLATION = "cancellation", _("Cancellation (erasure)")
+        OPPOSITION = "opposition", _("Opposition")
+
+    class Status(models.TextChoices):
+        UNCONFIRMED = "unconfirmed", _("Waiting for the email confirmation")
+        RECEIVED = "received", _("Received")
+        IN_PROGRESS = "in_progress", _("In progress")
+        RESOLVED = "resolved", _("Resolved")
+        REJECTED = "rejected", _("Rejected")
+
+    reference = models.CharField(_("reference"), max_length=20)
+    kind = models.CharField(_("kind"), max_length=15, choices=Kind.choices)
+    status = models.CharField(
+        _("status"), max_length=15, choices=Status.choices, default=Status.UNCONFIRMED
+    )
+    candidate = models.ForeignKey(
+        "candidates.Candidate",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="data_requests",
+        verbose_name=_("candidate"),
+    )
+    # What they ask, in their words: cleared once their data is erased.
+    details = models.TextField(_("details"), max_length=2000, blank=True)
+    language = models.CharField(_("language"), max_length=5, default="es")
+    created_at = models.DateTimeField(_("created at"), auto_now_add=True)
+    received_at = models.DateTimeField(_("received at"), null=True, blank=True)
+    # The law's deadlines from receipt; the earlier one is the one to meet.
+    lfpdppp_due = models.DateField(_("LFPDPPP deadline"), null=True, blank=True)
+    gdpr_due = models.DateField(_("GDPR deadline"), null=True, blank=True)
+    due_on = models.DateField(_("due on"), null=True, blank=True)
+    warned_at = models.DateTimeField(_("deadline alert sent at"), null=True, blank=True)
+    resolved_at = models.DateTimeField(_("resolved at"), null=True, blank=True)
+    resolved_by_name = models.CharField(_("resolved by"), max_length=150, blank=True)
+    resolution = models.TextField(_("resolution"), max_length=2000, blank=True)
+    # Access: the export, while its link lasts.
+    export_key = models.CharField(_("export"), max_length=300, blank=True)
+    export_expires_at = models.DateTimeField(_("export expires at"), null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("data request")
+        verbose_name_plural = _("data requests")
+        ordering = ["-created_at"]  # noqa: RUF012
+        constraints = [  # noqa: RUF012 (Django API)
+            models.UniqueConstraint(
+                fields=["company", "reference"], name="privacy_request_reference"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.reference} ({self.kind}, {self.status})"
+
+    @property
+    def open(self) -> bool:
+        return self.status in (self.Status.RECEIVED, self.Status.IN_PROGRESS)
