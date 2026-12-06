@@ -262,6 +262,8 @@ CELERY_TASK_ROUTES = {
     "answers.tasks.load_transcription_model": {"queue": "ml"},
     "answers.tasks.embed_transcript": {"queue": "ml"},
     "answers.tasks.embed_query": {"queue": "ml"},
+    # Demo recordings are made with FFmpeg, which only the media worker has.
+    "demo.tasks.render_recording": {"queue": "media"},
 }
 CELERY_BEAT_SCHEDULER = "core.beat:HeartbeatScheduler"
 CELERY_BEAT_MAX_LOOP_INTERVAL = 30

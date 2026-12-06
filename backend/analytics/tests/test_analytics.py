@@ -303,3 +303,37 @@ def test_delivering_an_event_twice_counts_it_once(acme, known):
         assert StageVisit.objects.count() == before + 1
         assert StageVisit.objects.filter(application=a4, left_at__isnull=True).count() == 1
         assert ApplicationFact.objects.get(pk=a4.pk).furthest == 1
+
+
+def test_a_move_delivered_before_its_application_waits_for_it(acme, open_job):
+    """Two dispatchers can take one company's events in parallel batches: a move can
+    arrive before the application it's about. It waits (stays pending) and counts."""
+    with tenant_context(acme.company.id):
+        job = Job.objects.get(pk=open_job["id"])
+        candidate = Candidate.objects.create(full_name="Siete", email="siete@example.com")
+        application = Application.objects.create(
+            job=job, candidate=candidate, stage=job.stages.order_by("position").first()
+        )
+        at = timezone.now() - 3 * DAY
+        submitted = projection.Happened(
+            id=next(ids),
+            type=EventType.APPLICATION_SUBMITTED,
+            entity_id=str(application.id),
+            actor_id=None,
+            payload={"job_id": str(job.id), "stage": stage(job, "applied")},
+            occurred_at=at,
+        )
+        moved = projection.Happened(
+            id=next(ids),
+            type=EventType.APPLICATION_STAGE_CHANGED,
+            entity_id=str(application.id),
+            actor_id="00000000-0000-0000-0000-000000000001",
+            payload={"from": stage(job, "applied"), "to": stage(job, "rejected")},
+            occurred_at=at + DAY,
+        )
+        with pytest.raises(projection.NotYet):
+            projection.apply(moved)
+        projection.apply(submitted)
+        projection.apply(moved)
+        fact = ApplicationFact.objects.get(pk=application.pk)
+    assert fact.rejected_at == at + DAY

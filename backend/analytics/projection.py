@@ -61,7 +61,30 @@ def on_event(event) -> None:
     )
 
 
+class NotYet(Exception):  # noqa: N818 (a state, not an error)
+    """An event about an application whose own `submitted` hasn't been projected yet:
+    two dispatchers can deliver one company's events in parallel batches. Raising
+    leaves the event pending, so the next run delivers it, in order this time."""
+
+
+def _waiting_for_submission(event: Happened) -> bool:
+    pk = _application_id(event)
+    if pk is None or ApplicationFact.objects.filter(pk=pk).exists():
+        return False
+    # Gone (purged, deleted): nothing will ever come, so there's nothing to wait for.
+    return Application.objects.filter(pk=pk).exists()
+
+
 def apply(event: Happened) -> None:
+    if event.type != EventType.APPLICATION_SUBMITTED and _waiting_for_submission(event):
+        relevant = (
+            event.type in STAGE_MOVES
+            or event.type in CANDIDATE_MOVES
+            or event.type in INTERVIEW_SET
+            or (event.type in TEAM_MOVES and event.actor_id is not None)
+        )
+        if relevant:
+            raise NotYet(event.id)
     if event.type == EventType.APPLICATION_SUBMITTED:
         _submitted(event)
     elif event.type in STAGE_MOVES:

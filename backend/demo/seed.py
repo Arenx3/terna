@@ -18,6 +18,7 @@ from accounts.sessions import user_memberships
 from candidates.models import Application, Candidate, ConsentRecord, Resume
 from candidates.services import PRIVACY_NOTICE_VERSION
 from core.storage import s3_client
+from demo.journey import seed_journey
 from demo.resumes import resume_pdf
 from events.models import EventType
 from events.outbox import acting_as, emit
@@ -29,7 +30,9 @@ from tenancy.models import Company
 from tenancy.services import create_company
 
 DEFAULT_PASSWORD = "terna-demo-2026"  # noqa: S105 (public demo credential, documented in the README)
-OWNER_EMAIL = "ana@acme.mx"
+OWNER_EMAIL = "ana@acme.example"
+# The company that tells the whole hiring journey, from opening a job to the purge.
+JOURNEY_COMPANY = "Acme Industrial"
 
 Role = Membership.Role
 
@@ -72,9 +75,9 @@ COMPANIES = (
         name="Acme Industrial",
         team=(
             ANA,
-            Person("luis@acme.mx", "Luis Hernández", Role.RECRUITER),
-            Person("marta@acme.mx", "Marta Gómez", Role.HIRING_MANAGER),
-            Person("diego@acme.mx", "Diego Ramírez", Role.INTERVIEWER),
+            Person("luis@acme.example", "Luis Hernández", Role.RECRUITER),
+            Person("marta@acme.example", "Marta Gómez", Role.HIRING_MANAGER),
+            Person("diego@acme.example", "Diego Ramírez", Role.INTERVIEWER),
         ),
         jobs=(
             DemoJob(
@@ -99,7 +102,7 @@ COMPANIES = (
                     "shared fairly."
                 ),
                 salary=(80_000, 110_000),
-                owner="marta@acme.mx",
+                owner="marta@acme.example",
                 questions=(
                     "Tell us about a production incident you led. What did you change after?",
                     "How would you split a slow monolith endpoint into services?",
@@ -123,7 +126,7 @@ COMPANIES = (
                     "los días. Trabajarás con ingeniería desde el primer boceto."
                 ),
                 salary=(55_000, 70_000),
-                owner="marta@acme.mx",
+                owner="marta@acme.example",
                 # Shows blind review: the team sees "Candidatura #…" until someone reveals.
                 blind=True,
             ),
@@ -153,8 +156,8 @@ COMPANIES = (
         name="Globex México",
         team=(
             ANA,
-            Person("paola@globex.mx", "Paola Reyes", Role.RECRUITER),
-            Person("jorge@globex.mx", "Jorge Medina", Role.HIRING_MANAGER),
+            Person("paola@globex.example", "Paola Reyes", Role.RECRUITER),
+            Person("jorge@globex.example", "Jorge Medina", Role.HIRING_MANAGER),
         ),
         jobs=(
             DemoJob(
@@ -171,7 +174,7 @@ COMPANIES = (
                 ),
                 nice=("SAP Business One",),
                 salary=(38_000, 45_000),
-                owner="jorge@globex.mx",
+                owner="jorge@globex.example",
             ),
             DemoJob(
                 title="Ejecutivo o ejecutiva de ventas B2B",
@@ -205,6 +208,9 @@ def seed(*, password: str) -> list[str]:
                     _member(company, _person(person, password), person.role)
                 created = [job.title for job in demo.jobs if _job(job, owner)]
                 applied = sum(_applicants(title, people) for title, people in APPLICANTS.items())
+                if demo.name == JOURNEY_COMPANY:
+                    team = {p.email.split("@")[0]: _person(p, password) for p in demo.team}
+                    report += seed_journey(team)
             if created:
                 report.append(f"{demo.name}: created jobs {', '.join(created)}.")
             if applied:
@@ -287,7 +293,7 @@ APPLICANTS: dict[str, tuple[DemoApplicant, ...]] = {
                 "• Django REST APIs for 2M customers; Celery and RabbitMQ for billing jobs.",
                 "• Mentored three junior developers through their first year.",
                 "# Education",
-                "B.Sc. Computer Systems Engineering, Tecnológico de Monterrey, 2011 – 2015",
+                "B.Sc. Computer Systems Engineering, Instituto Tecnológico del Norte, 2011 – 2015",
                 "# Skills",
                 "Python, FastAPI, Django, Kubernetes, PostgreSQL, Kafka, Terraform, AWS",
                 "# Languages",
@@ -309,13 +315,13 @@ APPLICANTS: dict[str, tuple[DemoApplicant, ...]] = {
                 "Data Engineer, Retail Occidente — ene 2019 – feb 2021",
                 "• Migraciones de PostgreSQL sin tiempo de inactividad; pipelines en Airflow.",
                 "# Formación académica",
-                "Ingeniería en Computación, Universidad de Guadalajara, 2014 – 2018",
+                "Ingeniería en Computación, Universidad del Pacífico Occidental, 2014 – 2018",
                 "# Habilidades técnicas",
                 "Python, Go, Kubernetes, PostgreSQL, Airflow, Kafka",
                 "# Idiomas",
                 "Español (nativo), inglés (B2)",
                 "# Otros",
-                "Ponente en PyCon US 2025. Mentora en un bootcamp local.",
+                "Ponente en una conferencia regional de Python. Mentora en un bootcamp local.",
             ),
         ),
         DemoApplicant(
@@ -330,7 +336,7 @@ APPLICANTS: dict[str, tuple[DemoApplicant, ...]] = {
                 "Desarrolladora junior, independiente (2020 – 2022)",
                 "• Sitios en WordPress y PHP con bases de datos MySQL.",
                 "# Educación",
-                "Licenciatura en Informática, UNAM, 2016 – 2020",
+                "Licenciatura en Informática, Universidad Metropolitana del Valle, 2016 – 2020",
                 "# Habilidades",
                 "JavaScript, TypeScript, React, Node.js, MySQL",
                 "# Idiomas",
@@ -348,7 +354,7 @@ APPLICANTS: dict[str, tuple[DemoApplicant, ...]] = {
                 "• Kubernetes, Helm and ArgoCD for 60 services across three plants.",
                 "• Python tooling for deployments; query tuning on PostgreSQL 15.",
                 "# Education",
-                "B.Eng. Mechatronics, Universidad Autónoma de Querétaro, 2012 – 2017",
+                "B.Eng. Mechatronics, Universidad del Bajío Central, 2012 – 2017",
                 "# Certifications",
                 "Certified Kubernetes Administrator (CKA), 2021",
                 "# Languages",
@@ -370,7 +376,7 @@ APPLICANTS: dict[str, tuple[DemoApplicant, ...]] = {
                 "• Investigación con usuarios: 40 entrevistas y pruebas de usabilidad.",
                 "• Sistema de diseño en Figma que usan seis equipos.",
                 "# Educación",
-                "Licenciatura en Diseño Industrial, UAM, 2014 – 2019",
+                "Licenciatura en Diseño Industrial, Escuela de Diseño del Centro, 2014 – 2019",
                 "# Habilidades",
                 "Figma, prototipado, nociones de HTML y CSS",
                 "# Portafolio",
