@@ -81,7 +81,7 @@ x-worker-healthcheck: &worker-healthcheck
 
 services:
   secrets-init:
-    image: alpine:3.24
+    image: alpine:3.25
     command: ["sh", "/scripts/secrets-init.sh"]
     volumes:
       - secrets:/run/secrets
@@ -137,7 +137,7 @@ services:
     logging: *logging
 
   storage:
-    image: rustfs/rustfs:1.0.6
+    image: rustfs/rustfs:1.0.7
     environment:
       RUSTFS_ACCESS_KEY_FILE: /run/secrets/storage_access_key
       RUSTFS_SECRET_KEY_FILE: /run/secrets/storage_secret_key
