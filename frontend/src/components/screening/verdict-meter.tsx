@@ -31,10 +31,10 @@ function segments(
 
 /** One requirement's share of the bar: the highlighter's fill for what it meets. */
 export const VERDICT_FILL: Record<Verdict, string> = {
-  meets: "bg-primary",
+  meets: "bg-success",
   // Hatched, so partly met never depends on telling two shades apart.
   partial:
-    "bg-foreground/10 bg-[repeating-linear-gradient(135deg,var(--color-primary)_0_2px,transparent_2px_4px)]",
+    "bg-foreground/10 bg-[repeating-linear-gradient(135deg,var(--color-warning)_0_2px,transparent_2px_4px)]",
   no_evidence: "bg-foreground/10",
 }
 
