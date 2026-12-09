@@ -1,24 +1,27 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/geist-mono";
-@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
 
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Terna — "resaltador sobre grafito".
- * Warm graphite (dark) or bond paper (light) carry the structure; the only
- * colour is the marker: cempasúchil, the highlighter a recruiter runs over
- * the line of a résumé that proves a requirement. It marks evidence, focus
- * and where you are, never decoration.
+ * Terna — Ledger.
+ * Cool neutral surfaces stepped by lightness, one restrained slate-blue
+ * accent for the primary action, focus and where you are, and status colors
+ * only for status. IBM Plex Sans for the interface, IBM Plex Mono for figures.
+ * Dense rows and small radii: a tool for the long session, not a brochure.
+ * The marker (evidence under a search) is a quiet tint of the accent.
  */
 
 @theme inline {
-  --font-heading: "Bricolage Grotesque Variable", "Geist Variable", sans-serif;
-  --font-sans: "Geist Variable", system-ui, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --font-heading: "IBM Plex Sans", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-marker: var(--marker);
   --color-marker-ink: var(--marker-ink);
@@ -58,8 +61,8 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  --radius-sm: 2px;
+  --radius-md: 4px;
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
@@ -69,93 +72,93 @@
   --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* Bond paper: light, warm, the page a résumé is printed on. */
+/* Light: a cool near-white page, white cards one step up. */
 :root {
   --graphite: oklch(0.2 0.01 60);
-  --background: oklch(0.985 0.004 85);
-  --foreground: oklch(0.2 0.01 60);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.01 60);
+  --background: oklch(0.985 0.003 225);
+  --foreground: oklch(0.21 0.012 225);
+  --card: oklch(1 0 225);
+  --card-foreground: oklch(0.21 0.012 225);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.01 60);
-  /* The marker: cempasúchil. Filled controls carry ink-dark text on it. */
-  --primary: oklch(0.8 0.155 68);
-  --primary-foreground: oklch(0.22 0.03 55);
-  /* The marker alone is too light against paper; its edge carries the 3:1. */
-  --primary-edge: oklch(0.6 0.15 58);
-  --secondary: oklch(0.955 0.006 80);
-  --secondary-foreground: oklch(0.2 0.01 60);
-  --muted: oklch(0.96 0.005 80);
-  --muted-foreground: oklch(0.47 0.012 70);
-  --faint-foreground: oklch(0.52 0.01 70);
-  --accent: oklch(0.95 0.008 80);
-  --accent-foreground: oklch(0.2 0.01 60);
-  --destructive: oklch(0.55 0.2 27);
-  --success: oklch(0.5 0.11 155);
-  --border: oklch(0.2 0.01 60 / 11%);
-  --input: oklch(0.2 0.01 60 / 18%);
-  /* Darker than the marker so a focus ring keeps 3:1 against white. */
-  --ring: oklch(0.6 0.15 58);
-  --marker: oklch(0.86 0.15 82 / 60%);
-  --marker-ink: oklch(0.2 0.01 60);
-  --chart-1: oklch(0.8 0.155 68);
-  --chart-2: oklch(0.5 0.11 155);
-  --chart-3: oklch(0.47 0.012 70);
-  --chart-4: oklch(0.55 0.2 27);
-  --chart-5: oklch(0.7 0.01 70);
-  --radius: 0.625rem;
-  /* Same canvas as the page: the sidebar is part of the workspace, not another world. */
-  --sidebar: oklch(0.985 0.004 85);
-  --sidebar-foreground: oklch(0.2 0.01 60);
-  --sidebar-primary: oklch(0.8 0.155 68);
-  --sidebar-primary-foreground: oklch(0.22 0.03 55);
-  --sidebar-accent: oklch(0.95 0.008 80);
-  --sidebar-accent-foreground: oklch(0.2 0.01 60);
-  --sidebar-border: oklch(0.2 0.01 60 / 9%);
-  --sidebar-ring: oklch(0.6 0.15 58);
+  --popover-foreground: oklch(0.21 0.012 225);
+  /* The accent: slate blue, dark enough for white text on it (4.5:1). */
+  --primary: oklch(0.46 0.082 225);
+  --primary-foreground: oklch(1 0 0);
+  /* Edges and checkboxes that carry the accent: the accent itself keeps 3:1 against white. */
+  --primary-edge: oklch(0.46 0.082 225);
+  --secondary: oklch(0.965 0.003 225);
+  --secondary-foreground: oklch(0.21 0.012 225);
+  --muted: oklch(0.965 0.003 225);
+  --muted-foreground: oklch(0.48 0.012 225);
+  --faint-foreground: oklch(0.48 0.012 225);
+  --accent: oklch(0.95 0.027 225);
+  --accent-foreground: oklch(0.21 0.012 225);
+  --destructive: oklch(0.5 0.199 27);
+  --success: oklch(0.46 0.122 150);
+  --border: oklch(0.21 0.012 225 / 0.12);
+  --input: oklch(0.6 0.01 225);
+  /* Focus is the accent: 3:1 against white and the page. */
+  --ring: oklch(0.46 0.082 225);
+  --marker: oklch(0.95 0.027 225);
+  --marker-ink: oklch(0.21 0.012 225);
+  --chart-1: oklch(0.46 0.082 225);
+  --chart-2: oklch(0.46 0.122 150);
+  --chart-3: oklch(0.48 0.012 225);
+  --chart-4: oklch(0.5 0.199 27);
+  --chart-5: oklch(0.6 0.01 225);
+  --radius: 6px;
+  /* The sidebar is a surface, one step above the page. */
+  --sidebar: oklch(1 0 225);
+  --sidebar-foreground: oklch(0.21 0.012 225);
+  --sidebar-primary: oklch(0.46 0.082 225);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.95 0.027 225);
+  --sidebar-accent-foreground: oklch(0.21 0.012 225);
+  --sidebar-border: oklch(0.21 0.012 225 / 0.12);
+  --sidebar-ring: oklch(0.46 0.082 225);
 }
 
-/* Warm graphite: the default, for the long session. One hue, stepped by lightness. */
+/* Dark: the default, for the long session. One cool hue, stepped by lightness. */
 .dark {
   --graphite: oklch(0.175 0.006 70);
-  --background: oklch(0.175 0.006 70);
-  --foreground: oklch(0.95 0.008 85);
-  --card: oklch(0.2 0.006 70);
-  --card-foreground: oklch(0.95 0.008 85);
-  --popover: oklch(0.225 0.007 70);
-  --popover-foreground: oklch(0.95 0.008 85);
-  --primary: oklch(0.8 0.155 68);
-  --primary-foreground: oklch(0.2 0.03 55);
-  --primary-edge: oklch(0.8 0.155 68);
-  --secondary: oklch(0.24 0.006 70);
-  --secondary-foreground: oklch(0.95 0.008 85);
-  --muted: oklch(0.22 0.006 70);
-  --muted-foreground: oklch(0.74 0.012 80);
-  --faint-foreground: oklch(0.64 0.01 80);
-  --accent: oklch(0.245 0.008 70);
-  --accent-foreground: oklch(0.95 0.008 85);
+  --background: oklch(0.17 0.006 225);
+  --foreground: oklch(0.95 0.008 225);
+  --card: oklch(0.2 0.006 225);
+  --card-foreground: oklch(0.95 0.008 225);
+  --popover: oklch(0.25 0.006 225);
+  --popover-foreground: oklch(0.95 0.008 225);
+  --primary: oklch(0.74 0.1 225);
+  --primary-foreground: oklch(0.2 0.03 225);
+  --primary-edge: oklch(0.74 0.1 225);
+  --secondary: oklch(0.23 0.006 225);
+  --secondary-foreground: oklch(0.95 0.008 225);
+  --muted: oklch(0.23 0.006 225);
+  --muted-foreground: oklch(0.73 0.012 225);
+  --faint-foreground: oklch(0.73 0.012 225);
+  --accent: oklch(0.28 0.048 225);
+  --accent-foreground: oklch(0.95 0.008 225);
   /* 4.5:1 for its text on its own 20% tint (destructive buttons in dialogs). */
-  --destructive: oklch(0.74 0.17 25);
-  --success: oklch(0.74 0.12 152);
-  --border: oklch(0.95 0.01 85 / 9%);
-  --input: oklch(0.95 0.01 85 / 14%);
-  --ring: oklch(0.8 0.155 68);
-  /* On graphite a real highlighter glows: near-solid stroke, ink-dark text on it. */
-  --marker: oklch(0.8 0.155 68 / 92%);
-  --marker-ink: oklch(0.2 0.03 55);
-  --chart-1: oklch(0.8 0.155 68);
-  --chart-2: oklch(0.74 0.12 152);
-  --chart-3: oklch(0.74 0.012 80);
-  --chart-4: oklch(0.68 0.17 25);
-  --chart-5: oklch(0.5 0.01 80);
-  --sidebar: oklch(0.175 0.006 70);
-  --sidebar-foreground: oklch(0.95 0.008 85);
-  --sidebar-primary: oklch(0.8 0.155 68);
-  --sidebar-primary-foreground: oklch(0.2 0.03 55);
-  --sidebar-accent: oklch(0.22 0.006 70);
-  --sidebar-accent-foreground: oklch(0.95 0.008 85);
-  --sidebar-border: oklch(0.95 0.01 85 / 8%);
-  --sidebar-ring: oklch(0.8 0.155 68);
+  --destructive: oklch(0.72 0.15 27);
+  --success: oklch(0.74 0.15 150);
+  --border: oklch(1 0 0 / 0.1);
+  --input: oklch(0.58 0.012 225);
+  --ring: oklch(0.74 0.1 225);
+  /* The marker is the accent's soft tint; text on it keeps the foreground. */
+  --marker: oklch(0.28 0.048 225);
+  --marker-ink: oklch(0.95 0.008 225);
+  --chart-1: oklch(0.74 0.1 225);
+  --chart-2: oklch(0.74 0.15 150);
+  --chart-3: oklch(0.73 0.012 225);
+  --chart-4: oklch(0.72 0.15 27);
+  --chart-5: oklch(0.6 0.012 225);
+  --sidebar: oklch(0.2 0.006 225);
+  --sidebar-foreground: oklch(0.95 0.008 225);
+  --sidebar-primary: oklch(0.74 0.1 225);
+  --sidebar-primary-foreground: oklch(0.2 0.03 225);
+  --sidebar-accent: oklch(0.28 0.048 225);
+  --sidebar-accent-foreground: oklch(0.95 0.008 225);
+  --sidebar-border: oklch(1 0 0 / 0.1);
+  --sidebar-ring: oklch(0.74 0.1 225);
 }
 
 @layer base {
@@ -223,26 +226,26 @@
 }
 
 /*
- * On paper: always bond paper, whatever the screen's theme, and only the page's
+ * On paper: always the light palette, whatever the screen's theme, and only the page's
  * content. The workspace around it (sidebar, top bar, actions) stays on screen.
  */
 @media print {
   .dark {
     --background: oklch(1 0 0);
-    --foreground: oklch(0.2 0.01 60);
+    --foreground: oklch(0.21 0.012 225);
     --card: oklch(1 0 0);
-    --card-foreground: oklch(0.2 0.01 60);
-    --secondary: oklch(0.955 0.006 80);
-    --secondary-foreground: oklch(0.2 0.01 60);
-    --muted: oklch(0.96 0.005 80);
-    --muted-foreground: oklch(0.42 0.012 70);
-    --faint-foreground: oklch(0.5 0.01 70);
-    --primary-edge: oklch(0.6 0.15 58);
-    --destructive: oklch(0.55 0.2 27);
-    --success: oklch(0.5 0.11 155);
-    --border: oklch(0.2 0.01 60 / 16%);
-    --marker: oklch(0.86 0.15 82 / 60%);
-    --marker-ink: oklch(0.2 0.01 60);
+    --card-foreground: oklch(0.21 0.012 225);
+    --secondary: oklch(0.965 0.003 225);
+    --secondary-foreground: oklch(0.21 0.012 225);
+    --muted: oklch(0.965 0.003 225);
+    --muted-foreground: oklch(0.42 0.012 225);
+    --faint-foreground: oklch(0.42 0.012 225);
+    --primary-edge: oklch(0.46 0.082 225);
+    --destructive: oklch(0.5 0.199 27);
+    --success: oklch(0.46 0.122 150);
+    --border: oklch(0.21 0.012 225 / 16%);
+    --marker: oklch(0.9 0.045 225);
+    --marker-ink: oklch(0.21 0.012 225);
     color-scheme: light;
   }
   [data-slot="sidebar"],
@@ -268,3 +271,116 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* vitrina:start: Ledger (001-explore/ledger). Written by Vitrina's apply, which replaces this block when it runs again. */
+@theme {
+  --text-xs: 11px;
+  --text-xs--line-height: 16px;
+  --text-xs--letter-spacing: 0.06em;
+  --text-xs--font-weight: 500;
+  --leading-xs: 16px;
+  --tracking-xs: 0.06em;
+  --text-sm: 12px;
+  --text-sm--line-height: 16px;
+  --text-sm--letter-spacing: 0.01em;
+  --text-sm--font-weight: 400;
+  --leading-sm: 16px;
+  --tracking-sm: 0.01em;
+  --text-base: 13px;
+  --text-base--line-height: 20px;
+  --text-base--letter-spacing: 0em;
+  --text-base--font-weight: 400;
+  --leading-base: 20px;
+  --tracking-base: 0em;
+  --text-lg: 15px;
+  --text-lg--line-height: 20px;
+  --text-lg--letter-spacing: 0em;
+  --text-lg--font-weight: 600;
+  --leading-lg: 20px;
+  --tracking-lg: 0em;
+  --text-xl: 18px;
+  --text-xl--line-height: 24px;
+  --text-xl--letter-spacing: -0.01em;
+  --text-xl--font-weight: 600;
+  --leading-xl: 24px;
+  --tracking-xl: -0.01em;
+  --text-2xl: 22px;
+  --text-2xl--line-height: 28px;
+  --text-2xl--letter-spacing: -0.01em;
+  --text-2xl--font-weight: 600;
+  --leading-2xl: 28px;
+  --tracking-2xl: -0.01em;
+  --text-3xl: 28px;
+  --text-3xl--line-height: 34px;
+  --text-3xl--letter-spacing: -0.02em;
+  --text-3xl--font-weight: 600;
+  --leading-3xl: 34px;
+  --tracking-3xl: -0.02em;
+  --radius-full: 9999px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --color-text-subtle: oklch(0.6 0.01 225);
+  --color-accent-hover: oklch(0.42 0.075 225);
+  --color-accent-text: oklch(0.46 0.082 225);
+  --color-warning: oklch(0.49 0.101 70);
+  --color-info: oklch(0.48 0.116 245);
+  --color-success-soft: oklch(0.95 0.05 150);
+  --color-warning-soft: oklch(0.95 0.032 70);
+  --color-danger-soft: oklch(0.95 0.02 27);
+  --color-info-soft: oklch(0.95 0.021 245);
+  --color-on-danger: oklch(1 0 0);
+  --shadow-1:
+    0 1px 2px oklch(0.25 0.02 225 / 0.06), 0 2px 4px oklch(0.25 0.02 225 / 0.04);
+  --shadow-2:
+    0 2px 4px oklch(0.25 0.02 225 / 0.06),
+    0 8px 16px -2px oklch(0.25 0.02 225 / 0.1);
+  --shadow-3:
+    0 4px 8px oklch(0.25 0.02 225 / 0.06),
+    0 20px 40px -8px oklch(0.25 0.02 225 / 0.18);
+}
+
+:root {
+  --weight-xs: 500;
+  --weight-sm: 400;
+  --weight-base: 400;
+  --weight-lg: 600;
+  --weight-xl: 600;
+  --weight-2xl: 600;
+  --weight-3xl: 600;
+  --border-width: 1px;
+  --control-h: 32px;
+  --control-px: 10px;
+  --row-h: 36px;
+  --gap-item: 8px;
+  --gap-group: 16px;
+  --gap-section: 32px;
+  --pad-card: 16px;
+  --pad-page: 24px;
+  --icon: 16px;
+  --topbar: 48px;
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 240ms;
+}
+
+@layer base {
+  .dark {
+    --color-text-subtle: oklch(0.6 0.012 225);
+    --color-accent-hover: oklch(0.78 0.1 225);
+    --color-accent-text: oklch(0.74 0.1 225);
+    --color-warning: oklch(0.78 0.15 70);
+    --color-info: oklch(0.74 0.139 245);
+    --color-success-soft: oklch(0.28 0.05 150);
+    --color-warning-soft: oklch(0.28 0.05 70);
+    --color-danger-soft: oklch(0.28 0.05 27);
+    --color-info-soft: oklch(0.28 0.05 245);
+    --color-on-danger: oklch(0.2 0.03 27);
+    --shadow-1: none;
+    --shadow-2:
+      0 2px 4px oklch(0 0 0 / 0.3), 0 8px 16px -2px oklch(0 0 0 / 0.5);
+    --shadow-3:
+      0 4px 8px oklch(0 0 0 / 0.3), 0 20px 40px -8px oklch(0 0 0 / 0.6);
+  }
+}
+/* vitrina:end */
