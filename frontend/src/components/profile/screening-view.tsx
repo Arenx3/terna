@@ -43,6 +43,14 @@ export type Highlight = {
 
 const VERDICTS: Verdict[] = ["meets", "partial", "no_evidence"]
 
+/** A verdict is a state: a filled badge in its status color, apart from the actions below it. */
+const VERDICT_BADGE: Record<Verdict | "pending", string> = {
+  meets: "bg-success-soft text-success",
+  partial: "bg-warning-soft text-warning",
+  no_evidence: "bg-muted text-muted-foreground",
+  pending: "bg-muted text-muted-foreground",
+}
+
 /**
  * The screening: every requirement of the job with its verdict and the lines
  * of the résumé behind it, highlighted. A suggestion with its reasons shown,
@@ -295,7 +303,7 @@ export function VerdictGlyph({ verdict }: { verdict: Verdict | null }) {
     return (
       <span
         aria-hidden="true"
-        className={cn(base, "bg-primary text-primary-foreground")}
+        className={cn(base, "bg-success text-background")}
       >
         <CheckIcon aria-hidden="true" className="size-3" strokeWidth={3} />
       </span>
@@ -307,7 +315,7 @@ export function VerdictGlyph({ verdict }: { verdict: Verdict | null }) {
         aria-hidden="true"
         className={cn(
           base,
-          "border border-primary-edge bg-[linear-gradient(90deg,var(--color-primary)_50%,transparent_50%)]"
+          "border border-warning bg-[linear-gradient(90deg,var(--color-warning)_50%,transparent_50%)]"
         )}
       />
     )
@@ -345,20 +353,22 @@ function RequirementItem({
       <VerdictGlyph verdict={verdict} />
       <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <p className="text-sm font-medium text-pretty">{item.text}</p>
-        <p
-          className={cn(
-            "flex items-baseline gap-1.5 text-xs whitespace-nowrap",
-            verdict === "meets" ? "text-foreground" : "text-muted-foreground"
-          )}
-        >
+        <p className="flex items-baseline gap-2 text-xs whitespace-nowrap">
           {override ? (
-            <span className="rounded-md border border-primary-edge/60 px-1 text-[11px] text-foreground">
+            <span className="rounded-sm border border-border px-1.5 py-0.5 text-muted-foreground">
               {t("screening.override.corrected")}
             </span>
           ) : null}
-          {verdict
-            ? t(`screening.verdict.${verdict}`)
-            : t("screening.verdict.pending")}
+          <span
+            className={cn(
+              "rounded-sm px-2 py-0.5 font-medium",
+              VERDICT_BADGE[verdict ?? "pending"]
+            )}
+          >
+            {verdict
+              ? t(`screening.verdict.${verdict}`)
+              : t("screening.verdict.pending")}
+          </span>
         </p>
       </div>
       <div className="col-start-2 flex min-w-0 flex-col gap-2.5">
@@ -408,7 +418,7 @@ function RequirementItem({
             onDone={() => setCorrecting(false)}
           />
         ) : (
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap items-center gap-2 pt-1">
             {item.evidence.length ? (
               <Button
                 variant="ghost"
@@ -429,12 +439,9 @@ function RequirementItem({
             ) : null}
             {canManage && verdict ? (
               <Button
-                variant="ghost"
+                variant="outline"
                 size="xs"
-                className={cn(
-                  "text-muted-foreground",
-                  !item.evidence.length && "-ml-2"
-                )}
+                className="text-muted-foreground hover:text-foreground"
                 aria-label={`${t("screening.override.action")}: ${item.text}`}
                 onClick={() => setCorrecting(true)}
               >
