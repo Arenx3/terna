@@ -84,7 +84,7 @@
   --secondary-foreground: oklch(0.21 0.012 250);
   --muted: oklch(0.965 0.004 250);
   --muted-foreground: oklch(0.48 0.012 250);
-  --faint-foreground: oklch(0.6 0.01 250);
+  --faint-foreground: oklch(0.54 0.01 250);
   --accent: oklch(0.95 0.021 245);
   --accent-foreground: oklch(0.21 0.012 250);
   --destructive: oklch(0.5 0.199 27);
@@ -128,7 +128,7 @@
   --secondary-foreground: oklch(0.95 0.008 250);
   --muted: oklch(0.24 0.018 250);
   --muted-foreground: oklch(0.73 0.012 250);
-  --faint-foreground: oklch(0.6 0.012 250);
+  --faint-foreground: oklch(0.64 0.012 250);
   --accent: oklch(0.28 0.05 245);
   --accent-foreground: oklch(0.95 0.008 250);
   /* 4.5:1 for its text on its own 20% tint (destructive buttons in dialogs). */
@@ -233,7 +233,7 @@
     --secondary-foreground: oklch(0.21 0.012 250);
     --muted: oklch(0.965 0.004 250);
     --muted-foreground: oklch(0.48 0.012 250);
-    --faint-foreground: oklch(0.6 0.01 250);
+    --faint-foreground: oklch(0.54 0.01 250);
     --primary-edge: oklch(0.48 0.116 245);
     --destructive: oklch(0.5 0.199 27);
     --success: oklch(0.46 0.122 150);
@@ -320,7 +320,7 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --color-text-subtle: oklch(0.6 0.01 250);
+  --color-text-subtle: oklch(0.54 0.01 250);
   --color-accent-hover: oklch(0.44 0.106 245);
   --color-accent-text: oklch(0.48 0.116 245);
   --color-warning: oklch(0.49 0.101 70);
@@ -368,7 +368,7 @@
 
 @layer base {
   .dark {
-    --color-text-subtle: oklch(0.6 0.012 250);
+    --color-text-subtle: oklch(0.64 0.012 250);
     --color-accent-hover: oklch(0.78 0.115 245);
     --color-accent-text: oklch(0.74 0.13 245);
     --color-warning: oklch(0.78 0.15 70);

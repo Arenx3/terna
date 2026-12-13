@@ -441,7 +441,6 @@ function RequirementItem({
               <Button
                 variant="outline"
                 size="xs"
-                className="text-muted-foreground hover:text-foreground"
                 aria-label={`${t("screening.override.action")}: ${item.text}`}
                 onClick={() => setCorrecting(true)}
               >
