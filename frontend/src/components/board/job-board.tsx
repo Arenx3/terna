@@ -377,8 +377,8 @@ function CardBody({
         {menu ? <span className="relative z-10">{menu}</span> : null}
       </div>
       <CardScreening screening={application.screening} />
-      <div className="flex items-center justify-between gap-2 text-xs text-faint-foreground">
-        <span>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-faint-foreground">
+        <span className="mr-auto whitespace-nowrap">
           {t("board.inStage", {
             time: relativeTime(application.stage_entered_at, i18n.language),
           })}
