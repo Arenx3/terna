@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { CheckIcon, CircleAlertIcon, LockIcon } from "lucide-react"
+import { CheckIcon, LockIcon } from "lucide-react"
 import { useId, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
@@ -17,11 +17,23 @@ import {
 } from "@/api/messaging"
 import { useRole } from "@/auth/roles"
 import { useSession } from "@/auth/session"
+import {
+  LINK_VARIABLES,
+  parseBlocks,
+  serializeBlocks,
+  type EmailBlock,
+} from "@/components/emails/email-blocks"
+import { MessageBlocks } from "@/components/emails/message-blocks"
+import {
+  DataChip,
+  FIELD,
+  TokenField,
+  type TokenFieldHandle,
+  UnknownData,
+} from "@/components/emails/token-field"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Textarea } from "@/components/ui/textarea"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { relativeTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -146,126 +158,145 @@ function TemplateEditor({
   const queryClient = useQueryClient()
   const subjectId = useId()
   const bodyId = useId()
-  const bodyRef = useRef<HTMLTextAreaElement>(null)
   const [subject, setSubject] = useState(template.subject)
-  const [body, setBody] = useState(template.body)
+  const [blocks, setBlocks] = useState(() => parseBlocks(template.body))
+  const [original, setOriginal] = useState(() => ({
+    subject: template.subject,
+    body: serializeBlocks(parseBlocks(template.body)),
+  }))
   const [saved, setSaved] = useState(false)
+  const subjectField = useRef<TokenFieldHandle>(null)
+  const fields = useRef(new Map<string, TokenFieldHandle>())
+  const target = useRef<TokenFieldHandle | null>(null)
   const queryKey = templatesQuery(session?.company.id ?? "").queryKey
 
+  const body = serializeBlocks(blocks)
   const unknown = unknownVariables(`${subject}\n${body}`, template.variables)
-  const dirty = subject !== template.subject || body !== template.body
+  const dirty = subject !== original.subject || body !== original.body
+  const chips = template.variables.filter(
+    (variable) => !LINK_VARIABLES.some((link) => link === variable)
+  )
 
   const save = useMutation({
     mutationFn: () =>
       saveTemplate(template.kind, template.language, { subject, body }),
     onSuccess: () => {
       setSaved(true)
+      setOriginal({ subject, body })
       void queryClient.invalidateQueries({ queryKey })
     },
   })
   const reset = useMutation({
     mutationFn: () => resetTemplate(template.kind, template.language),
     onSuccess: (restored) => {
+      const restoredBlocks = parseBlocks(restored.body)
       setSubject(restored.subject)
-      setBody(restored.body)
+      setBlocks(restoredBlocks)
+      setOriginal({
+        subject: restored.subject,
+        body: serializeBlocks(restoredBlocks),
+      })
       setSaved(false)
       void queryClient.invalidateQueries({ queryKey })
     },
   })
 
-  function insert(variable: string) {
-    const field = bodyRef.current
-    const token = `{{ ${variable} }}`
-    const start = field?.selectionStart ?? body.length
-    const end = field?.selectionEnd ?? body.length
-    setBody(body.slice(0, start) + token + body.slice(end))
+  function changeBlocks(next: EmailBlock[]) {
+    setBlocks(next)
     setSaved(false)
-    requestAnimationFrame(() => {
-      field?.focus()
-      field?.setSelectionRange(start + token.length, start + token.length)
-    })
+  }
+
+  /** A chip goes where the person last wrote: the subject or a box; else into the last box. */
+  function insert(variable: string) {
+    const last = [...blocks].reverse().find((block) => block.kind === "text")
+    const field =
+      target.current ??
+      (last ? fields.current.get(last.key) : undefined) ??
+      subjectField.current
+    field?.insertVariable(variable)
   }
 
   return (
     <div className="grid gap-6 xl:grid-cols-2">
       <form
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-5"
         onSubmit={(event) => {
           event.preventDefault()
           if (!unknown.length) save.mutate()
         }}
       >
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={subjectId} className="text-sm font-medium">
-            {t("emails.subject")}
-          </label>
-          <Input
-            id={subjectId}
-            value={subject}
-            onChange={(event) => {
-              setSubject(event.target.value)
-              setSaved(false)
-            }}
-            maxLength={200}
-            disabled={readOnly}
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={bodyId} className="text-sm font-medium">
-            {t("emails.body")}
-          </label>
-          <Textarea
-            ref={bodyRef}
-            id={bodyId}
-            value={body}
-            onChange={(event) => {
-              setBody(event.target.value)
-              setSaved(false)
-            }}
-            rows={14}
-            maxLength={5000}
-            disabled={readOnly}
-            aria-invalid={unknown.length ? true : undefined}
-            aria-describedby={
-              unknown.length ? `${bodyId}-error` : `${bodyId}-hint`
-            }
-            className="leading-relaxed"
-          />
-          {unknown.length ? (
-            <p
-              id={`${bodyId}-error`}
-              role="alert"
-              className="flex items-center gap-1.5 text-sm text-destructive"
-            >
-              <CircleAlertIcon aria-hidden="true" className="size-4" />
-              {t("emails.unknownVariable", { names: unknown.join(", ") })}
-            </p>
-          ) : null}
-        </div>
         {readOnly ? null : (
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-medium">
-              {t("emails.variables")}
-            </legend>
+          <section
+            aria-labelledby={`${bodyId}-data`}
+            className="flex flex-col gap-2 rounded-xl border border-dashed p-3"
+          >
+            <h2 id={`${bodyId}-data`} className="text-sm font-medium">
+              {t("emails.dataTitle")}
+            </h2>
             <p id={`${bodyId}-hint`} className="text-xs text-muted-foreground">
-              {t("emails.variablesHint")}
+              {t("emails.dataHint")}
             </p>
             <div className="flex flex-wrap gap-1.5">
-              {template.variables.map((variable) => (
-                <Button
+              {chips.map((variable) => (
+                <DataChip
                   key={variable}
-                  type="button"
-                  variant="outline"
-                  size="xs"
-                  onClick={() => insert(variable)}
-                  className="font-mono"
-                >
-                  {variable}
-                </Button>
+                  variable={variable}
+                  onInsert={insert}
+                />
               ))}
             </div>
-          </fieldset>
+          </section>
         )}
+        <div className="flex flex-col gap-1.5">
+          <span id={subjectId} className="text-sm font-medium">
+            {t("emails.subject")}
+          </span>
+          <TokenField
+            ref={subjectField}
+            value={subject}
+            onChange={(value) => {
+              setSubject(value)
+              setSaved(false)
+            }}
+            variables={template.variables}
+            label={t("emails.subject")}
+            readOnly={readOnly}
+            onFocus={() => {
+              target.current = subjectField.current
+            }}
+            className={FIELD}
+          />
+        </div>
+        <div
+          role="group"
+          aria-labelledby={bodyId}
+          className="flex flex-col gap-1.5"
+        >
+          <span id={bodyId} className="text-sm font-medium">
+            {t("emails.body")}
+          </span>
+          {readOnly ? null : (
+            <p className="text-xs text-muted-foreground">
+              {t("emails.blocks.hint")}
+            </p>
+          )}
+          <MessageBlocks
+            blocks={blocks}
+            onChange={changeBlocks}
+            variables={template.variables}
+            readOnly={readOnly}
+            fields={fields}
+            onFieldFocus={(field) => {
+              target.current = field
+            }}
+            describedBy={unknown.length ? `${bodyId}-error` : undefined}
+          />
+          <UnknownData
+            id={`${bodyId}-error`}
+            text={`${subject}\n${body}`}
+            variables={template.variables}
+          />
+        </div>
         {readOnly ? null : (
           <div className="flex flex-wrap items-center gap-3 border-t pt-4">
             <Button

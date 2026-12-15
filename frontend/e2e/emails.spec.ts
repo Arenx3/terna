@@ -21,24 +21,40 @@ test("the company writes its rejection email, and a rejected candidate gets it",
     email: candidate,
   })
 
-  // The template: a variable that doesn't exist can't be saved.
+  // The template is a stack of boxes: one paragraph each.
   await page.goto("/settings/emails?kind=rejection")
   await page.getByRole("tab", { name: "English" }).click()
-  const subject = page.getByRole("textbox", { name: "Subject" })
-  const body = page.getByRole("textbox", { name: "Message" })
-  await body.fill("Hi {{ candidate.first_name }}, {{ candidate.salary }}")
+  const editor = page.getByRole("tabpanel", { name: "English" })
+  const subject = editor.getByRole("textbox", { name: "Subject" })
+  const first = editor.getByRole("textbox", { name: "Paragraph 1" })
+  const removeSecond = editor.getByRole("button", { name: "Remove block 2" })
+  while (await removeSecond.count()) await removeSecond.click()
+
+  // Data typed by hand that Terna doesn't know can't be saved.
+  await first.fill("Hi {{ candidate.first_name }}, {{ candidate.salary }}")
+  await subject.click()
   await expect(
-    page.getByText("These variables don't exist: candidate.salary")
+    editor.getByText("Terna can't fill in candidate.salary here. Remove it.")
   ).toBeVisible()
-  await expect(page.getByRole("button", { name: "Save" })).toBeDisabled()
+  await expect(editor.getByRole("button", { name: "Save" })).toBeDisabled()
   await expectNoAccessibilityViolations(page)
 
-  await subject.fill("About {{ job.title }}")
-  await body.fill(
-    "Hi {{ candidate.first_name }}, thank you for applying to {{ job.title }}. We went another way this time."
+  // Details go in as chips: click one where the text needs it.
+  await subject.fill("About ")
+  await editor.getByRole("button", { name: "Job title" }).click()
+  await first.fill("Hi ")
+  await editor.getByRole("button", { name: "First name" }).click()
+  await page.keyboard.type(", thank you for applying to ")
+  await editor.getByRole("button", { name: "Job title" }).click()
+  await page.keyboard.type(". We went another way this time.")
+  // Enter starts a new box.
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("Best of luck.")
+  await expect(editor.getByRole("textbox", { name: "Paragraph 2" })).toHaveText(
+    "Best of luck."
   )
-  await page.getByRole("button", { name: "Save" }).click()
-  await expect(page.getByText("Saved.")).toBeVisible()
+  await editor.getByRole("button", { name: "Save" }).click()
+  await expect(editor.getByText("Saved.")).toBeVisible()
 
   // Rejecting from the board offers that email; send it right away.
   await page.goto(`/jobs/${jobId}/candidates`)
@@ -53,8 +69,9 @@ test("the company writes its rejection email, and a rejected candidate gets it",
   await dialog.getByRole("button", { name: "Reject" }).click()
 
   const email = await waitForEmail(candidate, /About Payroll Analyst/)
-  expect(email.text).toContain(
-    "Hi Lucía, thank you for applying to Payroll Analyst. We went another way this time."
+  // Each box is its own paragraph.
+  expect(email.text.replace(/\r\n/g, "\n")).toContain(
+    "Hi Lucía, thank you for applying to Payroll Analyst. We went another way this time.\n\nBest of luck."
   )
 
   // And it's on the candidate's record.

@@ -18,6 +18,8 @@ import {
 } from "@/api/shortlists"
 import { useSession } from "@/auth/session"
 import { ChoiceSelect } from "@/components/choice-select"
+import { PERSON_VARIABLES } from "@/components/emails/email-blocks"
+import { FIELD, TokenField, UnknownData } from "@/components/emails/token-field"
 import { useStageLabel } from "@/components/jobs/stages-editor"
 import { scheduledFor, type When } from "@/components/profile/candidate-emails"
 import { Button } from "@/components/ui/button"
@@ -29,7 +31,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -305,7 +306,7 @@ export function DecideDialog({
                   ))}
                 <p className="text-xs text-pretty text-faint-foreground">
                   {t("terna.decide.variablesHint", {
-                    variable: "{{ candidate.first_name }}",
+                    variable: t("emails.data.candidate_first_name"),
                   })}
                 </p>
               </section>
@@ -451,51 +452,47 @@ function DraftEditor({
   onChange: (next: ClosingDraft) => void
 }) {
   const { t } = useTranslation()
-  const ids = { subject: useId(), body: useId() }
   const language = t(`language.${draft.language}`)
+  const labels = {
+    subject: several
+      ? t("terna.decide.inLanguage", { label: t("emails.subject"), language })
+      : t("emails.subject"),
+    body: several
+      ? t("terna.decide.inLanguage", { label: t("emails.body"), language })
+      : t("emails.body"),
+  }
   return (
     <div className="flex flex-col gap-3" lang={draft.language}>
       {several ? (
         <p className="text-xs font-medium text-muted-foreground">{language}</p>
       ) : null}
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={ids.subject} className="text-sm font-medium">
-          {several
-            ? t("terna.decide.inLanguage", {
-                label: t("emails.subject"),
-                language,
-              })
-            : t("emails.subject")}
-        </label>
-        <Input
-          id={ids.subject}
-          name={`subject-${draft.language}`}
-          autoComplete="off"
+        <span aria-hidden="true" className="text-sm font-medium">
+          {labels.subject}
+        </span>
+        <TokenField
           value={draft.subject}
-          maxLength={200}
-          onChange={(event) =>
-            onChange({ ...draft, subject: event.target.value })
-          }
+          onChange={(subject) => onChange({ ...draft, subject })}
+          variables={PERSON_VARIABLES}
+          label={labels.subject}
+          className={FIELD}
         />
       </div>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={ids.body} className="text-sm font-medium">
-          {several
-            ? t("terna.decide.inLanguage", {
-                label: t("emails.body"),
-                language,
-              })
-            : t("emails.body")}
-        </label>
-        <Textarea
-          id={ids.body}
-          name={`body-${draft.language}`}
-          autoComplete="off"
+        <span aria-hidden="true" className="text-sm font-medium">
+          {labels.body}
+        </span>
+        <TokenField
           value={draft.body}
-          rows={8}
-          maxLength={5000}
-          onChange={(event) => onChange({ ...draft, body: event.target.value })}
-          className="leading-relaxed"
+          onChange={(body) => onChange({ ...draft, body })}
+          variables={PERSON_VARIABLES}
+          label={labels.body}
+          multiline
+          className={cn(FIELD, "min-h-40")}
+        />
+        <UnknownData
+          text={`${draft.subject}\n${draft.body}`}
+          variables={PERSON_VARIABLES}
         />
       </div>
     </div>
