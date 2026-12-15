@@ -11,7 +11,13 @@ test("an admin invites a teammate, who joins with a new account and cannot manag
   const inviteeEmail = uniqueEmail("invitee")
   await newAdmin(page, adminEmail, "Acme Team", "Ana Pérez")
 
-  await page.getByRole("link", { name: "Team" }).click()
+  await page.getByRole("link", { name: "Settings" }).click()
+  // One Settings entry: its sections are tabs, the current one marked.
+  await expect(
+    page
+      .getByRole("navigation", { name: "Settings" })
+      .getByRole("link", { name: "Team" })
+  ).toHaveAttribute("aria-current", "page")
   await expect(
     page.getByRole("heading", { name: "Invite someone" })
   ).toBeVisible()
@@ -42,7 +48,7 @@ test("an admin invites a teammate, who joins with a new account and cannot manag
   await expect(invitee.getByText("You're in Acme Team")).toBeVisible()
 
   // An interviewer sees the team, but none of the admin controls.
-  await invitee.getByRole("link", { name: "Team" }).click()
+  await invitee.getByRole("link", { name: "Settings" }).click()
   await expect(invitee.getByText("Only admins can invite people")).toBeVisible()
   await expect(
     invitee.getByRole("heading", { name: "Invite someone" })
@@ -78,7 +84,7 @@ test("someone in two companies switches between them", async ({
   // Beta's admin invites Ana.
   const beta = await browser.newPage()
   await newAdmin(beta, betaEmail, "Beta Corp", "Bruno Díaz")
-  await beta.getByRole("link", { name: "Team" }).click()
+  await beta.getByRole("link", { name: "Settings" }).click()
   await beta.getByLabel("Email", { exact: true }).fill(alphaEmail)
   await beta.getByRole("button", { name: "Send invitation" }).click()
   await expect(
@@ -96,14 +102,14 @@ test("someone in two companies switches between them", async ({
   await page.getByRole("button", { name: "Switch company" }).click()
   await page.getByRole("menuitemradio", { name: "Alpha Corp" }).click()
   await expect(page.getByText("You're in Alpha Corp")).toBeVisible()
-  await page.getByRole("link", { name: "Team" }).click()
+  await page.getByRole("link", { name: "Settings" }).click()
   await expect(page.getByRole("row", { name: /Ana Pérez/ })).toBeVisible()
   await expect(page.getByRole("row", { name: /Bruno Díaz/ })).toHaveCount(0)
 
   await page.getByRole("button", { name: "Switch company" }).click()
   await page.getByRole("menuitemradio", { name: "Beta Corp" }).click()
   await expect(page.getByText("You're in Beta Corp")).toBeVisible()
-  await page.getByRole("link", { name: "Team" }).click()
+  await page.getByRole("link", { name: "Settings" }).click()
   await expect(page.getByRole("row", { name: /Bruno Díaz/ })).toBeVisible()
   // In Beta, Ana is a recruiter: no admin controls.
   await expect(

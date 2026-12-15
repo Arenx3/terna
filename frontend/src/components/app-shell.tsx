@@ -1,21 +1,16 @@
 import {
-  BookOpenTextIcon,
   BriefcaseBusinessIcon,
   CalendarClockIcon,
   ScaleIcon,
   ChartColumnIcon,
   HouseIcon,
-  MailIcon,
-  ShieldCheckIcon,
-  ScrollTextIcon,
   SearchIcon,
-  UsersIcon,
-  WorkflowIcon,
+  SettingsIcon,
   type LucideIcon,
 } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, NavLink, Outlet, useMatch } from "react-router"
+import { Link, NavLink, Outlet, useLocation, useMatch } from "react-router"
 
 import { useRole } from "@/auth/roles"
 import { BrandMark } from "@/components/brand"
@@ -23,6 +18,7 @@ import { CommandMenu } from "@/components/command-menu"
 import { CompanySwitcher } from "@/components/company-switcher"
 import { LanguageMenu } from "@/components/language-menu"
 import { NotificationsMenu } from "@/components/notifications-menu"
+import { SETTINGS_PATHS } from "@/components/settings-layout"
 import { ThemeMenu } from "@/components/theme-menu"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
@@ -53,15 +49,21 @@ const COMMAND_SHORTCUT = IS_MAC ? "⌘K" : "Ctrl K"
 function NavItem({
   to,
   end = false,
+  also = [],
   icon: Icon,
   label,
 }: {
   to: string
   end?: boolean
+  /** Other paths that belong to this entry. */
+  also?: string[]
   icon: LucideIcon
   label: string
 }) {
-  const active = useMatch({ path: to, end }) !== null
+  const { pathname } = useLocation()
+  const active =
+    useMatch({ path: to, end }) !== null ||
+    also.some((path) => pathname === path || pathname.startsWith(`${path}/`))
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
@@ -79,7 +81,7 @@ function NavItem({
 
 export function AppShell() {
   const { t } = useTranslation()
-  const { canSeeJobs, canManageJobs, isAdmin } = useRole()
+  const { canSeeJobs } = useRole()
   const [commandOpen, setCommandOpen] = useState(false)
 
   useEffect(() => {
@@ -145,49 +147,12 @@ export function AppShell() {
                   icon={ScaleIcon}
                   label={t("nav.calibration")}
                 />
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-          <SidebarGroup>
-            <SidebarGroupLabel>{t("nav.company")}</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                <NavItem to="/team" icon={UsersIcon} label={t("nav.team")} />
-                {canManageJobs ? (
-                  <NavItem
-                    to="/settings/pipeline"
-                    icon={WorkflowIcon}
-                    label={t("nav.pipeline")}
-                  />
-                ) : null}
-                {canSeeJobs ? (
-                  <NavItem
-                    to="/settings/emails"
-                    icon={MailIcon}
-                    label={t("nav.emails")}
-                  />
-                ) : null}
-                {canSeeJobs ? (
-                  <NavItem
-                    to="/settings/synonyms"
-                    icon={BookOpenTextIcon}
-                    label={t("nav.dictionary")}
-                  />
-                ) : null}
-                {isAdmin ? (
-                  <NavItem
-                    to="/settings/privacy"
-                    icon={ShieldCheckIcon}
-                    label={t("nav.privacy")}
-                  />
-                ) : null}
-                {isAdmin ? (
-                  <NavItem
-                    to="/settings/audit"
-                    icon={ScrollTextIcon}
-                    label={t("nav.audit")}
-                  />
-                ) : null}
+                <NavItem
+                  to="/settings"
+                  also={SETTINGS_PATHS}
+                  icon={SettingsIcon}
+                  label={t("nav.settings")}
+                />
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>

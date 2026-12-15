@@ -60,6 +60,7 @@ test("a recruiter writes a job, orders its requirements and publishes it", async
   await expect(row).toContainText("Open")
 
   // The workers deliver the events to the audit log a moment after the commit.
+  await page.getByRole("link", { name: "Settings" }).click()
   await page.getByRole("link", { name: "Audit log" }).click()
   const published = page
     .getByRole("listitem")
