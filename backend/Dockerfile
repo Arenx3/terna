@@ -4,7 +4,7 @@
 # `media` (adds FFmpeg), `ml` (local models, with a writable cache at /models) and
 # `test` (app plus the dev tools and FFmpeg). Code is owned by root, so the app user cannot modify it.
 
-FROM python:3.13-slim-trixie AS base
+FROM python:3.15-slim-trixie AS base
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH"
