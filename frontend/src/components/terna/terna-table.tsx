@@ -36,6 +36,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { PersonAvatar } from "@/components/person-avatar"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -336,34 +338,41 @@ function FinalistHeader({
           </span>
         ) : null}
       </div>
-      <Link
-        to={`/applications/${finalist.application}`}
-        className="w-fit max-w-full rounded-sm font-heading text-lg leading-tight font-semibold tracking-[-0.02em] text-balance break-words underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-      >
-        <span className={cn(chosen && "marker")}>{name}</span>
-      </Link>
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-        {chosen ? (
-          <span className="rounded-md border border-primary-edge px-1.5 py-0.5 font-medium text-foreground">
-            {t("terna.decision.chosenBadge")}
-          </span>
-        ) : null}
-        <span>
-          {stageLabel({
-            name: finalist.stage.name,
-            kind: finalist.stage.kind as StageKind,
-          })}
-        </span>
-        {!finalist.in_process ? (
-          <span className="text-destructive">{t("terna.outOfProcess")}</span>
-        ) : null}
-        {finalist.hidden ? (
-          <span className="inline-flex items-center gap-1">
-            <EyeOffIcon aria-hidden="true" className="size-3" />
-            {t("terna.blind")}
-          </span>
-        ) : null}
-      </p>
+      <div className="flex items-start gap-3">
+        <PersonAvatar name={name} size={40} anonymous={finalist.hidden} />
+        <div className="flex min-w-0 flex-col gap-1">
+          <Link
+            to={`/applications/${finalist.application}`}
+            className="w-fit max-w-full rounded-sm font-heading text-lg leading-tight font-semibold tracking-[-0.02em] text-balance break-words underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <span className={cn(chosen && "marker")}>{name}</span>
+          </Link>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            {chosen ? (
+              <Badge variant="success" className="h-5 px-1.5 text-xs">
+                {t("terna.decision.chosenBadge")}
+              </Badge>
+            ) : null}
+            <span>
+              {stageLabel({
+                name: finalist.stage.name,
+                kind: finalist.stage.kind as StageKind,
+              })}
+            </span>
+            {!finalist.in_process ? (
+              <span className="text-destructive">
+                {t("terna.outOfProcess")}
+              </span>
+            ) : null}
+            {finalist.hidden ? (
+              <span className="inline-flex items-center gap-1">
+                <EyeOffIcon aria-hidden="true" className="size-3" />
+                {t("terna.blind")}
+              </span>
+            ) : null}
+          </p>
+        </div>
+      </div>
     </div>
   )
 }
