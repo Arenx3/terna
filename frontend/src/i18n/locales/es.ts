@@ -1515,6 +1515,11 @@ export const es: Resources = {
     },
   },
   profile: {
+    where: "{{job}} · {{stage}}",
+    properties: "Propiedades",
+    stage: "Etapa",
+    job: "Vacante",
+    applied: "Postulación",
     decide: {
       label: "Decisión",
       next: "Mover a {{stage}}",

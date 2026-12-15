@@ -1495,6 +1495,11 @@ export const en = {
     },
   },
   profile: {
+    where: "{{job}} · {{stage}}",
+    properties: "Details",
+    stage: "Stage",
+    job: "Job",
+    applied: "Applied",
     decide: {
       label: "Decision",
       next: "Move to {{stage}}",
