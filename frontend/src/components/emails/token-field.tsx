@@ -318,7 +318,8 @@ export function TokenField({
         "empty:before:pointer-events-none empty:before:text-faint-foreground empty:before:content-[attr(data-placeholder)]",
         multiline
           ? "min-h-9 whitespace-pre-wrap"
-          : "overflow-hidden whitespace-nowrap",
+          : // A long subject scrolls inside the field, never widens what holds it.
+            "overflow-hidden whitespace-nowrap [contain:inline-size]",
         readOnly && "text-muted-foreground",
         className
       )}

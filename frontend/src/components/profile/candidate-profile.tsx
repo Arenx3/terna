@@ -37,11 +37,13 @@ import {
 import { membersQuery } from "@/api/team"
 import { useRole } from "@/auth/roles"
 import { useSession } from "@/auth/session"
+import type { BoardActions } from "@/components/board/job-board"
 import { JobStatusBadge } from "@/components/jobs/job-status-badge"
 import { CandidateAnswers } from "@/components/profile/candidate-answers"
 import { CandidateInterviews } from "@/components/profile/candidate-interviews"
 import { CandidateEmails } from "@/components/profile/candidate-emails"
 import { ResumeTextView } from "@/components/profile/resume-text"
+import { StageActions } from "@/components/profile/stage-actions"
 import {
   ScreeningView,
   type Highlight,
@@ -99,10 +101,13 @@ export function CandidateProfile({
   applicationId,
   headingId,
   Heading = "h2",
+  actions,
 }: {
   applicationId: number
   headingId?: string
   Heading?: "h1" | "h2"
+  /** Opened over the board: the person can be moved from here too. */
+  actions?: BoardActions
 }) {
   const { t } = useTranslation()
   const { session } = useSession()
@@ -128,6 +133,7 @@ export function CandidateProfile({
       profile={profile.data}
       headingId={headingId}
       Heading={Heading}
+      actions={actions}
     />
   )
 }
@@ -136,10 +142,12 @@ function ProfileBody({
   profile,
   headingId,
   Heading,
+  actions,
 }: {
   profile: Profile
   headingId?: string
   Heading: "h1" | "h2"
+  actions?: BoardActions
 }) {
   const { t, i18n } = useTranslation()
   const stageLabel = useStageLabel()
@@ -150,8 +158,11 @@ function ProfileBody({
   // can ask for another tab (a notification opens the activity).
   const [params, setParams] = useSearchParams()
   const requested = params.get("tab")
+  const others = profile.other_applications.length > 0
   const [tab, setTab] = useState(
-    requested && PROFILE_TABS.some((name) => name === requested)
+    requested &&
+      PROFILE_TABS.some((name) => name === requested) &&
+      (requested !== "applications" || others)
       ? requested
       : profile.resume
         ? "screening"
@@ -244,6 +255,7 @@ function ProfileBody({
             </>
           ) : null}
         </dl>
+        {actions ? <StageActions profile={profile} actions={actions} /> : null}
       </header>
 
       <Tabs
@@ -280,12 +292,15 @@ function ProfileBody({
           </TabsTrigger>
           <TabsTrigger value="resume">{t("profile.tabs.resume")}</TabsTrigger>
           <TabsTrigger value="emails">{t("profile.tabs.emails")}</TabsTrigger>
-          <TabsTrigger value="applications">
-            {t("profile.tabs.applications")}
-            <span className="font-mono text-xs text-faint-foreground tabular-nums">
-              {profile.other_applications.length}
-            </span>
-          </TabsTrigger>
+          {/* Other jobs only when there are some: an empty tab is one more choice for nothing. */}
+          {others ? (
+            <TabsTrigger value="applications">
+              {t("profile.tabs.applications")}
+              <span className="font-mono text-xs text-faint-foreground tabular-nums">
+                {profile.other_applications.length}
+              </span>
+            </TabsTrigger>
+          ) : null}
         </TabsList>
         {profile.resume ? (
           <TabsContent value="screening">
@@ -325,9 +340,11 @@ function ProfileBody({
         <TabsContent value="emails">
           <CandidateEmails profile={profile} />
         </TabsContent>
-        <TabsContent value="applications">
-          <OtherApplications profile={profile} />
-        </TabsContent>
+        {others ? (
+          <TabsContent value="applications">
+            <OtherApplications profile={profile} />
+          </TabsContent>
+        ) : null}
       </Tabs>
     </div>
   )

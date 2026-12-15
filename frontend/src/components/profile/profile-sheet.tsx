@@ -1,6 +1,12 @@
 import { useId } from "react"
-import { useLocation, useNavigate, useParams } from "react-router"
+import {
+  useLocation,
+  useNavigate,
+  useOutletContext,
+  useParams,
+} from "react-router"
 
+import type { BoardActions } from "@/components/board/job-board"
 import { CandidateProfile } from "@/components/profile/candidate-profile"
 import { Sheet, SheetContent } from "@/components/ui/sheet"
 
@@ -16,6 +22,8 @@ export function ProfileSheet() {
   const under = pathname.replace(/\/[^/]+\/?$/, "")
   const query = new URLSearchParams(search).get("q")
   const headingId = useId()
+  // Over the board, the board lends its moves; over a search, there are none.
+  const actions = useOutletContext<BoardActions | undefined>()
 
   return (
     <Sheet
@@ -38,6 +46,7 @@ export function ProfileSheet() {
           key={applicationId}
           applicationId={Number(applicationId)}
           headingId={headingId}
+          actions={actions}
         />
       </SheetContent>
     </Sheet>
