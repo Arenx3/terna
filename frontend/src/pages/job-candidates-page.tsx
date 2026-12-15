@@ -29,6 +29,7 @@ import {
   type BoardStage,
   type MoveRequest,
 } from "@/components/board/job-board"
+import { JobFacts } from "@/components/jobs/job-facts"
 import { JobStatusBadge } from "@/components/jobs/job-status-badge"
 import { JobTabs } from "@/components/jobs/job-tabs"
 import { useStageLabel } from "@/components/jobs/stages-editor"
@@ -252,11 +253,14 @@ export function JobCandidatesPage() {
         {back}
         <div className="flex flex-wrap items-center justify-between gap-4">
           {job.data ? (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="min-w-0 text-[28px] leading-tight font-semibold tracking-[-0.03em] break-words">
-                {job.data.title}
-              </h1>
-              <JobStatusBadge status={job.data.status} />
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h1 className="min-w-0 text-[28px] leading-tight font-semibold tracking-[-0.03em] break-words">
+                  {job.data.title}
+                </h1>
+                <JobStatusBadge status={job.data.status} />
+              </div>
+              <JobFacts job={job.data} />
             </div>
           ) : (
             <Skeleton className="h-8 w-72" />
@@ -396,7 +400,7 @@ function BoardSkeleton() {
       {[0, 1, 2, 3].map((column) => (
         <div
           key={column}
-          className="flex w-64 shrink-0 flex-col gap-2 rounded-xl border p-2"
+          className="flex w-64 shrink-0 flex-col gap-2 rounded-xl bg-muted/60 p-2 dark:bg-muted/40"
         >
           <Skeleton className="h-4 w-24" />
           <Skeleton className="h-20 w-full" />

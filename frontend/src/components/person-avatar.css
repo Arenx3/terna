@@ -6,8 +6,9 @@
   --person-bg: oklch(var(--person-l) var(--person-c) var(--person-h, 250));
   --person-fg: var(--foreground);
 }
+/* On dark surfaces: a dim tint with light initials, never dark text on a bright fill. */
 .dark .person-avatar {
-  --person-l: 0.72;
-  --person-c: 0.1;
-  --person-fg: oklch(0.2 0.02 var(--person-h, 250));
+  --person-l: 0.38;
+  --person-c: 0.07;
+  --person-fg: oklch(0.93 0.035 var(--person-h, 250));
 }

@@ -45,6 +45,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { PersonAvatar } from "@/components/person-avatar"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -56,7 +58,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Textarea } from "@/components/ui/textarea"
-import { candidateInitials, useCandidateName } from "@/lib/candidate"
+import { useCandidateName } from "@/lib/candidate"
 import { relativeTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -161,7 +163,7 @@ export function JobBoard({
         onDragEnd={onDragEnd}
         onDragCancel={() => setDragging(null)}
       >
-        <div className="-mx-6 flex gap-3 overflow-x-auto px-6 pb-4 lg:-mx-10 lg:px-10">
+        <div className="-mx-6 flex items-start gap-3 overflow-x-auto px-6 pb-4 lg:-mx-10 lg:px-10">
           {stages.map((stage) => (
             <Column
               key={stage.id}
@@ -214,8 +216,8 @@ function Column({
       ref={setNodeRef}
       aria-labelledby={headingId}
       className={cn(
-        "flex w-64 shrink-0 flex-col gap-2 rounded-xl border bg-muted/40 p-2 transition-colors",
-        isOver && "border-primary-edge bg-muted"
+        "flex w-64 shrink-0 flex-col gap-2 rounded-xl bg-muted/60 p-2 transition-[background-color,box-shadow] dark:bg-muted/40",
+        isOver && "bg-muted ring-2 ring-primary-edge/60"
       )}
     >
       <h2
@@ -365,13 +367,11 @@ function CardBody({
         className
       )}
     >
-      <div className="flex items-start gap-2.5">
-        <span
-          aria-hidden="true"
-          className="mt-px grid size-6 shrink-0 place-items-center rounded-full border bg-muted text-[10px] font-medium"
-        >
-          {candidateInitials(application)}
-        </span>
+      <div className="flex items-center gap-2.5">
+        <PersonAvatar
+          name={candidate.full_name || name}
+          anonymous={application.blind}
+        />
         <span className="flex min-w-0 flex-1 flex-col">
           {href ? (
             // The whole card is the link's target area; the name carries the label.
@@ -418,6 +418,9 @@ function CardBody({
   )
 }
 
+/** A card's status badges: smaller than the page's. */
+const CARD_BADGE = "h-5 px-1.5 text-xs"
+
 /** How many of the panel's scorecards came in, once an interview happened. */
 function CardScorecards({
   scorecards,
@@ -428,19 +431,19 @@ function CardScorecards({
   if (!scorecards) return null
   const done = scorecards.sent >= scorecards.expected
   return (
-    <span
+    <Badge
+      variant={done ? "success" : "outline"}
       title={t("board.scorecardsHint", scorecards)}
       className={cn(
-        "flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 tabular-nums",
-        done
-          ? "border-primary-edge/60 text-foreground"
-          : "text-muted-foreground"
+        CARD_BADGE,
+        "tabular-nums",
+        !done && "text-muted-foreground"
       )}
     >
-      <ClipboardCheckIcon aria-hidden="true" className="size-3" />
+      <ClipboardCheckIcon aria-hidden="true" />
       <span className="sr-only">{t("board.scorecardsHint", scorecards)}</span>
       <span aria-hidden="true">{t("board.scorecardsCount", scorecards)}</span>
-    </span>
+    </Badge>
   )
 }
 
@@ -449,18 +452,21 @@ function CardAnswers({ answers }: { answers: JobApplication["answers"] }) {
   const { t } = useTranslation()
   if (!answers) return null
   const state = answers.expired ? "expired" : answers.status
+  // Answered is done (success); waiting on them is in motion (info); expired is past.
+  const variant =
+    state === "submitted" ? "success" : state === "expired" ? "outline" : "info"
   return (
-    <span
-      className={cn(
-        "flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5",
-        state === "submitted"
-          ? "border-primary-edge/60 text-foreground"
-          : "text-muted-foreground"
-      )}
+    <Badge
+      variant={variant}
+      className={cn(CARD_BADGE, state === "expired" && "text-muted-foreground")}
     >
-      <MessageSquareTextIcon aria-hidden="true" className="size-3" />
+      {state === "submitted" ? (
+        <CheckIcon aria-hidden="true" />
+      ) : (
+        <MessageSquareTextIcon aria-hidden="true" />
+      )}
       {t(`board.answers.${state}`)}
-    </span>
+    </Badge>
   )
 }
 
