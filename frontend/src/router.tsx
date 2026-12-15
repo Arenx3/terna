@@ -5,6 +5,7 @@ import { AuthLayout } from "@/components/auth-layout"
 import { CareersLayout } from "@/components/careers-layout"
 import { ProfileSheet } from "@/components/profile/profile-sheet"
 import { GuestOnly, RequireAuth } from "@/components/route-guards"
+import { SettingsIndex, SettingsLayout } from "@/components/settings-layout"
 import { AcceptInvitationPage } from "@/pages/accept-invitation-page"
 import { ApplicationPage } from "@/pages/application-page"
 import { AuditPage } from "@/pages/audit-page"
@@ -62,12 +63,19 @@ export const router = createBrowserRouter([
           { path: "clips/:token", element: <ClipPage /> },
           { path: "terna/:token", element: <SharedTernaPage /> },
           { path: "applications/:applicationId", element: <ApplicationPage /> },
-          { path: "team", element: <TeamPage /> },
-          { path: "settings/pipeline", element: <PipelinePage /> },
-          { path: "settings/audit", element: <AuditPage /> },
-          { path: "settings/privacy", element: <PrivacyPage /> },
-          { path: "settings/emails", element: <EmailsPage /> },
-          { path: "settings/synonyms", element: <DictionaryPage /> },
+          { path: "settings", element: <SettingsIndex /> },
+          {
+            // The company's settings share one sidebar entry and a row of tabs.
+            element: <SettingsLayout />,
+            children: [
+              { path: "team", element: <TeamPage /> },
+              { path: "settings/pipeline", element: <PipelinePage /> },
+              { path: "settings/audit", element: <AuditPage /> },
+              { path: "settings/privacy", element: <PrivacyPage /> },
+              { path: "settings/emails", element: <EmailsPage /> },
+              { path: "settings/synonyms", element: <DictionaryPage /> },
+            ],
+          },
           { path: "availability", element: <AvailabilityPage /> },
           { path: "calibration", element: <CalibrationPage /> },
           { path: "analytics", element: <AnalyticsPage /> },

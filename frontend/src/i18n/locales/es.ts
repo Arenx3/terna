@@ -45,6 +45,7 @@ export const es: Resources = {
     dictionary: "Sinónimos",
     workspace: "Trabajo",
     company: "Empresa",
+    settings: "Configuración",
     search: "Busca o ve a…",
   },
   command: {

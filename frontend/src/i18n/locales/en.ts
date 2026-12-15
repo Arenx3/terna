@@ -44,6 +44,7 @@ export const en = {
     dictionary: "Synonyms",
     workspace: "Workspace",
     company: "Company",
+    settings: "Settings",
     search: "Search or jump to…",
   },
   command: {
