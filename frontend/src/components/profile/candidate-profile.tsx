@@ -62,6 +62,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { PersonAvatar } from "@/components/person-avatar"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -77,7 +79,7 @@ import { TernaMembership } from "@/components/terna/terna-membership"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { candidateInitials, useCandidateName } from "@/lib/candidate"
+import { useCandidateName } from "@/lib/candidate"
 import { initials, relativeTime, shortDate } from "@/lib/format"
 
 type Stage = { name: string; kind: StageKind }
@@ -173,13 +175,12 @@ function ProfileBody({
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-4">
-        <div className="flex items-start gap-3">
-          <span
-            aria-hidden="true"
-            className="grid size-11 shrink-0 place-items-center rounded-full border bg-muted text-sm font-medium"
-          >
-            {candidateInitials(profile)}
-          </span>
+        <div className="flex items-start gap-4">
+          <PersonAvatar
+            name={candidate.full_name || name}
+            size={48}
+            anonymous={profile.blind}
+          />
           <div className="flex min-w-0 flex-col gap-1">
             <Heading
               id={headingId}
@@ -187,6 +188,12 @@ function ProfileBody({
             >
               {name}
             </Heading>
+            <p className="text-sm text-pretty text-muted-foreground">
+              {t("profile.where", {
+                stage: stageLabel(profile.stage),
+                job: profile.job.title,
+              })}
+            </p>
             {profile.blind ? (
               <BlindNotice profile={profile} />
             ) : (
@@ -219,134 +226,184 @@ function ProfileBody({
             ) : null}
           </div>
         </div>
-        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
-          <dt className="text-muted-foreground">{profile.job.title}</dt>
-          <dd className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">{stageLabel(profile.stage)}</span>
-            {profile.rejection_reason ? (
-              <span className="rounded-md border px-1.5 py-0.5 text-xs text-muted-foreground">
-                {t(
-                  `board.reasons.${profile.rejection_reason as RejectionReason}`
-                )}
-              </span>
-            ) : null}
-            <span className="text-faint-foreground">
-              {t("profile.appliedOn", {
-                date: shortDate(profile.created_at, i18n.language),
-              })}
-            </span>
-          </dd>
-          <dt className="text-muted-foreground">{t("profile.interviewers")}</dt>
-          <dd>
-            <Interviewers profile={profile} />
-          </dd>
-          {canSeeJobs ? (
-            <>
-              <dt className="text-muted-foreground">{t("terna.tab")}</dt>
-              <dd>
-                <TernaMembership profile={profile} />
-              </dd>
-              <dt className="text-muted-foreground">
-                {t("privacy.hold.label")}
-              </dt>
-              <dd>
-                <HoldRow profile={profile} />
-              </dd>
-            </>
-          ) : null}
-        </dl>
         {actions ? <StageActions profile={profile} actions={actions} /> : null}
       </header>
 
-      <Tabs
-        value={tab}
-        onValueChange={(next) => {
-          setTab(String(next))
-          // The address says which tab is open, so it can be shared or reloaded.
-          setParams(
-            (current) => {
-              current.set("tab", String(next))
-              return current
-            },
-            { replace: true }
-          )
-        }}
-        className="gap-5"
-      >
-        {/* Five tabs don't fit a phone: they scroll sideways there. */}
-        <TabsList
-          variant="line"
-          className="w-full [scrollbar-width:none] justify-start overflow-x-auto overflow-y-hidden border-b max-sm:*:flex-none"
+      {/* Properties beside the tabs on a wide screen; above them on a narrow one. */}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_15rem] xl:items-start">
+        <Properties profile={profile} canSeeJobs={canSeeJobs} />
+        <Tabs
+          value={tab}
+          onValueChange={(next) => {
+            setTab(String(next))
+            // The address says which tab is open, so it can be shared or reloaded.
+            setParams(
+              (current) => {
+                current.set("tab", String(next))
+                return current
+              },
+              { replace: true }
+            )
+          }}
+          className="gap-5"
         >
+          {/* Five tabs don't fit a phone: they scroll sideways there. */}
+          <TabsList
+            variant="line"
+            className="w-full [scrollbar-width:none] justify-start overflow-x-auto overflow-y-hidden border-b max-sm:*:flex-none"
+          >
+            {profile.resume ? (
+              <TabsTrigger value="screening">
+                {t("profile.tabs.screening")}
+              </TabsTrigger>
+            ) : null}
+            <TabsTrigger value="answers">
+              {t("profile.tabs.answers")}
+            </TabsTrigger>
+            <TabsTrigger value="interviews">
+              {t("profile.tabs.interviews")}
+            </TabsTrigger>
+            <TabsTrigger value="activity">
+              {t("profile.tabs.activity")}
+            </TabsTrigger>
+            <TabsTrigger value="resume">{t("profile.tabs.resume")}</TabsTrigger>
+            <TabsTrigger value="emails">{t("profile.tabs.emails")}</TabsTrigger>
+            {/* Other jobs only when there are some: an empty tab is one more choice for nothing. */}
+            {others ? (
+              <TabsTrigger value="applications">
+                {t("profile.tabs.applications")}
+                <span className="font-mono text-xs text-faint-foreground tabular-nums">
+                  {profile.other_applications.length}
+                </span>
+              </TabsTrigger>
+            ) : null}
+          </TabsList>
           {profile.resume ? (
-            <TabsTrigger value="screening">
-              {t("profile.tabs.screening")}
-            </TabsTrigger>
+            <TabsContent value="screening">
+              <ScreeningView
+                applicationId={profile.id}
+                canManage={profile.can_manage}
+                onShowInResume={(next) => {
+                  setHighlight(next)
+                  setTab("resume")
+                  setParams(
+                    (current) => {
+                      current.set("tab", "resume")
+                      return current
+                    },
+                    { replace: true }
+                  )
+                }}
+              />
+            </TabsContent>
           ) : null}
-          <TabsTrigger value="answers">{t("profile.tabs.answers")}</TabsTrigger>
-          <TabsTrigger value="interviews">
-            {t("profile.tabs.interviews")}
-          </TabsTrigger>
-          <TabsTrigger value="activity">
-            {t("profile.tabs.activity")}
-          </TabsTrigger>
-          <TabsTrigger value="resume">{t("profile.tabs.resume")}</TabsTrigger>
-          <TabsTrigger value="emails">{t("profile.tabs.emails")}</TabsTrigger>
-          {/* Other jobs only when there are some: an empty tab is one more choice for nothing. */}
-          {others ? (
-            <TabsTrigger value="applications">
-              {t("profile.tabs.applications")}
-              <span className="font-mono text-xs text-faint-foreground tabular-nums">
-                {profile.other_applications.length}
-              </span>
-            </TabsTrigger>
-          ) : null}
-        </TabsList>
-        {profile.resume ? (
-          <TabsContent value="screening">
-            <ScreeningView
-              applicationId={profile.id}
-              canManage={profile.can_manage}
-              onShowInResume={(next) => {
-                setHighlight(next)
-                setTab("resume")
-                setParams(
-                  (current) => {
-                    current.set("tab", "resume")
-                    return current
-                  },
-                  { replace: true }
-                )
-              }}
+          <TabsContent value="answers">
+            <CandidateAnswers profile={profile} />
+          </TabsContent>
+          <TabsContent value="interviews">
+            <CandidateInterviews profile={profile} />
+          </TabsContent>
+          <TabsContent value="activity">
+            <Activity profile={profile} />
+          </TabsContent>
+          <TabsContent value="resume">
+            <ResumeViewer
+              profile={profile}
+              highlight={highlight}
+              onClearHighlight={() => setHighlight(null)}
             />
           </TabsContent>
-        ) : null}
-        <TabsContent value="answers">
-          <CandidateAnswers profile={profile} />
-        </TabsContent>
-        <TabsContent value="interviews">
-          <CandidateInterviews profile={profile} />
-        </TabsContent>
-        <TabsContent value="activity">
-          <Activity profile={profile} />
-        </TabsContent>
-        <TabsContent value="resume">
-          <ResumeViewer
-            profile={profile}
-            highlight={highlight}
-            onClearHighlight={() => setHighlight(null)}
-          />
-        </TabsContent>
-        <TabsContent value="emails">
-          <CandidateEmails profile={profile} />
-        </TabsContent>
-        {others ? (
-          <TabsContent value="applications">
-            <OtherApplications profile={profile} />
+          <TabsContent value="emails">
+            <CandidateEmails profile={profile} />
           </TabsContent>
-        ) : null}
-      </Tabs>
+          {others ? (
+            <TabsContent value="applications">
+              <OtherApplications profile={profile} />
+            </TabsContent>
+          ) : null}
+        </Tabs>
+      </div>
     </div>
+  )
+}
+
+/** Where the application stands and who is around it: a side panel on a wide screen. */
+function Properties({
+  profile,
+  canSeeJobs,
+}: {
+  profile: Profile
+  canSeeJobs: boolean
+}) {
+  const { t, i18n } = useTranslation()
+  const stageLabel = useStageLabel()
+  const row =
+    "flex flex-col gap-1 xl:border-b xl:pb-3 xl:last:border-0 xl:last:pb-0"
+  const term = "text-xs text-muted-foreground"
+  return (
+    <section
+      aria-label={t("profile.properties")}
+      className="xl:order-last xl:rounded-xl xl:border xl:bg-card xl:p-4"
+    >
+      <h3 className="sr-only xl:not-sr-only xl:mb-3 xl:text-sm xl:font-medium">
+        {t("profile.properties")}
+      </h3>
+      <dl className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-1">
+        <div className={row}>
+          <dt className={term}>{t("profile.stage")}</dt>
+          <dd className="flex flex-wrap items-center gap-1.5">
+            <Badge
+              variant={
+                profile.stage.kind === "hired"
+                  ? "success"
+                  : profile.stage.kind === "rejected"
+                    ? "secondary"
+                    : "info"
+              }
+            >
+              {stageLabel(profile.stage)}
+            </Badge>
+            {profile.rejection_reason ? (
+              <Badge variant="outline" className="text-muted-foreground">
+                {t(
+                  `board.reasons.${profile.rejection_reason as RejectionReason}`
+                )}
+              </Badge>
+            ) : null}
+          </dd>
+        </div>
+        <div className={row}>
+          <dt className={term}>{t("profile.job")}</dt>
+          <dd>{profile.job.title}</dd>
+        </div>
+        <div className={row}>
+          <dt className={term}>{t("profile.applied")}</dt>
+          <dd>{shortDate(profile.created_at, i18n.language)}</dd>
+        </div>
+        <div className={row}>
+          <dt className={term}>{t("profile.interviewers")}</dt>
+          <dd>
+            <Interviewers profile={profile} />
+          </dd>
+        </div>
+        {canSeeJobs ? (
+          <>
+            <div className={row}>
+              <dt className={term}>{t("terna.tab")}</dt>
+              <dd>
+                <TernaMembership profile={profile} />
+              </dd>
+            </div>
+            <div className={row}>
+              <dt className={term}>{t("privacy.hold.label")}</dt>
+              <dd>
+                <HoldRow profile={profile} />
+              </dd>
+            </div>
+          </>
+        ) : null}
+      </dl>
+    </section>
   )
 }
 

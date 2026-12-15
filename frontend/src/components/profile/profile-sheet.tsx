@@ -39,7 +39,7 @@ export function ProfileSheet() {
       <SheetContent
         side="right"
         aria-labelledby={headingId}
-        className="w-full overflow-y-auto p-6 data-[side=right]:w-full data-[side=right]:sm:max-w-2xl"
+        className="w-full overflow-y-auto p-6 data-[side=right]:w-full data-[side=right]:sm:max-w-2xl data-[side=right]:xl:max-w-5xl"
       >
         {/* Labelled by the candidate's name, the panel's visible heading. */}
         <CandidateProfile
