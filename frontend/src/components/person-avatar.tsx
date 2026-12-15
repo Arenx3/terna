@@ -1,9 +1,11 @@
 import type { CSSProperties, ReactNode } from "react"
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
 
 import "./person-avatar.css"
 
 const HUES = [30, 90, 150, 210, 270, 330] as const
+/** What stands for a person whose identity is hidden. */
+const HIDDEN = "#"
 
 /** One of six hues by an FNV-1a hash of the name: the same person keeps the same color everywhere. */
 export function personHue(name: string): number {
@@ -38,6 +40,8 @@ type PersonAvatarProps = {
   name: string
   size?: keyof typeof SIZES
   online?: boolean
+  /** In a blind review: a plain "#", no hue, nothing that hints at who it is. */
+  anonymous?: boolean
   className?: string
 }
 
@@ -46,20 +50,28 @@ function PersonAvatar({
   name,
   size = 32,
   online = false,
+  anonymous = false,
   className,
 }: PersonAvatarProps) {
   return (
     <span
       data-slot="person-avatar"
       aria-hidden="true"
-      style={{ "--person-h": personHue(name) } as CSSProperties}
+      style={
+        anonymous
+          ? undefined
+          : ({ "--person-h": personHue(name) } as CSSProperties)
+      }
       className={cn(
-        "person-avatar relative inline-grid shrink-0 place-items-center rounded-full bg-(--person-bg) font-medium text-(--person-fg) select-none",
+        "relative inline-grid shrink-0 place-items-center rounded-full font-medium select-none",
+        anonymous
+          ? "border bg-muted text-muted-foreground"
+          : "person-avatar bg-(--person-bg) text-(--person-fg)",
         SIZES[size],
         className
       )}
     >
-      {initials(name)}
+      {anonymous ? HIDDEN : initials(name)}
       {online && (
         <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-card bg-success" />
       )}
