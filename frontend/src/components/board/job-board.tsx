@@ -29,8 +29,10 @@ import {
   type RejectionReason,
 } from "@/api/applications"
 import type { Stage } from "@/api/jobs"
-import { emailDraft } from "@/api/messaging"
+import { emailDraft, unknownVariables } from "@/api/messaging"
 import { ChoiceSelect } from "@/components/choice-select"
+import { PERSON_VARIABLES } from "@/components/emails/email-blocks"
+import { FIELD, TokenField, UnknownData } from "@/components/emails/token-field"
 import { useStageLabel } from "@/components/jobs/stages-editor"
 import { scheduledFor, type When } from "@/components/profile/candidate-emails"
 import { VerdictMeter } from "@/components/screening/verdict-meter"
@@ -53,7 +55,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { candidateInitials, useCandidateName } from "@/lib/candidate"
 import { relativeTime } from "@/lib/format"
@@ -74,39 +75,68 @@ export type MoveRequest = {
   email?: RejectionEmail | null
 }
 
+/** Asks to move someone to a stage: right away, or through the reject dialog. */
+export type MoveRequester = (
+  application: JobApplication,
+  stage: BoardStage
+) => void
+
+/** What a profile opened over the board can do: move the person, as the board does. */
+export type BoardActions = {
+  stages: BoardStage[]
+  applications: JobApplication[]
+  request: MoveRequester
+}
+
+/**
+ * Moves asked from the board or from a profile over it. Rejecting always asks
+ * why, in one dialog: render `dialog` once.
+ */
+export function useMoveRequests(onMove: (request: MoveRequest) => void) {
+  const [rejecting, setRejecting] = useState<MoveRequest | null>(null)
+  const request: MoveRequester = (application, stage) => {
+    if (stage.id === application.stage.id) return
+    if (stage.kind === "rejected") setRejecting({ application, stage })
+    else onMove({ application, stage })
+  }
+  const dialog = (
+    <RejectDialog
+      request={rejecting}
+      onCancel={() => setRejecting(null)}
+      onConfirm={(reason, note, email) => {
+        if (rejecting) onMove({ ...rejecting, reason, note, email })
+        setRejecting(null)
+      }}
+    />
+  )
+  return { request, dialog }
+}
+
 /**
  * The pipeline as columns. Cards move by dragging (pointer) or from their
  * menu (keyboard and screen readers): select, choose the stage, confirm.
- * Rejecting always asks why.
  */
 export function JobBoard({
   stages,
   applications,
   canMove,
-  onMove,
+  request,
   profileHref,
 }: {
   stages: BoardStage[]
   applications: JobApplication[]
   canMove: boolean
-  onMove: (request: MoveRequest) => void
+  request: MoveRequester
   /** Where a card's name leads: the candidate's profile. */
   profileHref: (application: JobApplication) => string
 }) {
   const { t } = useTranslation()
   const instructionsId = useId()
   const [dragging, setDragging] = useState<JobApplication | null>(null)
-  const [rejecting, setRejecting] = useState<MoveRequest | null>(null)
   // Keyboard users move cards from their menu; dragging is for pointers.
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
   )
-
-  function request(application: JobApplication, stage: BoardStage) {
-    if (stage.id === application.stage.id) return
-    if (stage.kind === "rejected") setRejecting({ application, stage })
-    else onMove({ application, stage })
-  }
 
   function onDragStart({ active }: DragStartEvent) {
     setDragging(active.data.current?.application ?? null)
@@ -155,15 +185,6 @@ export function JobBoard({
           ) : null}
         </DragOverlay>
       </DndContext>
-
-      <RejectDialog
-        request={rejecting}
-        onCancel={() => setRejecting(null)}
-        onConfirm={(reason, note, email) => {
-          if (rejecting) onMove({ ...rejecting, reason, note, email })
-          setRejecting(null)
-        }}
-      />
     </section>
   )
 }
@@ -542,8 +563,6 @@ function RejectForm({
     note: useId(),
     email: useId(),
     when: useId(),
-    subject: useId(),
-    body: useId(),
   }
   const name = useCandidateName()(request.application)
 
@@ -657,27 +676,28 @@ function RejectForm({
                 <summary className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">
                   {subject}
                 </summary>
-                <div className="mt-2 flex flex-col gap-2">
-                  <label htmlFor={ids.subject} className="sr-only">
-                    {t("emails.subject")}
-                  </label>
-                  <Input
-                    id={ids.subject}
+                <div
+                  lang={draft.data?.language}
+                  className="mt-2 flex flex-col gap-2"
+                >
+                  <TokenField
                     value={subject}
-                    onChange={(event) => setSubject(event.target.value)}
-                    maxLength={200}
+                    onChange={setSubject}
+                    variables={PERSON_VARIABLES}
+                    label={t("emails.subject")}
+                    className={FIELD}
                   />
-                  <label htmlFor={ids.body} className="sr-only">
-                    {t("emails.body")}
-                  </label>
-                  <Textarea
-                    id={ids.body}
-                    lang={draft.data?.language}
+                  <TokenField
                     value={body}
-                    onChange={(event) => setBody(event.target.value)}
-                    rows={8}
-                    maxLength={5000}
-                    className="text-[13px] leading-relaxed"
+                    onChange={setBody}
+                    variables={PERSON_VARIABLES}
+                    label={t("emails.body")}
+                    multiline
+                    className={cn(FIELD, "min-h-40 text-[13px]")}
+                  />
+                  <UnknownData
+                    text={`${subject}\n${body}`}
+                    variables={PERSON_VARIABLES}
                   />
                 </div>
               </details>
@@ -690,7 +710,15 @@ function RejectForm({
         <AlertDialogCancel type="button">
           {t("board.reject.cancel")}
         </AlertDialogCancel>
-        <Button type="submit" variant="destructive">
+        <Button
+          type="submit"
+          variant="destructive"
+          // Data the email can't fill in would reach the person as is.
+          disabled={
+            withEmail &&
+            unknownVariables(`${subject}\n${body}`, PERSON_VARIABLES).length > 0
+          }
+        >
           {t("board.reject.confirm")}
         </Button>
       </AlertDialogFooter>

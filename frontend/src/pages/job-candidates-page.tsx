@@ -24,6 +24,8 @@ import { useRole } from "@/auth/roles"
 import { useSession } from "@/auth/session"
 import {
   JobBoard,
+  useMoveRequests,
+  type BoardActions,
   type BoardStage,
   type MoveRequest,
 } from "@/components/board/job-board"
@@ -194,6 +196,11 @@ export function JobCandidatesPage() {
       )
       void queryClient.invalidateQueries({ queryKey: listKey })
     },
+    // A profile open over the board shows the new stage and its history.
+    onSettled: (_saved, _error, { application }) =>
+      queryClient.invalidateQueries({
+        queryKey: ["applications", companyId, application.id],
+      }),
     onSuccess: (saved, { email }) => {
       queryClient.setQueryData(listKey, (list: JobApplication[] | undefined) =>
         upsert(list, saved)
@@ -206,6 +213,8 @@ export function JobCandidatesPage() {
       }
     },
   })
+
+  const moves = useMoveRequests((request) => move.mutate(request))
 
   const back = (
     <Link
@@ -304,14 +313,25 @@ export function JobCandidatesPage() {
           stages={stages}
           applications={applications.data}
           canMove={canManageJobs}
-          onMove={(request) => move.mutate(request)}
+          request={moves.request}
           profileHref={(application) =>
             `/jobs/${jobId}/candidates/${application.id}`
           }
         />
       )}
-      {/* The candidate profile opens here, over the board. */}
-      <Outlet />
+      {moves.dialog}
+      {/* The candidate profile opens here, over the board, and can move them too. */}
+      <Outlet
+        context={
+          canManageJobs && applications.data
+            ? ({
+                stages,
+                applications: applications.data,
+                request: moves.request,
+              } satisfies BoardActions)
+            : undefined
+        }
+      />
     </div>
   )
 }

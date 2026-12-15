@@ -1494,6 +1494,12 @@ export const en = {
     },
   },
   profile: {
+    decide: {
+      label: "Decision",
+      next: "Move to {{stage}}",
+      reject: "Reject",
+      other: "Other stage",
+    },
     close: "Close profile",
     loadError: "Couldn't load this candidate.",
     notFound: "This candidate doesn't exist, or you don't have access to them.",

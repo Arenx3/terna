@@ -81,3 +81,44 @@ test("two people on one board see each other's moves live", async ({
   ).toBeVisible({ timeout: 10_000 })
   await otherContext.close()
 })
+
+test("the decision is in the profile: next stage in one click, or reject", async ({
+  page,
+  browser,
+}) => {
+  await newAdmin(page, uniqueEmail("decide"), "Decide E2E", "Ana Pérez")
+  const jobId = await createJob(page, "Payroll Analyst", true)
+  await applyAs(browser, `${await careersPathOf(page)}/jobs/${jobId}`, {
+    name: "Lucía Torres",
+    email: uniqueEmail("lucia"),
+  })
+
+  await page.goto(`/jobs/${jobId}/candidates`)
+  await page.getByRole("link", { name: "Lucía Torres" }).click()
+  const panel = page.getByRole("dialog", { name: "Lucía Torres" })
+  const decision = panel.getByRole("group", { name: "Decision" })
+  // Nobody else applied anywhere: no empty "Other jobs" tab.
+  await expect(panel.getByRole("tab", { name: /Other jobs/ })).toHaveCount(0)
+  await expectNoAccessibilityViolations(page)
+
+  await decision.getByRole("button", { name: "Move to Screening" }).click()
+  // The next step is offered right away.
+  await expect(
+    decision.getByRole("button", { name: "Move to Interview" })
+  ).toBeVisible()
+
+  // Rejecting asks why, in the board's dialog, over the profile.
+  await decision.getByRole("button", { name: "Reject" }).click()
+  const dialog = page.getByRole("alertdialog", { name: "Reject Lucía Torres?" })
+  await dialog.getByRole("radio", { name: "Withdrew" }).check()
+  await dialog.getByRole("checkbox", { name: /Also send/ }).uncheck()
+  await dialog.getByRole("button", { name: "Reject" }).click()
+  await expect(panel.getByText("Withdrew")).toBeVisible()
+  await expect(decision.getByRole("button", { name: "Reject" })).toHaveCount(0)
+
+  // The board under it agrees.
+  await panel.getByRole("button", { name: "Close" }).click()
+  await expect(page.getByRole("region", { name: /^Rejected/ })).toContainText(
+    "Lucía Torres"
+  )
+})

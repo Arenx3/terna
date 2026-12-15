@@ -1514,6 +1514,12 @@ export const es: Resources = {
     },
   },
   profile: {
+    decide: {
+      label: "Decisión",
+      next: "Mover a {{stage}}",
+      reject: "Descartar",
+      other: "Otra etapa",
+    },
     close: "Cerrar perfil",
     loadError: "No pudimos cargar a este candidato.",
     notFound: "Este candidato no existe o no tienes acceso a él.",
