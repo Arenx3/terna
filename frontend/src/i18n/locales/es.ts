@@ -237,7 +237,8 @@ export const es: Resources = {
       "Una persona quedó marcada con y sin mensaje. Elige una opción.",
     closing_missing:
       "Escribe el mensaje de cierre en el idioma de cada persona.",
-    unrendered_variable: "Reemplaza las {{variables}} antes de enviar.",
+    unrendered_variable:
+      "Hay un dato que Terna no reconoce, en rojo. Quítalo antes de enviar.",
     shortlist_expired: "El enlace de esta terna venció.",
     resume_reading: "Ya estamos leyendo este CV. Espera unos segundos.",
     no_questions:
@@ -821,7 +822,7 @@ export const es: Resources = {
       skip: "Sin mensaje",
       email: "Mensaje de cierre",
       variablesHint:
-        "Sale de la plantilla de descarte de tu empresa. {{variable}} se llena con el nombre de cada persona.",
+        "Sale de la plantilla de descarte de tu empresa. «{{variable}}» se llena con el nombre de cada persona.",
       summary: "Eliges a {{name}}.",
       summarySend_one: "{{count}} persona recibirá el mensaje de cierre;",
       summarySend_other: "{{count}} personas recibirán el mensaje de cierre;",
@@ -1954,7 +1955,7 @@ export const es: Resources = {
   emails: {
     title: "Correos",
     description:
-      "Lo que reciben los candidatos de {{company}}, en español e inglés. Las variables se llenan al enviar cada correo.",
+      "Lo que reciben los candidatos de {{company}}, en español e inglés. Los datos de cada persona se llenan solos al enviar.",
     adminOnly: "Solo los admins pueden cambiar los correos.",
     kinds: {
       application_received: "Postulación recibida",
@@ -1985,11 +1986,40 @@ export const es: Resources = {
     },
     subject: "Asunto",
     body: "Mensaje",
-    variables: "Variables",
-    variablesHint: "Haz clic en una para agregarla donde está el cursor.",
+    dataTitle: "Datos para el mensaje",
+    dataHint:
+      "Haz clic en un dato o arrástralo al texto. Al enviar, se llena con la información de cada persona.",
+    dataFilled: "Se llena con la información real al enviar",
+    data: {
+      candidate_first_name: "Nombre",
+      candidate_full_name: "Nombre completo",
+      job_title: "Puesto",
+      company_name: "Empresa",
+      stage_name: "Etapa",
+      interview_title: "Entrevista",
+      interview_when: "Fecha y hora",
+      interview_where: "Lugar o enlace",
+      answers_deadline: "Fecha límite",
+      answers_url: "Enlace para responder",
+      portal_url: "Enlace a su portal",
+    },
+    blocks: {
+      hint: "Cada rectángulo es un párrafo. Arrástralo desde los puntos para cambiar el orden; Enter empieza otro.",
+      paragraph: "Párrafo {{n}}",
+      placeholder: "Escribe aquí…",
+      remove: "Quitar bloque {{n}}",
+      addParagraph: "Agregar párrafo",
+      addLink: "Agregar {{link}}",
+      link_portal_url: "enlace privado a su portal",
+      link_answers_url: "enlace para responder las preguntas",
+      linkHint_portal_url:
+        "Al enviarse, aquí va el enlace privado de la persona para seguir su proceso. Nadie del equipo lo ve.",
+      linkHint_answers_url:
+        "Al enviarse, aquí va el enlace privado para responder las preguntas de la vacante.",
+    },
     portalLink: "enlace privado a su portal",
     portalLinkHint:
-      "Al enviarse, {{variable}} se convierte en el enlace privado de la persona a su portal. Nadie del equipo lo ve.",
+      "Al enviarse, «{{variable}}» se convierte en el enlace privado de la persona a su portal. Nadie del equipo lo ve.",
     preview: "Vista previa con datos de ejemplo",
     customized: "Personalizado",
     default: "Texto de Terna",
@@ -1997,7 +2027,8 @@ export const es: Resources = {
     saving: "Guardando…",
     saved: "Guardado.",
     reset: "Restaurar el texto de Terna",
-    unknownVariable: "Estas variables no existen: {{names}}",
+    unknownVariable_one: "Terna no puede llenar {{names}} aquí. Quítalo.",
+    unknownVariable_other: "Terna no puede llenar {{names}} aquí. Quítalos.",
     updatedBy: "Editado por {{name}} {{time}}",
     status: {
       queued: "En cola",

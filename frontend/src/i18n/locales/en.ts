@@ -231,7 +231,8 @@ export const en = {
     closure_both:
       "Someone is marked both with and without a message. Pick one.",
     closing_missing: "Write the closing message in each person's language.",
-    unrendered_variable: "Replace the {{variables}} before sending.",
+    unrendered_variable:
+      "There is a detail Terna doesn't know, in red. Remove it before sending.",
     shortlist_expired: "The link to this terna has expired.",
     resume_reading: "We're already reading this résumé. Give it a few seconds.",
     no_questions:
@@ -802,7 +803,7 @@ export const en = {
       skip: "No message",
       email: "Closing message",
       variablesHint:
-        "From your company's rejection template. {{variable}} is filled in with each person's name.",
+        "From your company's rejection template. “{{variable}}” is filled in with each person's name.",
       summary: "You're choosing {{name}}.",
       summarySend_one: "{{count}} person will get the closing message;",
       summarySend_other: "{{count}} people will get the closing message;",
@@ -1929,7 +1930,7 @@ export const en = {
   emails: {
     title: "Emails",
     description:
-      "What candidates receive from {{company}}, in Spanish and English. Variables are filled in when each email is sent.",
+      "What candidates receive from {{company}}, in Spanish and English. Each person's details are filled in as the email goes out.",
     adminOnly: "Only admins can change the emails.",
     kinds: {
       application_received: "Application received",
@@ -1959,11 +1960,40 @@ export const en = {
     },
     subject: "Subject",
     body: "Message",
-    variables: "Variables",
-    variablesHint: "Click one to add it where the cursor is.",
+    dataTitle: "Details for the message",
+    dataHint:
+      "Click a detail or drag it into the text. When the email goes out, it's filled in for each person.",
+    dataFilled: "Filled in with the real details when the email goes out",
+    data: {
+      candidate_first_name: "First name",
+      candidate_full_name: "Full name",
+      job_title: "Job title",
+      company_name: "Company",
+      stage_name: "Stage",
+      interview_title: "Interview",
+      interview_when: "Date and time",
+      interview_where: "Place or link",
+      answers_deadline: "Deadline",
+      answers_url: "Answers link",
+      portal_url: "Portal link",
+    },
+    blocks: {
+      hint: "Each box is a paragraph. Drag it by its dots to reorder; Enter starts a new one.",
+      paragraph: "Paragraph {{n}}",
+      placeholder: "Write here…",
+      remove: "Remove block {{n}}",
+      addParagraph: "Add paragraph",
+      addLink: "Add {{link}}",
+      link_portal_url: "private portal link",
+      link_answers_url: "link to answer the questions",
+      linkHint_portal_url:
+        "When sent, this is the person's private link to follow their application. Nobody on the team sees it.",
+      linkHint_answers_url:
+        "When sent, this is the private link to answer the job's questions.",
+    },
     portalLink: "private link to their portal",
     portalLinkHint:
-      "As it's sent, {{variable}} becomes the person's private link to their portal. No one on the team sees it.",
+      "As it's sent, “{{variable}}” becomes the person's private link to their portal. No one on the team sees it.",
     preview: "Preview with sample data",
     customized: "Customized",
     default: "Terna's text",
@@ -1971,7 +2001,8 @@ export const en = {
     saving: "Saving…",
     saved: "Saved.",
     reset: "Restore Terna's text",
-    unknownVariable: "These variables don't exist: {{names}}",
+    unknownVariable_one: "Terna can't fill in {{names}} here. Remove it.",
+    unknownVariable_other: "Terna can't fill in {{names}} here. Remove them.",
     updatedBy: "Edited by {{name}} {{time}}",
     status: {
       queued: "Queued",

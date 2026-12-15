@@ -11,13 +11,15 @@ import {
   nineAmIn,
   retryEmail,
   sendEmail,
-  TEMPLATE_KINDS,
+  unknownVariables,
   type CandidateEmail,
   type TemplateKind,
 } from "@/api/messaging"
 import type { Profile } from "@/api/profile"
 import { useSession } from "@/auth/session"
 import { ChoiceSelect } from "@/components/choice-select"
+import { PERSON_VARIABLES } from "@/components/emails/email-blocks"
+import { FIELD, TokenField, UnknownData } from "@/components/emails/token-field"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -27,9 +29,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Textarea } from "@/components/ui/textarea"
 import { relativeTime } from "@/lib/format"
 import { useCandidateName } from "@/lib/candidate"
 import { cn } from "@/lib/utils"
@@ -103,6 +103,17 @@ export function CandidateEmails({ profile }: { profile: Profile }) {
     </div>
   )
 }
+
+/**
+ * The emails written by hand to one person: everything in them comes from the
+ * application. Interview and question invitations go out from scheduling and
+ * screening, which add the interview and the link.
+ */
+const COMPOSE_KINDS: TemplateKind[] = [
+  "stage_advanced",
+  "rejection",
+  "application_received",
+]
 
 const PORTAL_LINK = /\{\{\s*portal\.url\s*\}\}/
 
@@ -231,12 +242,10 @@ function ComposeDialog({
   const candidateName = useCandidateName()
   const ids = {
     kind: useId(),
-    subject: useId(),
-    body: useId(),
     when: useId(),
     portalHint: useId(),
   }
-  const [kind, setKind] = useState<TemplateKind>("interview_invitation")
+  const [kind, setKind] = useState<TemplateKind>("stage_advanced")
   const [subject, setSubject] = useState("")
   const [body, setBody] = useState("")
   const [when, setWhen] = useState<When>("now")
@@ -295,7 +304,7 @@ function ComposeDialog({
                 id={ids.kind}
                 value={kind}
                 onChange={setKind}
-                choices={TEMPLATE_KINDS.map((value) => ({
+                choices={COMPOSE_KINDS.map((value) => ({
                   value,
                   label: t(`emails.kinds.${value}`),
                 }))}
@@ -325,33 +334,34 @@ function ComposeDialog({
           ) : (
             <>
               <div className="flex flex-col gap-1.5">
-                <label htmlFor={ids.subject} className="text-sm font-medium">
+                <span aria-hidden="true" className="text-sm font-medium">
                   {t("emails.subject")}
-                </label>
-                <Input
-                  id={ids.subject}
+                </span>
+                <TokenField
                   value={subject}
-                  onChange={(event) => setSubject(event.target.value)}
-                  maxLength={200}
-                  required
+                  onChange={setSubject}
+                  variables={PERSON_VARIABLES}
+                  label={t("emails.subject")}
+                  className={FIELD}
                 />
               </div>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor={ids.body} className="text-sm font-medium">
+              <div
+                lang={draft.data?.language}
+                className="flex flex-col gap-1.5"
+              >
+                <span aria-hidden="true" className="text-sm font-medium">
                   {t("emails.body")}
-                </label>
-                <Textarea
-                  id={ids.body}
-                  lang={draft.data?.language}
+                </span>
+                <TokenField
                   value={body}
-                  onChange={(event) => setBody(event.target.value)}
-                  rows={10}
-                  maxLength={5000}
-                  required
-                  aria-describedby={
+                  onChange={setBody}
+                  variables={PERSON_VARIABLES}
+                  label={t("emails.body")}
+                  multiline
+                  describedBy={
                     PORTAL_LINK.test(body) ? ids.portalHint : undefined
                   }
-                  className="leading-relaxed"
+                  className={cn(FIELD, "min-h-48")}
                 />
                 {PORTAL_LINK.test(body) ? (
                   <p
@@ -359,10 +369,14 @@ function ComposeDialog({
                     className="text-xs text-pretty text-faint-foreground"
                   >
                     {t("emails.portalLinkHint", {
-                      variable: "{{ portal.url }}",
+                      variable: t("emails.data.portal_url"),
                     })}
                   </p>
                 ) : null}
+                <UnknownData
+                  text={`${subject}\n${body}`}
+                  variables={PERSON_VARIABLES}
+                />
               </div>
             </>
           )}
@@ -381,7 +395,9 @@ function ComposeDialog({
                 send.isPending ||
                 draft.isPending ||
                 !subject.trim() ||
-                !body.trim()
+                !body.trim() ||
+                unknownVariables(`${subject}\n${body}`, PERSON_VARIABLES)
+                  .length > 0
               }
             >
               {when === "now" ? t("emails.send") : t("emails.schedule")}
