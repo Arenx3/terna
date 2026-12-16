@@ -108,7 +108,7 @@ export function AnalyticsPage() {
             <ToggleGroupItem
               key={option}
               value={String(option)}
-              className="h-8 px-2.5 text-xs text-muted-foreground data-pressed:bg-secondary data-pressed:text-foreground"
+              className="h-(--control-h) px-2.5 text-sm text-muted-foreground data-pressed:bg-secondary data-pressed:text-foreground"
             >
               {t("analytics.lastDays", { count: option })}
             </ToggleGroupItem>
@@ -367,14 +367,9 @@ function AlertDays({ current }: { current: number }) {
           max={60}
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          className="h-8 w-16 text-right tabular-nums"
+          className="w-16 text-right tabular-nums"
         />
-        <Button
-          type="submit"
-          size="sm"
-          variant="outline"
-          disabled={save.isPending}
-        >
+        <Button type="submit" variant="outline" disabled={save.isPending}>
           {save.isPending
             ? t("analytics.waiting.saving")
             : t("analytics.waiting.save")}

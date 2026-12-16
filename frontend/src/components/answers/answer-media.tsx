@@ -969,13 +969,9 @@ function ClipBar({
               value={link}
               aria-label={t("answers.clip.link")}
               onFocus={(event) => event.currentTarget.select()}
-              className="h-8 min-w-0 flex-1 font-mono text-xs"
+              className="min-w-0 flex-1 font-mono text-xs"
             />
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => void copy(field.current)}
-            >
+            <Button variant="outline" onClick={() => void copy(field.current)}>
               {copied ? (
                 <CheckIcon data-icon="inline-start" aria-hidden="true" />
               ) : (

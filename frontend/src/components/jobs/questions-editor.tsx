@@ -176,7 +176,7 @@ function QuestionRow({
         value={value}
         onChange={(event) => onChange(patch(Number(event.target.value) || 0))}
         disabled={disabled}
-        className="h-8 w-24 tabular-nums"
+        className="w-24 tabular-nums"
       />
     </div>
   )
