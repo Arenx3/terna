@@ -15,7 +15,7 @@ export function HomePage() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex max-w-2xl flex-col gap-2">
-        <h1 className="text-[32px] leading-tight font-semibold tracking-[-0.03em]">
+        <h1 className="text-3xl">
           <Trans
             i18nKey="home.title"
             values={{ name }}

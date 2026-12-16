@@ -41,7 +41,7 @@ export function DataRequestConfirmPage() {
               aria-hidden="true"
               className="size-6 text-success"
             />
-            <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em] text-balance">
+            <h1 className="text-3xl text-balance">
               {t("dataRequests.confirm.done", {
                 reference: confirm.data.reference,
               })}
@@ -64,9 +64,7 @@ export function DataRequestConfirmPage() {
               aria-hidden="true"
               className="size-6 text-muted-foreground"
             />
-            <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em]">
-              {t("dataRequests.confirm.invalid")}
-            </h1>
+            <h1 className="text-3xl">{t("dataRequests.confirm.invalid")}</h1>
             <p className="text-pretty text-muted-foreground">
               {t("dataRequests.confirm.invalidHint")}
             </p>
@@ -77,9 +75,7 @@ export function DataRequestConfirmPage() {
               aria-hidden="true"
               className="size-6 text-muted-foreground"
             />
-            <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em]">
-              {t("dataRequests.confirm.title")}
-            </h1>
+            <h1 className="text-3xl">{t("dataRequests.confirm.title")}</h1>
             <p className="text-pretty text-muted-foreground">
               {t("dataRequests.confirm.body")}
             </p>

@@ -41,9 +41,7 @@ export function PipelinePage() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex max-w-2xl flex-col gap-2">
-        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em]">
-          {t("pipeline.title")}
-        </h1>
+        <h1 className="text-3xl">{t("pipeline.title")}</h1>
         <p className="text-pretty text-muted-foreground">
           {t("pipeline.description")}
         </p>
@@ -132,7 +130,7 @@ function PipelineForm({
           <Button onClick={() => save.mutate()} disabled={save.isPending}>
             {save.isPending ? t("jobs.editor.saving") : t("pipeline.save")}
           </Button>
-          <span role="status" className="text-[13px] text-muted-foreground">
+          <span role="status" className="text-sm text-muted-foreground">
             {saved ? (
               <span className="inline-flex items-center gap-1.5">
                 <CheckIcon

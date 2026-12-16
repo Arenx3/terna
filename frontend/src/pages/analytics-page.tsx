@@ -82,9 +82,7 @@ export function AnalyticsPage() {
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
-        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em]">
-          {t("analytics.title")}
-        </h1>
+        <h1 className="text-3xl">{t("analytics.title")}</h1>
         <p className="max-w-2xl text-pretty text-muted-foreground">
           {t("analytics.description")}
         </p>
@@ -253,9 +251,7 @@ function Figures({ data }: { data: Analytics }) {
           className="flex flex-col gap-1 rounded-xl border bg-card px-5 py-4"
         >
           <dt className="text-xs text-muted-foreground">{tile.label}</dt>
-          <dd className="font-heading text-[28px] leading-tight font-semibold tracking-[-0.03em]">
-            {tile.value}
-          </dd>
+          <dd className="font-heading text-3xl">{tile.value}</dd>
           <dd className="text-xs text-pretty text-faint-foreground">
             {tile.detail}
           </dd>

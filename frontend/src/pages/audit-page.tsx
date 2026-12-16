@@ -30,7 +30,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useDocumentTitle } from "@/hooks/use-document-title"
-import { initials } from "@/lib/format"
+import { PersonAvatar } from "@/components/person-avatar"
 import { fillSlots } from "@/lib/slots"
 
 const ALL = "all" as const
@@ -97,9 +97,7 @@ export function AuditPage() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex max-w-2xl flex-col gap-2">
-        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em]">
-          {t("audit.title")}
-        </h1>
+        <h1 className="text-3xl">{t("audit.title")}</h1>
         <p className="text-pretty text-muted-foreground">
           {t("audit.description", { company: session?.company.name })}
         </p>
@@ -389,12 +387,7 @@ function Entry({ entry }: { entry: AuditEvent }) {
   return (
     <li className="flex items-start gap-3 px-5 py-3.5">
       {entry.actor_name ? (
-        <span
-          aria-hidden="true"
-          className="mt-px grid size-6 shrink-0 place-items-center rounded-full border bg-muted text-[10px] font-medium"
-        >
-          {initials(entry.actor_name)}
-        </span>
+        <PersonAvatar name={entry.actor_name} size={24} className="mt-px" />
       ) : (
         <BrandMark className="mt-1 size-4 shrink-0" />
       )}

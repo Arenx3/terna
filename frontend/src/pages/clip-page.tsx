@@ -94,9 +94,7 @@ export function ClipPage() {
             })}
           </span>
         </p>
-        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em] text-balance">
-          {data.question.text}
-        </h1>
+        <h1 className="text-3xl text-balance">{data.question.text}</h1>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-pretty text-muted-foreground">
             <span className="font-medium text-foreground">

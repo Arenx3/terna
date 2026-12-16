@@ -176,7 +176,7 @@ function Bar({ share, className }: { share: number; className?: string }) {
   return (
     <span
       style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%` }}
-      className={cn("absolute inset-y-0 left-0 rounded-e-[4px]", className)}
+      className={cn("absolute inset-y-0 left-0 rounded-e-sm", className)}
     />
   )
 }
@@ -202,7 +202,7 @@ export function FunnelChart({ steps }: { steps: FunnelStep[] }) {
             {t(`stages.${step.kind as StageKind}`)}
           </span>
           <span className="relative h-2.5 max-sm:order-last max-sm:col-span-2">
-            <span className="absolute inset-0 rounded-e-[4px] bg-foreground/6" />
+            <span className="absolute inset-0 rounded-e-sm bg-foreground/6" />
             <Bar
               share={step.reached / top}
               className={
@@ -350,7 +350,7 @@ export function StageTimesChart({ stages }: { stages: StageTime[] }) {
       </ol>
       <div className={ROW}>
         <span className="max-sm:hidden" />
-        <span className="relative h-4 text-[11px] text-faint-foreground tabular-nums max-sm:col-span-2">
+        <span className="relative h-4 text-xs text-faint-foreground tabular-nums max-sm:col-span-2">
           {[0, top / 2, top].map((tick, index) => (
             <span
               key={tick}
@@ -413,7 +413,7 @@ export function SourcesLegend() {
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
       {SOURCE_LAYERS.map((layer) => (
         <li key={layer.key} className="flex items-center gap-1.5">
-          <span className={cn("h-2 w-3 rounded-[2px]", layer.ink)} />
+          <span className={cn("h-2 w-3 rounded-xs", layer.ink)} />
           {t(`analytics.columns.${layer.key}`)}
         </li>
       ))}
@@ -512,7 +512,7 @@ export function FormatsChart({ formats }: { formats: FormatResult[] }) {
               {t(`answers.format.${item.format}`)}
             </span>
             <span className="relative h-2.5 max-sm:order-last max-sm:col-span-2">
-              <span className="absolute inset-0 rounded-[4px] bg-foreground/6" />
+              <span className="absolute inset-0 rounded-sm bg-foreground/6" />
               {rate === null ? null : (
                 <Bar
                   share={rate}

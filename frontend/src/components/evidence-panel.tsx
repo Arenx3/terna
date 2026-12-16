@@ -27,7 +27,7 @@ export function EvidencePanel() {
             {t("brand.highlight")}
           </span>
         </p>
-        <p className="mt-5 max-w-[26rem] text-[15px] leading-relaxed text-muted-foreground">
+        <p className="mt-5 max-w-[26rem] text-base leading-relaxed text-muted-foreground">
           {t("brand.lede")}
         </p>
 

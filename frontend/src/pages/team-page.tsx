@@ -66,9 +66,7 @@ export function TeamPage() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex max-w-2xl flex-col gap-2">
-        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em]">
-          {t("team.title")}
-        </h1>
+        <h1 className="text-3xl">{t("team.title")}</h1>
         <p className="text-pretty text-muted-foreground">
           {t("team.description", { company: session.company.name })}
         </p>

@@ -86,7 +86,7 @@ export function PublicJobPage() {
         ) : null}
         <h1
           lang={job.language}
-          className="text-[36px] leading-[1.08] font-semibold tracking-[-0.035em] text-balance"
+          className="text-3xl font-semibold text-balance sm:text-display"
         >
           {job.title}
         </h1>

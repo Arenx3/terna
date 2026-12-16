@@ -198,9 +198,7 @@ function TernaView({
             <p className="text-xs font-medium text-muted-foreground">
               {t("terna.eyebrow")}
             </p>
-            <h1 className="min-w-0 text-[28px] leading-tight font-semibold tracking-[-0.03em] break-words">
-              {data.job.title}
-            </h1>
+            <h1 className="min-w-0 text-3xl break-words">{data.job.title}</h1>
             <Status data={data} />
           </div>
           <div className="flex flex-wrap items-center gap-2" data-print="hide">

@@ -80,7 +80,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useCandidateName } from "@/lib/candidate"
-import { initials, relativeTime, shortDate } from "@/lib/format"
+import { relativeTime, shortDate } from "@/lib/format"
 
 type Stage = { name: string; kind: StageKind }
 
@@ -619,12 +619,7 @@ function CommentItem({
 
   return (
     <li className="flex gap-3">
-      <span
-        aria-hidden="true"
-        className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border bg-muted text-[10px] font-medium"
-      >
-        {initials(comment.author_name)}
-      </span>
+      <PersonAvatar name={comment.author_name} className="mt-0.5" />
       <div className="flex min-w-0 flex-1 flex-col gap-1 rounded-lg border bg-card px-3.5 py-2.5">
         <p className="flex items-baseline justify-between gap-3 text-xs">
           <span className="font-medium">{comment.author_name}</span>
@@ -933,7 +928,7 @@ function OtherApplications({ profile }: { profile: Profile }) {
             >
               {other.job.title}
             </Link>
-            <span className="text-[13px] text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               {stageLabel(other.stage)}
             </span>
             <JobStatusBadge status={other.job.status} />

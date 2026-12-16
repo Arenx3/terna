@@ -79,7 +79,7 @@ export function NotificationsMenu() {
         {unread ? (
           <span
             aria-hidden="true"
-            className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 font-mono text-[10px] leading-none font-semibold text-primary-foreground tabular-nums"
+            className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 font-mono text-xs leading-none font-semibold text-primary-foreground tabular-nums"
           >
             {unread > 9 ? t("notifications.overflow") : unread}
           </span>

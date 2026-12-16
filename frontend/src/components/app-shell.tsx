@@ -108,7 +108,7 @@ export function AppShell() {
           <Link
             to="/"
             translate="no"
-            className="flex h-8 items-center gap-2 rounded-md px-2 font-heading text-[17px] font-semibold tracking-[-0.02em] group-data-[collapsible=icon]:px-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="flex h-8 items-center gap-2 rounded-md px-2 font-heading text-lg tracking-tight group-data-[collapsible=icon]:px-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <BrandMark className="size-5" />
             <span className="group-data-[collapsible=icon]:hidden">

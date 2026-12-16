@@ -111,9 +111,7 @@ export function DictionaryPage() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex max-w-2xl flex-col gap-2">
-        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em]">
-          {t("dictionary.title")}
-        </h1>
+        <h1 className="text-3xl">{t("dictionary.title")}</h1>
         <p className="text-pretty text-muted-foreground">
           {t("dictionary.description")}
         </p>
@@ -297,7 +295,7 @@ function EntryRow({
         <span className="truncate text-sm font-medium">{entry.term}</span>
         <span
           className={cn(
-            "shrink-0 text-[11px]",
+            "shrink-0 text-xs",
             entry.built_in ? "text-faint-foreground" : "text-foreground"
           )}
         >

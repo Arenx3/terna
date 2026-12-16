@@ -91,9 +91,7 @@ export function JobAnswersPage() {
         </Link>
         {job.data ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="min-w-0 text-[28px] leading-tight font-semibold tracking-[-0.03em] break-words">
-              {job.data.title}
-            </h1>
+            <h1 className="min-w-0 text-3xl break-words">{job.data.title}</h1>
             <JobStatusBadge status={job.data.status} />
           </div>
         ) : (
@@ -279,7 +277,7 @@ function Moment({
           {result.match === "meaning" ? (
             <span
               title={t("answers.search.byMeaningHint")}
-              className="ml-auto flex shrink-0 items-center gap-1 rounded-sm border px-1.5 py-px text-[11px] text-muted-foreground"
+              className="ml-auto flex shrink-0 items-center gap-1 rounded-sm border px-1.5 py-px text-xs text-muted-foreground"
             >
               <SparklesIcon aria-hidden="true" className="size-3" />
               {t("answers.search.byMeaning")}
