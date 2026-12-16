@@ -385,7 +385,7 @@ function EvidenceTable({
         <caption className="sr-only">
           {t("calibration.evidenceCaption", { name })}
         </caption>
-        <thead className="sticky top-0 bg-card text-xs text-muted-foreground">
+        <thead className="sticky top-0 bg-card text-xs text-muted-foreground max-sm:sr-only">
           <tr className="text-left">
             <th scope="col" className="px-3 py-2 font-medium">
               {t("calibration.candidate")}
@@ -406,7 +406,10 @@ function EvidenceTable({
         </thead>
         <tbody className="divide-y">
           {rows.data.map((row) => (
-            <tr key={`${row.scorecard_id}-${row.competency}`}>
+            <tr
+              key={`${row.scorecard_id}-${row.competency}`}
+              className="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:px-3 max-sm:py-2.5 max-sm:*:p-0"
+            >
               <td className="px-3 py-2">
                 <Link
                   to={`/jobs/${row.job_id}/candidates/${row.application_id}?tab=interviews`}
@@ -418,17 +421,24 @@ function EvidenceTable({
                   {row.job_title}
                 </span>
               </td>
-              <td className="px-3 py-2 text-muted-foreground">
+              <td className="px-3 py-2 text-muted-foreground max-sm:col-start-1 max-sm:text-xs">
                 {row.competency}
               </td>
-              <td className="px-3 py-2 text-right font-mono tabular-nums">
+              <td className="px-3 py-2 text-right font-mono tabular-nums max-sm:hidden">
                 {row.score}
               </td>
-              <td className="px-3 py-2 text-right font-mono tabular-nums">
+              <td className="px-3 py-2 text-right font-mono tabular-nums max-sm:hidden">
                 {one.format(row.consensus)}
               </td>
-              <td className="px-3 py-2 text-right font-mono tabular-nums">
+              {/* On a phone the two scores sit under the difference they make. */}
+              <td className="px-3 py-2 text-right font-mono tabular-nums max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1">
                 {signed(row.difference, i18n.language)}
+                <span className="block font-sans text-xs text-faint-foreground sm:hidden">
+                  {t("calibration.scoreVsPanel", {
+                    score: row.score,
+                    panel: one.format(row.consensus),
+                  })}
+                </span>
               </td>
             </tr>
           ))}

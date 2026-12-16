@@ -40,7 +40,7 @@ export function TernaMembership({ profile }: { profile: Profile }) {
   const link = (
     <Link
       to={`/jobs/${profile.job.id}/terna`}
-      className="inline-flex items-center gap-1 rounded-sm text-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      className="-my-0.5 inline-flex items-center gap-1 rounded-sm py-0.5 text-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
       {t("terna.membership.view")}
       <ArrowRightIcon aria-hidden="true" className="size-3.5" />

@@ -119,7 +119,7 @@ export function DictionaryPage() {
 
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative w-full max-w-xs">
+          <div className="relative w-full sm:max-w-xs">
             <SearchIcon
               aria-hidden="true"
               className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-faint-foreground"
@@ -290,7 +290,7 @@ function EntryRow({
       ? t("dictionary.overrides")
       : t("dictionary.yours")
   return (
-    <li className="grid items-center gap-x-4 gap-y-1.5 px-4 py-2.5 sm:grid-cols-[minmax(10rem,14rem)_minmax(0,1fr)_auto]">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-4 py-2.5 sm:grid-cols-[minmax(10rem,14rem)_minmax(0,1fr)_auto]">
       <span className="flex min-w-0 items-baseline gap-2">
         <span className="truncate text-sm font-medium">{entry.term}</span>
         <span
@@ -302,7 +302,7 @@ function EntryRow({
           {origin}
         </span>
       </span>
-      <span className="flex min-w-0 flex-wrap gap-1">
+      <span className="flex min-w-0 flex-wrap gap-1 max-sm:col-span-2">
         {entry.aliases.length ? (
           entry.aliases.map((alias) => (
             <span
@@ -319,7 +319,7 @@ function EntryRow({
         )}
       </span>
       {canManage ? (
-        <span className="flex justify-end gap-1">
+        <span className="flex justify-end gap-1 max-sm:col-start-2 max-sm:row-start-1">
           {entry.built_in ? null : (
             <Button
               variant="ghost"

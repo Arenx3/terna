@@ -215,7 +215,7 @@ function ProfileBody({
               <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
                 <a
                   href={`mailto:${candidate.email}`}
-                  className="underline-offset-4 hover:text-foreground hover:underline"
+                  className="-my-0.5 py-0.5 underline-offset-4 hover:text-foreground hover:underline"
                   translate="no"
                 >
                   {candidate.email}
@@ -223,7 +223,7 @@ function ProfileBody({
                 {candidate.phone ? (
                   <a
                     href={`tel:${candidate.phone}`}
-                    className="underline-offset-4 hover:text-foreground hover:underline"
+                    className="-my-0.5 py-0.5 underline-offset-4 hover:text-foreground hover:underline"
                   >
                     {candidate.phone}
                   </a>

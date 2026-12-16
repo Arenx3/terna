@@ -1160,6 +1160,7 @@ export const es: Resources = {
     theirScore: "Su calificación",
     panelScore: "El panel",
     difference: "Diferencia",
+    scoreVsPanel: "{{score}} vs. {{panel}} del panel",
   },
   scorecards: {
     title: "Scorecard: {{title}}",
