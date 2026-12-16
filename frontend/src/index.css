@@ -228,8 +228,8 @@
   mask-image: linear-gradient(
     to right,
     transparent,
-    #000 var(--fade-start, 0px),
-    #000 calc(100% - var(--fade-end, 0px)),
+    black var(--fade-start, 0px),
+    black calc(100% - var(--fade-end, 0px)),
     transparent
   );
   &[data-more-start] {

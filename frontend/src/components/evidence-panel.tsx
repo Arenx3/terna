@@ -20,14 +20,14 @@ export function EvidencePanel() {
     <aside className="relative hidden flex-col justify-between overflow-hidden border-r bg-muted/50 p-12 lg:flex xl:p-16">
       <Wordmark />
 
-      <div className="flex max-w-[30rem] flex-col">
-        <p className="font-heading text-[2.75rem] leading-[1.04] font-semibold tracking-[-0.035em] text-balance">
+      <div className="flex max-w-120 flex-col">
+        <p className="font-heading text-display font-semibold text-balance">
           {t("brand.title")}{" "}
           <span className="marker marker-draw [animation-delay:250ms]">
             {t("brand.highlight")}
           </span>
         </p>
-        <p className="mt-5 max-w-[26rem] text-base leading-relaxed text-muted-foreground">
+        <p className="mt-5 max-w-104 text-base leading-relaxed text-muted-foreground">
           {t("brand.lede")}
         </p>
 

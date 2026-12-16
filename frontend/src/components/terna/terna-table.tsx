@@ -134,7 +134,7 @@ export function TernaTable({
 
   return (
     <div className="relative -mx-6 overflow-x-auto px-6 lg:-mx-10 lg:px-10 print:mx-0 print:overflow-visible print:px-0">
-      <table className="w-full min-w-[57rem] table-fixed border-collapse text-sm sm:min-w-[61rem] print:min-w-0">
+      <table className="w-full min-w-228 table-fixed border-collapse text-sm sm:min-w-244 print:min-w-0">
         <caption className="sr-only">
           {t("terna.caption", { count: finalists.length })}
         </caption>
