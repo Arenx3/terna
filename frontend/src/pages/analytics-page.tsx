@@ -101,15 +101,10 @@ export function AnalyticsPage() {
           }}
           aria-label={t("analytics.period")}
           variant="outline"
-          size="sm"
           spacing={0}
         >
           {PERIODS.map((option) => (
-            <ToggleGroupItem
-              key={option}
-              value={String(option)}
-              className="h-(--control-h) px-2.5 text-sm text-muted-foreground data-pressed:bg-secondary data-pressed:text-foreground"
-            >
+            <ToggleGroupItem key={option} value={String(option)}>
               {t("analytics.lastDays", { count: option })}
             </ToggleGroupItem>
           ))}

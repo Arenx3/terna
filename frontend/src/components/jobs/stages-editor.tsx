@@ -114,7 +114,6 @@ export function StagesEditor({
               />
               {nameInput(stage, index + 2)}
               <Toggle
-                size="sm"
                 variant="outline"
                 pressed={Boolean(stage.invites_to_answer)}
                 onPressedChange={(pressed) =>
@@ -123,7 +122,7 @@ export function StagesEditor({
                 disabled={disabled}
                 aria-label={t("jobs.editor.invitesToAnswer", { n: index + 2 })}
                 title={t("jobs.editor.invitesToAnswerHint")}
-                className="text-faint-foreground data-pressed:border-primary-edge data-pressed:bg-muted data-pressed:text-foreground"
+                className="text-faint-foreground"
               >
                 <MessageSquareTextIcon aria-hidden="true" />
               </Toggle>

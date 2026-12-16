@@ -243,7 +243,6 @@ function ReadText({
               size="sm"
               pressed={aiView}
               onPressedChange={setAiView}
-              className="data-pressed:bg-secondary"
             >
               <ScanEyeIcon data-icon="inline-start" aria-hidden="true" />
               {t("profile.resume.text.aiView")}

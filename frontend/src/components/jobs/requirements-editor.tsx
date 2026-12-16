@@ -39,17 +39,12 @@ function KindSwitch({
       }}
       aria-label={label}
       variant="outline"
-      size="sm"
       spacing={0}
       disabled={disabled}
       className="ml-10 shrink-0 sm:ml-0"
     >
       {KINDS.map((kind) => (
-        <ToggleGroupItem
-          key={kind}
-          value={kind}
-          className="h-8 px-2.5 text-xs text-muted-foreground data-pressed:bg-secondary data-pressed:text-foreground"
-        >
+        <ToggleGroupItem key={kind} value={kind}>
           {t(`jobs.editor.kind.${kind}`)}
         </ToggleGroupItem>
       ))}
@@ -173,12 +168,7 @@ export function RequirementsEditor({
             onChange={setKind}
             label={t("jobs.editor.kindOf", { n: value.length + 1 })}
           />
-          <Button
-            type="submit"
-            variant="outline"
-            size="sm"
-            disabled={!text.trim()}
-          >
+          <Button type="submit" variant="outline" disabled={!text.trim()}>
             {t("jobs.editor.addRequirement")}
           </Button>
         </form>
