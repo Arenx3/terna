@@ -6,9 +6,11 @@ import {
   CalendarXIcon,
   CircleAlertIcon,
   DownloadIcon,
+  EllipsisIcon,
   EyeIcon,
   EyeOffIcon,
   InboxIcon,
+  LockIcon,
   MailIcon,
   UndoIcon,
   UserPlusIcon,
@@ -19,8 +21,10 @@ import { useTranslation } from "react-i18next"
 import { Link, useSearchParams } from "react-router"
 
 import type { RejectionReason } from "@/api/applications"
+import { answersQuery } from "@/api/answers"
 import { ApiError, errorMessage } from "@/api/errors"
 import type { StageKind } from "@/api/jobs"
+import { candidateEmailsQuery, type CandidateEmail } from "@/api/messaging"
 import {
   commentsQuery,
   postComment,
@@ -41,7 +45,11 @@ import type { BoardActions } from "@/components/board/job-board"
 import { JobStatusBadge } from "@/components/jobs/job-status-badge"
 import { CandidateAnswers } from "@/components/profile/candidate-answers"
 import { CandidateInterviews } from "@/components/profile/candidate-interviews"
-import { CandidateEmails } from "@/components/profile/candidate-emails"
+import {
+  EmailItem,
+  useEmailActions,
+  WriteEmail,
+} from "@/components/profile/candidate-emails"
 import { ResumeTextView } from "@/components/profile/resume-text"
 import { StageActions } from "@/components/profile/stage-actions"
 import {
@@ -70,10 +78,12 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
+import { HoldDialog } from "@/components/privacy/hold-dialog"
 import { HoldRow } from "@/components/privacy/hold-row"
 import { TernaMembership } from "@/components/terna/terna-membership"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -86,13 +96,17 @@ type Stage = { name: string; kind: StageKind }
 
 const PROFILE_TABS = [
   "screening",
-  "answers",
+  "resume",
   "interviews",
   "activity",
-  "resume",
-  "emails",
   "applications",
 ] as const
+
+/** Tabs that were folded into another: old links still land where the content lives. */
+const MOVED_TABS: Record<string, (typeof PROFILE_TABS)[number]> = {
+  answers: "interviews",
+  emails: "activity",
+}
 
 /**
  * Everything about one candidate, for the people working on them: who they
@@ -159,7 +173,8 @@ function ProfileBody({
   // The screening first: it's what a recruiter opens a candidate to check. A link
   // can ask for another tab (a notification opens the activity).
   const [params, setParams] = useSearchParams()
-  const requested = params.get("tab")
+  const asked = params.get("tab")
+  const requested = (asked && MOVED_TABS[asked]) || asked
   const others = profile.other_applications.length > 0
   const [tab, setTab] = useState(
     requested &&
@@ -226,7 +241,17 @@ function ProfileBody({
             ) : null}
           </div>
         </div>
-        {actions ? <StageActions profile={profile} actions={actions} /> : null}
+        {actions || profile.can_manage ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {actions ? (
+              <StageActions profile={profile} actions={actions} />
+            ) : null}
+            <div className="ml-auto flex items-center gap-1">
+              <WriteEmail profile={profile} />
+              <MoreActions profile={profile} canSeeJobs={canSeeJobs} />
+            </div>
+          </div>
+        ) : null}
       </header>
 
       {/* Properties beside the tabs on a wide screen; above them on a narrow one. */}
@@ -247,27 +272,23 @@ function ProfileBody({
           }}
           className="gap-5"
         >
-          {/* Five tabs don't fit a phone: they scroll sideways there. */}
+          {/* On a phone the tabs scroll sideways when they don't fit. */}
           <TabsList
             variant="line"
-            className="w-full [scrollbar-width:none] justify-start overflow-x-auto overflow-y-hidden border-b max-sm:*:flex-none"
+            className="w-full [scrollbar-width:none] justify-start overflow-x-auto overflow-y-hidden border-b *:flex-none"
           >
             {profile.resume ? (
               <TabsTrigger value="screening">
                 {t("profile.tabs.screening")}
               </TabsTrigger>
             ) : null}
-            <TabsTrigger value="answers">
-              {t("profile.tabs.answers")}
-            </TabsTrigger>
+            <TabsTrigger value="resume">{t("profile.tabs.resume")}</TabsTrigger>
             <TabsTrigger value="interviews">
               {t("profile.tabs.interviews")}
             </TabsTrigger>
             <TabsTrigger value="activity">
               {t("profile.tabs.activity")}
             </TabsTrigger>
-            <TabsTrigger value="resume">{t("profile.tabs.resume")}</TabsTrigger>
-            <TabsTrigger value="emails">{t("profile.tabs.emails")}</TabsTrigger>
             {/* Other jobs only when there are some: an empty tab is one more choice for nothing. */}
             {others ? (
               <TabsTrigger value="applications">
@@ -297,11 +318,8 @@ function ProfileBody({
               />
             </TabsContent>
           ) : null}
-          <TabsContent value="answers">
-            <CandidateAnswers profile={profile} />
-          </TabsContent>
           <TabsContent value="interviews">
-            <CandidateInterviews profile={profile} />
+            <Assessments profile={profile} />
           </TabsContent>
           <TabsContent value="activity">
             <Activity profile={profile} />
@@ -312,9 +330,6 @@ function ProfileBody({
               highlight={highlight}
               onClearHighlight={() => setHighlight(null)}
             />
-          </TabsContent>
-          <TabsContent value="emails">
-            <CandidateEmails profile={profile} />
           </TabsContent>
           {others ? (
             <TabsContent value="applications">
@@ -394,16 +409,106 @@ function Properties({
                 <TernaMembership profile={profile} />
               </dd>
             </div>
-            <div className={row}>
-              <dt className={term}>{t("privacy.hold.label")}</dt>
-              <dd>
-                <HoldRow profile={profile} />
-              </dd>
-            </div>
+            {profile.hold_reason ? (
+              <div className={row}>
+                <dt className={term}>{t("privacy.hold.label")}</dt>
+                <dd>
+                  <HoldRow profile={profile} />
+                </dd>
+              </div>
+            ) : null}
           </>
         ) : null}
       </dl>
     </section>
+  )
+}
+
+/** Rare actions out of the way: today, keeping the person past the retention policy. */
+function MoreActions({
+  profile,
+  canSeeJobs,
+}: {
+  profile: Profile
+  canSeeJobs: boolean
+}) {
+  const { t } = useTranslation()
+  const { session } = useSession()
+  const queryClient = useQueryClient()
+  const name = useCandidateName()(profile)
+  const [holding, setHolding] = useState(false)
+  if (!canSeeJobs || !profile.can_manage || profile.hold_reason) return null
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t("profile.more")}
+            >
+              <EllipsisIcon aria-hidden="true" />
+            </Button>
+          }
+        />
+        <DropdownMenuContent align="end" className="w-max max-w-80">
+          <DropdownMenuItem onClick={() => setHolding(true)}>
+            <LockIcon aria-hidden="true" />
+            {t("privacy.hold.action", { name })}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <HoldDialog
+        applicationId={profile.id}
+        name={name}
+        open={holding}
+        onOpenChange={setHolding}
+        onDone={() =>
+          void queryClient.invalidateQueries({
+            queryKey: ["applications", session?.company.id ?? "", profile.id],
+          })
+        }
+      />
+    </>
+  )
+}
+
+/**
+ * How the candidate did: the written or recorded answers, when the job asks
+ * questions, then the interviews with the team and their scorecards.
+ */
+function Assessments({ profile }: { profile: Profile }) {
+  const { t } = useTranslation()
+  const { session } = useSession()
+  const answers = useQuery(answersQuery(session?.company.id ?? "", profile.id))
+  const asked =
+    answers.isError ||
+    Boolean(
+      answers.data && (answers.data.questions.length || answers.data.status)
+    )
+  const answersId = useId()
+  const interviewsId = useId()
+  return (
+    <div className="flex flex-col gap-8">
+      {asked ? (
+        <section aria-labelledby={answersId} className="flex flex-col gap-3">
+          <h3 id={answersId} className="text-sm font-medium">
+            {t("profile.tabs.answers")}
+          </h3>
+          <CandidateAnswers profile={profile} />
+        </section>
+      ) : null}
+      <section aria-labelledby={interviewsId} className="flex flex-col gap-3">
+        <h3
+          id={interviewsId}
+          className={asked ? "text-sm font-medium" : "sr-only"}
+        >
+          {t("profile.tabs.interviews")}
+        </h3>
+        <CandidateInterviews profile={profile} />
+      </section>
+    </div>
   )
 }
 
@@ -491,6 +596,7 @@ function Interviewers({ profile }: { profile: Profile }) {
 type Item =
   | { kind: "comment"; at: string; comment: CandidateComment }
   | { kind: "event"; at: string; event: TimelineEvent }
+  | { kind: "email"; at: string; email: CandidateEmail }
 
 function Activity({ profile }: { profile: Profile }) {
   const { t } = useTranslation()
@@ -499,6 +605,8 @@ function Activity({ profile }: { profile: Profile }) {
   const queryClient = useQueryClient()
   const comments = useQuery(commentsQuery(companyId, profile.id))
   const timeline = useQuery(timelineQuery(companyId, profile.id))
+  const emails = useQuery(candidateEmailsQuery(companyId, profile.id))
+  const act = useEmailActions(profile.id)
   const composerId = useId()
   const [draft, setDraft] = useState("")
 
@@ -520,10 +628,20 @@ function Activity({ profile }: { profile: Profile }) {
       at: comment.created_at,
       comment,
     })),
-    ...(timeline.data ?? []).map((event): Item => ({
-      kind: "event",
-      at: event.occurred_at,
-      event,
+    ...(timeline.data ?? [])
+      // This application's emails are on the timeline themselves, with their text.
+      .filter(
+        (event) =>
+          !(
+            event.type === "email.sent" &&
+            event.entity_id === String(profile.id)
+          )
+      )
+      .map((event): Item => ({ kind: "event", at: event.occurred_at, event })),
+    ...(emails.data ?? []).map((email): Item => ({
+      kind: "email",
+      at: email.sent_at ?? email.scheduled_for ?? email.created_at,
+      email,
     })),
   ].sort((a, b) => b.at.localeCompare(a.at))
 
@@ -569,7 +687,7 @@ function Activity({ profile }: { profile: Profile }) {
         ) : null}
       </form>
 
-      {comments.isPending || timeline.isPending ? (
+      {comments.isPending || timeline.isPending || emails.isPending ? (
         <Skeleton className="h-32 w-full" />
       ) : items.length === 0 ? (
         <p className="text-sm text-muted-foreground">
@@ -583,6 +701,19 @@ function Activity({ profile }: { profile: Profile }) {
                 key={`c-${item.comment.id}`}
                 comment={item.comment}
                 team={profile.team}
+              />
+            ) : item.kind === "email" ? (
+              <EmailItem
+                key={`m-${item.email.id}`}
+                email={item.email}
+                canManage={profile.can_manage}
+                busy={act.isPending}
+                onRetry={() =>
+                  act.mutate({ id: item.email.id, action: "retry" })
+                }
+                onCancel={() =>
+                  act.mutate({ id: item.email.id, action: "cancel" })
+                }
               />
             ) : (
               <EventItem

@@ -75,7 +75,7 @@ export function ClipPage() {
   const data = clip.data
   const stretch = { start: data.start, end: data.end }
   const profile = new URLSearchParams({
-    tab: "answers",
+    tab: "interviews",
     at: String(data.start),
   })
   if (data.question.id !== null)

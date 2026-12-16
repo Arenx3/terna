@@ -77,15 +77,28 @@ test("the company writes its rejection email, and a rejected candidate gets it",
   // And it's on the candidate's record.
   await page.getByRole("link", { name: "Lucía Torres" }).click()
   const panel = page.getByRole("dialog", { name: "Lucía Torres" })
-  await panel.getByRole("tab", { name: "Emails" }).click()
-  // In the Emails tab: the timeline mentions the same email in Activity.
-  const sent = panel
-    .getByRole("tabpanel", { name: "Emails" })
+  await panel.getByRole("tab", { name: "Activity" }).click()
+  // On her timeline: the email itself, with its status, once.
+  const activity = panel.getByRole("tabpanel", { name: "Activity" })
+  const sent = activity
     .getByRole("listitem")
     .filter({ hasText: "About Payroll Analyst" })
   await expect(async () => {
+    await panel.getByRole("tab", { name: "Interviews" }).click()
     await panel.getByRole("tab", { name: "Activity" }).click()
-    await panel.getByRole("tab", { name: "Emails" }).click()
     await expect(sent).toContainText("Sent", { timeout: 2_000 })
   }).toPass({ timeout: 20_000 })
+  await expect(sent).toHaveCount(1)
+
+  // Writing to her is one click from any tab; a scheduled email can be called off there.
+  await panel.getByRole("button", { name: "Write an email" }).click()
+  const compose = page.getByRole("dialog", { name: "Email to Lucía Torres" })
+  await compose.getByRole("combobox", { name: "When" }).click()
+  await page.getByRole("option", { name: "Tomorrow at 9:00" }).click()
+  await compose.getByRole("button", { name: "Schedule" }).click()
+  await expect(compose).toBeHidden()
+  const queued = activity.getByRole("listitem").filter({ hasText: "Goes out" })
+  await queued.locator("summary").click()
+  await queued.getByRole("button", { name: "Cancel sending" }).click()
+  await expect(activity.getByText("Canceled")).toBeVisible()
 })

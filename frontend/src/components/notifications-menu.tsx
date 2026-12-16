@@ -48,12 +48,7 @@ export function NotificationsMenu() {
     )
       return "/settings/privacy"
     // An owed scorecard opens where it's written; the rest, on the timeline.
-    const tab =
-      item.kind === "scorecard_due"
-        ? "interviews"
-        : item.kind === "awaiting_response"
-          ? "emails"
-          : "activity"
+    const tab = item.kind === "scorecard_due" ? "interviews" : "activity"
     return canSeeJobs
       ? `/jobs/${item.job_id}/candidates/${item.application}?tab=${tab}`
       : `/applications/${item.application}?tab=${tab}`

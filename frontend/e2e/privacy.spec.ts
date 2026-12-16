@@ -63,7 +63,11 @@ test("the company's notice, a legal hold, and a purge that leaves nothing behind
   await page.goto(`/jobs/${jobId}/candidates`)
   await page.getByRole("link", { name: "Mario Ruiz" }).click()
   const profile = page.getByRole("dialog", { name: "Mario Ruiz" })
-  await profile.getByRole("button", { name: "Keep", exact: true }).click()
+  // Rare, so it waits in the profile's "More actions" menu.
+  await profile.getByRole("button", { name: "More actions" }).click()
+  await page
+    .getByRole("menuitem", { name: "Keep Mario Ruiz for a legal reason" })
+    .click()
   const hold = page.getByRole("dialog", { name: "Keep Mario Ruiz" })
   await hold.getByRole("button", { name: "Keep", exact: true }).click()
   await expect(hold.getByText("Write the legal reason.")).toBeVisible()

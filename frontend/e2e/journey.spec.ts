@@ -113,7 +113,7 @@ test("the hiring journey: from opening a job to closing it", async ({
   await expect(profile.locator("mark").first()).toBeVisible()
 
   // 6. Ask: she's invited to answer, and answers on video.
-  await profile.getByRole("tab", { name: "Answers" }).click()
+  await profile.getByRole("tab", { name: "Interviews" }).click()
   await profile.getByRole("button", { name: "Invite to answer" }).click()
   await expect(profile.getByText(/sent the link/)).toBeVisible()
   const invitation = await waitForEmail(lucia, /questions/i)
@@ -146,7 +146,7 @@ test("the hiring journey: from opening a job to closing it", async ({
   await page.goto(`/jobs/${jobId}/candidates`)
   await expect(page.getByText("Answered")).toBeVisible({ timeout: 30_000 })
   await page.getByRole("link", { name: "Lucía Torres" }).click()
-  await profile.getByRole("tab", { name: "Answers" }).click()
+  await profile.getByRole("tab", { name: "Interviews" }).click()
   const transcript = profile.getByRole("region", { name: "Transcript" })
   await expect(transcript).toBeVisible({ timeout: 300_000 })
   const longest = await transcript

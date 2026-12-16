@@ -59,7 +59,7 @@ async function invitedCandidate(
   await page.goto(`/jobs/${jobId}/candidates`)
   await page.getByRole("link", { name }).click()
   const panel = page.getByRole("dialog", { name })
-  await panel.getByRole("tab", { name: "Answers" }).click()
+  await panel.getByRole("tab", { name: "Interviews" }).click()
   await panel.getByRole("button", { name: "Invite to answer" }).click()
   await expect(panel.getByText(/sent the link/)).toBeVisible()
 
@@ -146,7 +146,7 @@ test.describe("with a camera", () => {
     // And watches it, once the media worker has made it ready to stream.
     await page.getByRole("link", { name }).click()
     const panel = page.getByRole("dialog", { name })
-    await panel.getByRole("tab", { name: "Answers" }).click()
+    await panel.getByRole("tab", { name: "Interviews" }).click()
     const video = panel.getByLabel("Answer to question 1")
     await expect(video).toBeVisible({ timeout: 90_000 })
     await expect(video).toHaveAttribute("poster", /thumbnail\.jpg/)
