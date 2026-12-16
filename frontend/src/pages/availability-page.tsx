@@ -132,7 +132,7 @@ function WeeklyHours({
             onChange={(event) => setZone(event.target.value)}
             autoComplete="off"
             spellCheck={false}
-            className="h-8 w-64"
+            className="w-64"
           />
           <datalist id={ids.zones}>
             {ZONES.map((name) => (
@@ -349,7 +349,6 @@ function TimeOffList({ companyId }: { companyId: string }) {
             required
             value={from}
             onChange={(event) => setFrom(event.target.value)}
-            className="h-8"
           />
         </div>
         <div className="flex flex-col gap-1.5">
@@ -363,7 +362,6 @@ function TimeOffList({ companyId }: { companyId: string }) {
             min={from || undefined}
             value={to}
             onChange={(event) => setTo(event.target.value)}
-            className="h-8"
           />
         </div>
         <div className="flex flex-col gap-1.5">
@@ -377,7 +375,6 @@ function TimeOffList({ companyId }: { companyId: string }) {
             autoComplete="off"
             onChange={(event) => setNote(event.target.value)}
             placeholder={t("availability.offNotePlaceholder")}
-            className="h-8"
           />
         </div>
         <Button type="submit" variant="outline" disabled={add.isPending}>
