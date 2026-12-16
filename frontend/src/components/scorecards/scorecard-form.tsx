@@ -356,7 +356,7 @@ function RatingField({
               className="sr-only"
             />
             <span className="font-mono text-sm tabular-nums">{score}</span>
-            <span className="text-[11px] leading-tight">
+            <span className="text-xs leading-tight">
               {t(`scorecards.scale.s${score}`)}
             </span>
           </label>

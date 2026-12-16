@@ -74,7 +74,7 @@ export function AnswersPage() {
           {page.data ? (
             <span
               translate="no"
-              className="truncate font-heading text-[17px] font-semibold tracking-[-0.02em]"
+              className="truncate font-heading text-lg tracking-tight"
             >
               {page.data.company.name}
             </span>
@@ -200,11 +200,7 @@ function Flow({ token, data }: { token: string; data: AnswersPage }) {
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
           <p className="text-sm text-muted-foreground">{data.job.title}</p>
-          <h1
-            ref={heading}
-            tabIndex={-1}
-            className="text-[28px] leading-tight font-semibold tracking-[-0.03em] outline-none"
-          >
+          <h1 ref={heading} tabIndex={-1} className="text-3xl outline-none">
             {t("respond.hello", { name: data.first_name })}
           </h1>
           <p className="text-pretty text-muted-foreground">
@@ -318,7 +314,7 @@ function Flow({ token, data }: { token: string; data: AnswersPage }) {
         <h1
           ref={heading}
           tabIndex={-1}
-          className="text-[22px] leading-snug font-semibold tracking-[-0.02em] text-pretty outline-none"
+          className="text-xl text-pretty outline-none"
         >
           {question.text}
         </h1>

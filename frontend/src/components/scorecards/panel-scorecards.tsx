@@ -30,7 +30,7 @@ export function ScoreSteps({ score }: { score: number | null | undefined }) {
           key={step}
           aria-hidden="true"
           className={cn(
-            "h-2.5 w-1.5 rounded-[1px]",
+            "h-2.5 w-1.5 rounded-xs",
             score && step <= score ? "bg-foreground" : "bg-foreground/15"
           )}
         />

@@ -382,7 +382,7 @@ export function DataChip({
       className={cn(
         CHIP,
         KNOWN,
-        "cursor-grab py-0.5 text-[13px] transition-colors hover:bg-accent/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:cursor-grabbing disabled:cursor-default disabled:opacity-50"
+        "cursor-grab py-0.5 text-sm transition-colors hover:bg-accent/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:cursor-grabbing disabled:cursor-default disabled:opacity-50"
       )}
     >
       {isData(variable) ? t(DATA_LABELS[variable]) : variable}

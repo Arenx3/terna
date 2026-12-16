@@ -87,7 +87,7 @@ export function VerdictMeter({
         <span
           key={index}
           className={cn(
-            "rounded-[2px]",
+            "rounded-xs",
             size === "sm" ? "h-1.5" : "h-2",
             part.kind === "must" ? "flex-[2]" : "flex-1",
             // A wider gap where the nice-to-haves start.

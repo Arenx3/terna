@@ -56,9 +56,7 @@ export function PrivacyPage() {
   return (
     <div className="flex max-w-4xl flex-col gap-10">
       <header className="flex flex-col gap-2">
-        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em]">
-          {t("privacy.title")}
-        </h1>
+        <h1 className="text-3xl">{t("privacy.title")}</h1>
         <p className="max-w-2xl text-pretty text-muted-foreground">
           {t("privacy.description")}
         </p>

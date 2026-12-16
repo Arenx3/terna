@@ -138,7 +138,7 @@ function Form({
                   onChange={(event) =>
                     update(index, { guidance: event.target.value })
                   }
-                  className="text-[13px]"
+                  className="text-sm"
                 />
               </div>
               {readOnly ? null : (

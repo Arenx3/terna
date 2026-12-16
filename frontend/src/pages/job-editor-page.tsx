@@ -477,14 +477,14 @@ function JobEditor({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="min-w-0 text-[28px] leading-tight font-semibold tracking-[-0.03em] break-words">
+              <h1 className="min-w-0 text-3xl break-words">
                 {draft.title.trim() ||
                   (job ? t("jobs.editor.untitled") : t("jobs.editor.newTitle"))}
               </h1>
               <JobStatusBadge status={status} />
             </div>
             {dates.length > 0 ? (
-              <p className="text-[13px] text-faint-foreground">
+              <p className="text-sm text-faint-foreground">
                 {dates.join(" · ")}
               </p>
             ) : null}
@@ -492,7 +492,7 @@ function JobEditor({
 
           {readOnly ? null : (
             <div className="flex items-center gap-2">
-              <span role="status" className="text-[13px] text-muted-foreground">
+              <span role="status" className="text-sm text-muted-foreground">
                 {notice && !dirty ? (
                   <span className="inline-flex items-center gap-1.5">
                     <CheckIcon
@@ -766,7 +766,7 @@ function JobEditor({
             title={t("jobs.editor.requirements")}
             hint={t("jobs.editor.requirementsHint")}
             meta={
-              <span className="text-[13px] text-muted-foreground tabular-nums">
+              <span className="text-sm text-muted-foreground tabular-nums">
                 {t("jobs.mustCount", { count: mustHaves })}
                 <span className="text-faint-foreground">
                   {" · "}
@@ -832,7 +832,7 @@ function JobEditor({
                   <EyeOffIcon aria-hidden="true" className="size-4" />
                   {t("jobs.editor.blind.label")}
                 </span>
-                <span className="text-[13px] text-pretty text-muted-foreground">
+                <span className="text-sm text-pretty text-muted-foreground">
                   {t("jobs.editor.blind.description")}
                 </span>
               </span>
@@ -957,7 +957,7 @@ function Section({
           <h2 id={id} className="text-base font-semibold tracking-[-0.01em]">
             {title}
           </h2>
-          <p className="text-[13px] leading-relaxed text-muted-foreground">
+          <p className="text-sm leading-relaxed text-muted-foreground">
             {hint}
           </p>
         </div>

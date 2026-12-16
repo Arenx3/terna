@@ -64,9 +64,7 @@ export function CalibrationPage() {
   return (
     <div className="flex max-w-4xl flex-col gap-8">
       <header className="flex flex-col gap-2">
-        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em]">
-          {t("calibration.title")}
-        </h1>
+        <h1 className="text-3xl">{t("calibration.title")}</h1>
         <p className="max-w-2xl text-pretty text-muted-foreground">
           {t("calibration.description", {
             count: data.data?.min_shared ?? 5,
@@ -142,7 +140,7 @@ function Axis() {
     <div aria-hidden="true" className={cn(GRID, "pb-2")}>
       <span />
       <div className="flex flex-col gap-1">
-        <div className="flex justify-between text-[11px] text-faint-foreground">
+        <div className="flex justify-between text-xs text-faint-foreground">
           <span>{t("calibration.harder")}</span>
           <span>{t("calibration.panel")}</span>
           <span>{t("calibration.softer")}</span>
@@ -152,7 +150,7 @@ function Axis() {
             <span
               key={tick}
               style={{ left: `${position(tick)}%` }}
-              className="absolute -translate-x-1/2 font-mono text-[11px] text-faint-foreground tabular-nums"
+              className="absolute -translate-x-1/2 font-mono text-xs text-faint-foreground tabular-nums"
             >
               {tickLabel(tick, i18n.language)}
             </span>
@@ -240,7 +238,7 @@ function Figure({ deviation }: { deviation: Deviation }) {
         {signed(deviation.mean, i18n.language)}
       </span>
       {margin !== null ? (
-        <span className="font-mono text-[11px] text-faint-foreground tabular-nums">
+        <span className="font-mono text-xs text-faint-foreground tabular-nums">
           {t("calibration.margin", {
             value: new Intl.NumberFormat(i18n.language, {
               minimumFractionDigits: 1,

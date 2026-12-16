@@ -34,10 +34,7 @@ export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={cn("flex items-center gap-2", className)}>
       <BrandMark />
-      <span
-        className="font-heading text-[17px] font-semibold tracking-[-0.02em]"
-        translate="no"
-      >
+      <span className="font-heading text-lg tracking-tight" translate="no">
         {t("app.name")}
       </span>
     </span>

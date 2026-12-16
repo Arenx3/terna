@@ -32,7 +32,7 @@ export function CareersLayout() {
             <Link
               to={`/careers/${slug}`}
               translate="no"
-              className="truncate rounded-md font-heading text-[17px] font-semibold tracking-[-0.02em] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="truncate rounded-md font-heading text-lg tracking-tight focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               {careers.data.company.name}
             </Link>

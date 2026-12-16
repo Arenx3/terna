@@ -65,7 +65,7 @@ export function PortalPage() {
           {portal.data ? (
             <span
               translate="no"
-              className="truncate font-heading text-[17px] font-semibold tracking-[-0.02em]"
+              className="truncate font-heading text-lg tracking-tight"
             >
               {portal.data.company.name}
             </span>
@@ -152,7 +152,7 @@ function Applications({ token, data }: { token: string; data: Portal }) {
         <p className="text-sm text-muted-foreground">
           {t("portal.eyebrow", { company: data.company.name })}
         </p>
-        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em] text-balance">
+        <h1 className="text-3xl text-balance">
           {t("portal.greeting", { name: data.first_name })}
         </h1>
         <p className="text-pretty text-muted-foreground">

@@ -54,9 +54,7 @@ export function AvailabilityPage() {
   return (
     <div className="flex max-w-3xl flex-col gap-10">
       <header className="flex flex-col gap-2">
-        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em]">
-          {t("availability.title")}
-        </h1>
+        <h1 className="text-3xl">{t("availability.title")}</h1>
         <p className="text-pretty text-muted-foreground">
           {t("availability.description")}
         </p>

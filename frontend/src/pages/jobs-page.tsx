@@ -26,7 +26,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useDocumentTitle } from "@/hooks/use-document-title"
-import { initials } from "@/lib/format"
+import { PersonAvatar } from "@/components/person-avatar"
 
 type Filter = JobStatus | "all"
 const FILTERS: Filter[] = ["open", "draft", "closed", "all"]
@@ -79,9 +79,7 @@ export function JobsPage() {
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex max-w-2xl flex-col gap-2">
-          <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em]">
-            {t("jobs.title")}
-          </h1>
+          <h1 className="text-3xl">{t("jobs.title")}</h1>
           <p className="text-pretty text-muted-foreground">
             {canManageJobs ? t("jobs.description") : t("jobs.descriptionOwner")}
           </p>
@@ -220,10 +218,10 @@ function JobRow({ job }: { job: JobSummary }) {
         className="group grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 px-5 py-4 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset md:grid-cols-[minmax(0,1fr)_7rem_11rem_9rem_6rem]"
       >
         <div className="flex min-w-0 flex-col gap-1">
-          <span className="line-clamp-2 text-[15px] font-medium break-words">
+          <span className="line-clamp-2 text-base font-medium break-words">
             {job.title}
           </span>
-          <span className="truncate text-[13px] text-muted-foreground">
+          <span className="truncate text-sm text-muted-foreground">
             {meta.join(" · ")}
           </span>
         </div>
@@ -231,25 +229,20 @@ function JobRow({ job }: { job: JobSummary }) {
           status={job.status}
           className="justify-self-end md:order-last"
         />
-        <span className="hidden text-[13px] font-medium tabular-nums md:block">
+        <span className="hidden text-sm font-medium tabular-nums md:block">
           {t("candidates.count", { count: job.applicants })}
         </span>
-        <span className="col-span-2 text-[13px] text-muted-foreground tabular-nums md:col-span-1">
+        <span className="col-span-2 text-sm text-muted-foreground tabular-nums md:col-span-1">
           {t("jobs.mustCount", { count: job.must_haves })}
           <span className="text-faint-foreground">
             {" · "}
             {t("jobs.niceCount", { count: job.nice_to_haves })}
           </span>
         </span>
-        <span className="hidden min-w-0 items-center gap-2 text-[13px] text-muted-foreground md:flex">
+        <span className="hidden min-w-0 items-center gap-2 text-sm text-muted-foreground md:flex">
           {job.hiring_manager ? (
             <>
-              <span
-                aria-hidden="true"
-                className="grid size-6 shrink-0 place-items-center rounded-full border bg-muted text-[10px] font-medium text-foreground"
-              >
-                {initials(job.hiring_manager.full_name)}
-              </span>
+              <PersonAvatar name={job.hiring_manager.full_name} size={24} />
               <span className="truncate">{job.hiring_manager.full_name}</span>
             </>
           ) : (

@@ -285,7 +285,7 @@ function SectionBlock({
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
       <h4
         id={headingId}
-        className="flex items-baseline gap-2 text-[11px] font-medium tracking-wider text-muted-foreground uppercase"
+        className="flex items-baseline gap-2 text-xs font-medium tracking-wider text-muted-foreground uppercase"
       >
         {t(`profile.resume.text.section.${group.section}`)}
         {showPages ? (

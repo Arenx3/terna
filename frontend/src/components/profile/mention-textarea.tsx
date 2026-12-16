@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next"
 
 import type { Teammate } from "@/api/profile"
 import { Textarea } from "@/components/ui/textarea"
-import { initials } from "@/lib/format"
+import { PersonAvatar } from "@/components/person-avatar"
 import { cn } from "@/lib/utils"
 
 const fold = (text: string) =>
@@ -175,12 +175,7 @@ export function MentionTextarea({
               index === active && "bg-accent"
             )}
           >
-            <span
-              aria-hidden="true"
-              className="grid size-5 place-items-center rounded-full border bg-muted text-[9px] font-medium"
-            >
-              {initials(person.full_name)}
-            </span>
+            <PersonAvatar name={person.full_name} size={24} />
             {person.full_name}
           </li>
         ))}

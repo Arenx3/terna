@@ -222,7 +222,7 @@ function Column({
     >
       <h2
         id={headingId}
-        className="flex items-baseline justify-between gap-2 px-2 pt-1 font-sans text-[13px] font-medium"
+        className="flex items-baseline justify-between gap-2 px-2 pt-1 font-sans text-sm font-medium"
       >
         <span className="truncate">{label(stage)}</span>{" "}
         <span className="font-mono text-xs text-faint-foreground tabular-nums">
@@ -483,7 +483,7 @@ function CardScreening({
       <span className="flex items-center gap-2 text-xs text-faint-foreground">
         <span
           aria-hidden="true"
-          className="h-1.5 flex-1 animate-pulse rounded-[2px] bg-foreground/10"
+          className="h-1.5 flex-1 animate-pulse rounded-xs bg-foreground/10"
         />
         {t("board.screening.running")}
       </span>
@@ -502,7 +502,7 @@ function CardScreening({
       <VerdictMeter counts={screening} className="flex-1" />
       <span
         aria-hidden="true"
-        className="font-mono text-[11px] whitespace-nowrap text-muted-foreground tabular-nums"
+        className="font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums"
       >
         {t("board.screening.must", {
           meets: screening.must_meets,
@@ -699,7 +699,7 @@ function RejectForm({
                     variables={PERSON_VARIABLES}
                     label={t("emails.body")}
                     multiline
-                    className={cn(FIELD, "min-h-40 text-[13px]")}
+                    className={cn(FIELD, "min-h-40 text-sm")}
                   />
                   <UnknownData
                     text={`${subject}\n${body}`}

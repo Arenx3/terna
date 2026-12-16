@@ -54,7 +54,7 @@ export function CareersPage() {
       />
 
       <div className="flex flex-col gap-3">
-        <h1 className="text-[40px] leading-[1.05] font-semibold tracking-[-0.035em] text-balance">
+        <h1 className="text-3xl font-semibold text-balance sm:text-display">
           {fillSlots(t("careers.workAt"), {
             company: (
               <span className="marker" translate="no">

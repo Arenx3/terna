@@ -17,13 +17,11 @@ export function AuthCard({
   useDocumentTitle(title)
 
   return (
-    <div className="flex w-full max-w-[380px] flex-col gap-8">
+    <div className="flex w-full max-w-95 flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <h1 className="text-[28px] leading-[1.15] font-semibold tracking-[-0.025em]">
-          {title}
-        </h1>
+        <h1 className="text-3xl">{title}</h1>
         {description ? (
-          <p className="text-[15px] leading-relaxed text-muted-foreground">
+          <p className="text-base leading-relaxed text-muted-foreground">
             {description}
           </p>
         ) : null}

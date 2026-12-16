@@ -247,7 +247,7 @@ function Section({
         <th
           scope="colgroup"
           colSpan={columns + 1}
-          className="pt-8 pb-2 text-left font-sans text-[11px] font-medium tracking-wider text-muted-foreground uppercase"
+          className="pt-8 pb-2 text-left font-sans text-xs font-medium tracking-wider text-muted-foreground uppercase"
         >
           {title}
         </th>
@@ -494,7 +494,7 @@ function RequirementCell({ item }: { item?: RequirementResult }) {
           ? t(`screening.verdict.${verdict}`)
           : t("screening.verdict.pending")}
         {item.override ? (
-          <span className="ml-1.5 rounded-md border border-primary-edge/60 px-1 text-[11px] text-foreground">
+          <span className="ml-1.5 rounded-md border border-primary-edge/60 px-1 text-xs text-foreground">
             {t("screening.override.corrected")}
           </span>
         ) : null}
@@ -640,7 +640,7 @@ function CompetencyCell({ summary }: { summary?: CompetencySummary }) {
           />
         </span>
       </div>
-      <p className="font-mono text-[11px] text-faint-foreground tabular-nums">
+      <p className="font-mono text-xs text-faint-foreground tabular-nums">
         {t("terna.scorecards.spread", { low, high, count: summary.n })}
       </p>
       <ul className="flex flex-col gap-1.5">
@@ -730,7 +730,7 @@ function Clips({
                   >
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate">{clip.question}</span>
-                      <span className="font-mono text-[11px] text-faint-foreground tabular-nums">
+                      <span className="font-mono text-xs text-faint-foreground tabular-nums">
                         {t("clipPage.stretch", {
                           from: clockTime(clip.start),
                           to: clockTime(clip.end),
@@ -757,7 +757,7 @@ function ClipItem({ clip }: { clip: ClipSummary }) {
         <span className="line-clamp-2 min-w-0 text-xs font-medium text-pretty">
           {clip.question}
         </span>
-        <span className="shrink-0 font-mono text-[11px] text-faint-foreground tabular-nums">
+        <span className="shrink-0 font-mono text-xs text-faint-foreground tabular-nums">
           {t("clipPage.stretch", {
             from: clockTime(clip.start),
             to: clockTime(clip.end),

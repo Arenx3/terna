@@ -14,20 +14,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { PersonAvatar } from "@/components/person-avatar"
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join("")
-}
 
 export function useLogout() {
   const queryClient = useQueryClient()
@@ -53,12 +45,7 @@ export function UserMenu() {
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger render={<SidebarMenuButton size="lg" />}>
-            <span
-              aria-hidden="true"
-              className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold"
-            >
-              {initials(user.full_name)}
-            </span>
+            <PersonAvatar name={user.full_name} />
             <span className="flex min-w-0 flex-col leading-tight">
               <span className="truncate font-medium">{user.full_name}</span>
               <span

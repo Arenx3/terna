@@ -30,6 +30,7 @@ import {
   type MoveRequest,
 } from "@/components/board/job-board"
 import { JobFacts } from "@/components/jobs/job-facts"
+import { PersonAvatar } from "@/components/person-avatar"
 import { JobStatusBadge } from "@/components/jobs/job-status-badge"
 import { JobTabs } from "@/components/jobs/job-tabs"
 import { useStageLabel } from "@/components/jobs/stages-editor"
@@ -51,7 +52,6 @@ import {
 } from "@/hooks/use-board-channel"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { useCandidateName } from "@/lib/candidate"
-import { initials } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 function upsert(list: JobApplication[] | undefined, next: JobApplication) {
@@ -255,7 +255,7 @@ export function JobCandidatesPage() {
           {job.data ? (
             <div className="flex min-w-0 flex-col gap-1.5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h1 className="min-w-0 text-[28px] leading-tight font-semibold tracking-[-0.03em] break-words">
+                <h1 className="min-w-0 text-3xl break-words">
                   {job.data.title}
                 </h1>
                 <JobStatusBadge status={job.data.status} />
@@ -355,17 +355,17 @@ function Presence({
       {others.length > 0 ? (
         <ul aria-label={t("board.alsoHere")} className="flex -space-x-1.5">
           {shown.map((viewer) => (
-            <li
-              key={viewer.key}
-              title={viewer.user.name}
-              className="grid size-7 place-items-center rounded-full border-2 border-background bg-muted text-[10px] font-medium"
-            >
-              <span aria-hidden="true">{initials(viewer.user.name)}</span>
+            <li key={viewer.key} title={viewer.user.name} className="flex">
+              <PersonAvatar
+                name={viewer.user.name}
+                size={24}
+                className="ring-2 ring-background"
+              />
               <span className="sr-only">{viewer.user.name}</span>
             </li>
           ))}
           {others.length > shown.length ? (
-            <li className="grid size-7 place-items-center rounded-full border-2 border-background bg-muted text-[10px] text-muted-foreground">
+            <li className="grid h-6 min-w-6 place-items-center rounded-full bg-muted px-1.5 text-xs text-muted-foreground ring-2 ring-background">
               {t("board.more", { count: others.length - shown.length })}
             </li>
           ) : null}

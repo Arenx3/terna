@@ -187,7 +187,7 @@ function Summary({ data, action }: { data: Screening; action: ReactNode }) {
     >
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <p className="flex items-baseline gap-2">
-          <span className="font-heading text-[28px] leading-none font-semibold tracking-[-0.03em] whitespace-nowrap tabular-nums">
+          <span className="font-heading text-3xl leading-none whitespace-nowrap tabular-nums">
             {t("screening.ofTotal", {
               meets: data.must_meets,
               total: data.must_total,
@@ -220,7 +220,7 @@ function Summary({ data, action }: { data: Screening; action: ReactNode }) {
           {VERDICTS.map((verdict) => (
             <li key={verdict} className="flex items-center gap-1.5">
               <span
-                className={cn("h-2 w-3 rounded-[2px]", VERDICT_FILL[verdict])}
+                className={cn("h-2 w-3 rounded-xs", VERDICT_FILL[verdict])}
               />
               {t(`screening.verdict.${verdict}`)}
             </li>
@@ -277,7 +277,7 @@ function RequirementGroup({
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
       <h3
         id={headingId}
-        className="font-sans text-[11px] font-medium tracking-wider text-muted-foreground uppercase"
+        className="font-sans text-xs font-medium tracking-wider text-muted-foreground uppercase"
       >
         {t(`screening.group.${kind}`)}
       </h3>
@@ -387,7 +387,7 @@ function RequirementItem({
                 key={evidence.passage.id}
                 className="flex flex-col gap-0.5 border-l-2 border-border pl-3"
               >
-                <span className="text-[11px] text-faint-foreground">
+                <span className="text-xs text-faint-foreground">
                   {t(`profile.resume.text.section.${evidence.passage.section}`)}
                   {" · "}
                   <span className="font-mono tabular-nums">

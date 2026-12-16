@@ -63,9 +63,7 @@ export function EmailsPage() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex max-w-2xl flex-col gap-2">
-        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em]">
-          {t("emails.title")}
-        </h1>
+        <h1 className="text-3xl">{t("emails.title")}</h1>
         <p className="text-pretty text-muted-foreground">
           {t("emails.description", { company: session?.company.name })}
         </p>
@@ -315,7 +313,7 @@ function TemplateEditor({
                 {t("emails.reset")}
               </Button>
             ) : null}
-            <span role="status" className="text-[13px] text-muted-foreground">
+            <span role="status" className="text-sm text-muted-foreground">
               {saved && !dirty ? (
                 <span className="inline-flex items-center gap-1.5">
                   <CheckIcon
@@ -357,7 +355,7 @@ function TemplateEditor({
           lang={template.language}
           className="flex flex-col gap-3 rounded-xl border bg-card p-5"
         >
-          <p className="text-[15px] font-semibold">
+          <p className="text-base font-semibold">
             {renderTemplate(subject, template.sample)}
           </p>
           <p className="text-sm leading-relaxed whitespace-pre-line text-foreground/90">

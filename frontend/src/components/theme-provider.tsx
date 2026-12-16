@@ -8,11 +8,6 @@ type ResolvedTheme = "dark" | "light"
 export const THEME_STORAGE_KEY = "terna.theme"
 const DEFAULT_THEME: Theme = "dark"
 const COLOR_SCHEME_QUERY = "(prefers-color-scheme: dark)"
-// Browser chrome color: matches --background in each theme (index.css).
-const THEME_COLORS: Record<ResolvedTheme, string> = {
-  dark: "#171512",
-  light: "#fbf9f5",
-}
 
 type ThemeProviderState = {
   theme: Theme
@@ -72,9 +67,13 @@ function applyTheme(theme: Theme) {
   root.classList.remove("light", "dark")
   root.classList.add(resolved)
   root.style.colorScheme = resolved
+  // Browser chrome takes the page background, read from the tokens, so it never drifts from index.css.
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", THEME_COLORS[resolved])
+    ?.setAttribute(
+      "content",
+      window.getComputedStyle(document.body).backgroundColor
+    )
   restoreTransitions()
 }
 

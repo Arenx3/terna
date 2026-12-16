@@ -91,9 +91,7 @@ export function PrivacyNoticePage() {
         {t("careers.allJobs")}
       </Link>
       <header className="flex flex-col gap-2">
-        <h1 className="text-[32px] leading-tight font-semibold tracking-[-0.03em] text-balance">
-          {t("careers.privacy.title")}
-        </h1>
+        <h1 className="text-3xl text-balance">{t("careers.privacy.title")}</h1>
         <p className="text-sm text-faint-foreground">
           {t("careers.privacy.version", { version: data.version })}
         </p>
