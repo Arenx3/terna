@@ -5,7 +5,6 @@ import {
   type QueryKey,
 } from "@tanstack/react-query"
 import {
-  ArrowLeftIcon,
   CircleAlertIcon,
   ClockIcon,
   GavelIcon,
@@ -16,7 +15,7 @@ import {
 } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, useParams } from "react-router"
+import { useParams } from "react-router"
 
 import { jobApplicationsQuery } from "@/api/applications"
 import { ApiError, errorMessage } from "@/api/errors"
@@ -30,6 +29,7 @@ import {
 } from "@/api/shortlists"
 import { useRole } from "@/auth/roles"
 import { useSession } from "@/auth/session"
+import { BackLink } from "@/components/back-link"
 import { JobTabs } from "@/components/jobs/job-tabs"
 import { DecideDialog } from "@/components/terna/decide-dialog"
 import { ShareDialog } from "@/components/terna/share-dialog"
@@ -116,14 +116,9 @@ function Terna({
 function Back() {
   const { t } = useTranslation()
   return (
-    <Link
-      to="/jobs"
-      data-print="hide"
-      className="inline-flex w-fit items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-    >
-      <ArrowLeftIcon aria-hidden="true" className="size-4" />
+    <BackLink to="/jobs" data-print="hide">
       {t("jobs.editor.back")}
-    </Link>
+    </BackLink>
   )
 }
 

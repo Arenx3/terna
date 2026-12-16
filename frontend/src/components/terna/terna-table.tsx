@@ -343,7 +343,7 @@ function FinalistHeader({
         <div className="flex min-w-0 flex-col gap-1">
           <Link
             to={`/applications/${finalist.application}`}
-            className="w-fit max-w-full rounded-sm font-heading text-lg leading-tight font-semibold tracking-[-0.02em] text-balance break-words underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="-my-0.5 w-fit max-w-full rounded-sm py-0.5 font-heading text-lg leading-tight font-semibold tracking-[-0.02em] text-balance break-words underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <span className={cn(chosen && "marker")}>{name}</span>
           </Link>
@@ -772,7 +772,7 @@ function ClipItem({ clip }: { clip: ClipSummary }) {
       {clip.path ? (
         <Link
           to={clip.path}
-          className="inline-flex w-fit items-center gap-1 rounded-sm text-xs font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="-my-1 inline-flex w-fit items-center gap-1 rounded-sm py-1 text-xs font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           data-print="hide"
         >
           <FilmIcon aria-hidden="true" className="size-3.5" />

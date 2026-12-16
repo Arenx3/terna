@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query"
-import { ArrowLeftIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, useParams } from "react-router"
+import { useParams } from "react-router"
 
 import { careersQuery } from "@/api/careers"
 import { publicNoticeQuery } from "@/api/privacy"
+import { BackLink } from "@/components/back-link"
 import { CareersNotice } from "@/components/careers-notice"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -83,13 +83,7 @@ export function PrivacyNoticePage() {
   return (
     <article className="flex flex-col gap-8">
       <title>{`${t("careers.privacy.title")} · ${company}`}</title>
-      <Link
-        to={`/careers/${slug}`}
-        className="inline-flex w-fit items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-      >
-        <ArrowLeftIcon aria-hidden="true" className="size-4" />
-        {t("careers.allJobs")}
-      </Link>
+      <BackLink to={`/careers/${slug}`}>{t("careers.allJobs")}</BackLink>
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl text-balance">{t("careers.privacy.title")}</h1>
         <p className="text-sm text-faint-foreground">

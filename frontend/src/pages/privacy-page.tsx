@@ -232,7 +232,7 @@ function Row({
       <div className="flex min-w-0 flex-col gap-0.5">
         <Link
           to={`/jobs/${item.job_id}/candidates/${item.application}`}
-          className="w-fit max-w-full rounded-sm text-sm font-medium break-words underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="-my-0.5 w-fit max-w-full rounded-sm py-0.5 text-sm font-medium break-words underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           {item.candidate}
         </Link>
@@ -426,7 +426,7 @@ function NoticeEditor({ data }: { data: PrivacySettings }) {
             to={`/careers/${company.data.slug}/privacy`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-sm text-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="-my-0.5 inline-flex items-center gap-1.5 rounded-sm py-0.5 text-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             {t("privacy.notice.view")}
             <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
