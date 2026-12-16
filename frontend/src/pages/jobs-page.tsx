@@ -26,6 +26,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useDocumentTitle } from "@/hooks/use-document-title"
+import { useScrollEdges } from "@/hooks/use-scroll-edges"
 import { PersonAvatar } from "@/components/person-avatar"
 
 type Filter = JobStatus | "all"
@@ -155,29 +156,15 @@ export function JobsPage() {
         </Empty>
       ) : (
         <div className="flex flex-col gap-4">
-          <Tabs
-            value={filter}
-            onValueChange={(next) =>
-              setParams(next === "open" ? {} : { status: String(next) }, {
+          <StatusTabs
+            filter={filter}
+            count={count}
+            onChange={(next) =>
+              setParams(next === "open" ? {} : { status: next }, {
                 replace: true,
               })
             }
-          >
-            <TabsList
-              variant="line"
-              aria-label={t("jobs.filter")}
-              className="max-w-full justify-start overflow-x-auto"
-            >
-              {FILTERS.map((status) => (
-                <TabsTrigger key={status} value={status} className="px-2.5">
-                  {t(`jobs.tabs.${status}`)}
-                  <span className="font-mono text-xs text-faint-foreground tabular-nums">
-                    {count(status)}
-                  </span>
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+          />
 
           {visible.length === 0 ? (
             <p className="rounded-xl border border-dashed px-5 py-10 text-center text-sm text-muted-foreground">
@@ -195,6 +182,43 @@ export function JobsPage() {
         </div>
       )}
     </div>
+  )
+}
+
+/** The status filter: one row that scrolls sideways on a phone, its hidden edge faded. */
+function StatusTabs({
+  filter,
+  count,
+  onChange,
+}: {
+  filter: Filter
+  count: (status: Filter) => number
+  onChange: (status: Filter) => void
+}) {
+  const { t } = useTranslation()
+  const row = useScrollEdges<HTMLDivElement>(filter)
+
+  return (
+    <Tabs
+      value={filter}
+      onValueChange={(next) => isFilter(next) && onChange(next)}
+    >
+      <TabsList
+        ref={row}
+        variant="line"
+        aria-label={t("jobs.filter")}
+        className="max-w-full justify-start overflow-x-auto fade-edges"
+      >
+        {FILTERS.map((status) => (
+          <TabsTrigger key={status} value={status} className="px-2.5">
+            {t(`jobs.tabs.${status}`)}
+            <span className="font-mono text-xs text-faint-foreground tabular-nums">
+              {count(status)}
+            </span>
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
   )
 }
 

@@ -220,6 +220,27 @@
 }
 
 /*
+ * A row that scrolls sideways fades the edge that hides more items, only
+ * while there is more that way (data-more-start / data-more-end, set by
+ * useScrollEdges).
+ */
+@utility fade-edges {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade-start, 0px),
+    #000 calc(100% - var(--fade-end, 0px)),
+    transparent
+  );
+  &[data-more-start] {
+    --fade-start: 2rem;
+  }
+  &[data-more-end] {
+    --fade-end: 2rem;
+  }
+}
+
+/*
  * On paper: always bond paper, whatever the screen's theme, and only the page's
  * content. The workspace around it (sidebar, top bar, actions) stays on screen.
  */
