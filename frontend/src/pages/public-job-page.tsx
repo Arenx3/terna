@@ -1,17 +1,12 @@
 import { useQuery } from "@tanstack/react-query"
-import {
-  ArrowLeftIcon,
-  BanknoteIcon,
-  CheckIcon,
-  CopyIcon,
-  PlusIcon,
-} from "lucide-react"
+import { BanknoteIcon, CheckIcon, CopyIcon, PlusIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, useParams } from "react-router"
+import { useParams } from "react-router"
 
 import { publicJobQuery } from "@/api/careers"
 import { ApiError } from "@/api/errors"
+import { BackLink } from "@/components/back-link"
 import { CareersNotice } from "@/components/careers-notice"
 import { ApplyForm } from "@/components/apply-form"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -70,13 +65,7 @@ export function PublicJobPage() {
       <link rel="canonical" href={url} />
       <StructuredData data={job.posting} />
 
-      <Link
-        to={`/careers/${slug}`}
-        className="inline-flex w-fit items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-      >
-        <ArrowLeftIcon aria-hidden="true" className="size-4" />
-        {t("careers.allJobs")}
-      </Link>
+      <BackLink to={`/careers/${slug}`}>{t("careers.allJobs")}</BackLink>
 
       <header className="flex flex-col gap-4">
         {job.department ? (

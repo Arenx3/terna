@@ -301,7 +301,7 @@ function WaitingList({ waiting }: { waiting: Waiting }) {
               <span className="flex min-w-0 flex-col">
                 <Link
                   to={`/jobs/${item.job_id}/candidates/${item.application}?tab=activity`}
-                  className="w-fit max-w-full rounded-sm text-sm font-medium break-words underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="-my-0.5 w-fit max-w-full rounded-sm py-0.5 text-sm font-medium break-words underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   {item.candidate}
                 </Link>

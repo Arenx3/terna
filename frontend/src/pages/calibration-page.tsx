@@ -132,14 +132,20 @@ export function CalibrationPage() {
   )
 }
 
-const GRID = "grid grid-cols-[minmax(8rem,12rem)_1fr_6.5rem] items-center gap-4"
+/**
+ * Name, track, figure. On a phone the name and figure share a line and the
+ * track takes the full width below, so the shared axis keeps its scale.
+ */
+const GRID =
+  "grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 sm:grid-cols-[minmax(8rem,12rem)_1fr_6.5rem] sm:gap-y-4"
+const TRACK_CELL = "max-sm:col-span-2 max-sm:row-start-2"
 
 function Axis() {
   const { t, i18n } = useTranslation()
   return (
     <div aria-hidden="true" className={cn(GRID, "pb-2")}>
-      <span />
-      <div className="flex flex-col gap-1">
+      <span className="max-sm:hidden" />
+      <div className={cn("flex flex-col gap-1", TRACK_CELL)}>
         <div className="flex justify-between text-xs text-faint-foreground">
           <span>{t("calibration.harder")}</span>
           <span>{t("calibration.panel")}</span>
@@ -157,7 +163,7 @@ function Axis() {
           ))}
         </div>
       </div>
-      <span />
+      <span className="max-sm:hidden" />
     </div>
   )
 }
@@ -185,7 +191,10 @@ function Track({ deviation, label }: { deviation: Deviation; label: string }) {
       onPointerLeave={() => setHover(false)}
       onFocus={() => setHover(true)}
       onBlur={() => setHover(false)}
-      className="relative h-8 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className={cn(
+        "relative h-8 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        TRACK_CELL
+      )}
     >
       {/* Gridlines, then the panel at zero a step stronger. */}
       {TICKS.map((tick) => (
@@ -268,7 +277,12 @@ function Row({
     return (
       <li className={cn(GRID, "py-3")}>
         <span className="truncate text-sm font-medium">{person.name}</span>
-        <span className="text-xs text-pretty text-faint-foreground">
+        <span
+          className={cn(
+            "text-xs text-pretty text-faint-foreground",
+            TRACK_CELL
+          )}
+        >
           {t("calibration.notEnough", {
             count: person.needed,
             shared: person.shared,
@@ -287,7 +301,7 @@ function Row({
           aria-expanded={open}
           aria-controls={detailId}
           onClick={() => setOpen((value) => !value)}
-          className="group flex min-w-0 items-center gap-1.5 rounded-sm text-left text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="group -my-0.5 flex min-w-0 items-center gap-1.5 rounded-sm py-0.5 text-left text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <ChevronRightIcon
             aria-hidden="true"

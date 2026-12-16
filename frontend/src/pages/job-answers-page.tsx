@@ -1,6 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import {
-  ArrowLeftIcon,
   CircleAlertIcon,
   LoaderIcon,
   SearchIcon,
@@ -15,6 +14,7 @@ import { jobQuery } from "@/api/jobs"
 import { useRole } from "@/auth/roles"
 import { useSession } from "@/auth/session"
 import { Highlighted } from "@/components/answers/highlighted"
+import { BackLink } from "@/components/back-link"
 import { JobStatusBadge } from "@/components/jobs/job-status-badge"
 import { JobTabs } from "@/components/jobs/job-tabs"
 import { Input } from "@/components/ui/input"
@@ -82,13 +82,7 @@ export function JobAnswersPage() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-4">
-        <Link
-          to="/jobs"
-          className="inline-flex w-fit items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <ArrowLeftIcon aria-hidden="true" className="size-4" />
-          {t("jobs.editor.back")}
-        </Link>
+        <BackLink to="/jobs">{t("jobs.editor.back")}</BackLink>
         {job.data ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="min-w-0 text-3xl break-words">{job.data.title}</h1>

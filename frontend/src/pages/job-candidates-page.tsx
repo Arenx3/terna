@@ -1,13 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import {
-  ArrowLeftIcon,
-  CircleAlertIcon,
-  ExternalLinkIcon,
-  UsersIcon,
-} from "lucide-react"
+import { CircleAlertIcon, ExternalLinkIcon, UsersIcon } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, Outlet, useParams } from "react-router"
+import { Outlet, useParams } from "react-router"
 
 import {
   jobApplicationsQuery,
@@ -22,6 +17,7 @@ import { panelScorecardsQuery } from "@/api/scorecards"
 import { screeningQuery } from "@/api/screening"
 import { useRole } from "@/auth/roles"
 import { useSession } from "@/auth/session"
+import { BackLink } from "@/components/back-link"
 import {
   JobBoard,
   useMoveRequests,
@@ -217,15 +213,7 @@ export function JobCandidatesPage() {
 
   const moves = useMoveRequests((request) => move.mutate(request))
 
-  const back = (
-    <Link
-      to="/jobs"
-      className="inline-flex w-fit items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-    >
-      <ArrowLeftIcon aria-hidden="true" className="size-4" />
-      {t("jobs.editor.back")}
-    </Link>
-  )
+  const back = <BackLink to="/jobs">{t("jobs.editor.back")}</BackLink>
 
   if (job.isError) {
     return (

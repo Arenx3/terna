@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  ArrowLeftIcon,
   CheckIcon,
   CircleAlertIcon,
   CircleCheckIcon,
@@ -19,13 +18,7 @@ import {
   type ReactNode,
 } from "react"
 import { useTranslation } from "react-i18next"
-import {
-  Link,
-  useBlocker,
-  useLocation,
-  useNavigate,
-  useParams,
-} from "react-router"
+import { useBlocker, useLocation, useNavigate, useParams } from "react-router"
 
 import type { Schemas } from "@/api/client"
 import { ApiError, errorMessage } from "@/api/errors"
@@ -51,6 +44,7 @@ import { currentCompanyQuery } from "@/api/careers"
 import { membersQuery } from "@/api/team"
 import { useRole } from "@/auth/roles"
 import { useSession } from "@/auth/session"
+import { BackLink } from "@/components/back-link"
 import { ChoiceSelect } from "@/components/choice-select"
 import { JobStatusBadge } from "@/components/jobs/job-status-badge"
 import { JobTabs } from "@/components/jobs/job-tabs"
@@ -467,13 +461,7 @@ function JobEditor({
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-4">
-        <Link
-          to="/jobs"
-          className="inline-flex w-fit items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <ArrowLeftIcon aria-hidden="true" className="size-4" />
-          {t("jobs.editor.back")}
-        </Link>
+        <BackLink to="/jobs">{t("jobs.editor.back")}</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -1128,13 +1116,7 @@ function Notice({ icon, text }: { icon: ReactNode; text: string }) {
   const { t } = useTranslation()
   return (
     <div className="flex flex-col items-start gap-4">
-      <Link
-        to="/jobs"
-        className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-      >
-        <ArrowLeftIcon aria-hidden="true" className="size-4" />
-        {t("jobs.editor.back")}
-      </Link>
+      <BackLink to="/jobs">{t("jobs.editor.back")}</BackLink>
       <p className="flex items-center gap-2 rounded-lg border px-4 py-3 text-sm text-muted-foreground [&_svg]:size-4">
         {icon}
         {text}
