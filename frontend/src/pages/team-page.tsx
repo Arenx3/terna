@@ -223,7 +223,7 @@ function MembersCard({ companyId }: { companyId: string }) {
         ) : null}
         {members.data ? (
           <Table>
-            <TableHeader>
+            <TableHeader className="max-sm:sr-only">
               <TableRow>
                 <TableHead>{t("team.member")}</TableHead>
                 <TableHead>{t("team.role")}</TableHead>
@@ -238,8 +238,11 @@ function MembersCard({ companyId }: { companyId: string }) {
               {members.data.map((member) => {
                 const isYou = member.user.id === session?.user.id
                 return (
-                  <TableRow key={member.id}>
-                    <TableCell className="max-w-0 min-w-48">
+                  <TableRow
+                    key={member.id}
+                    className="max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-2 max-sm:py-3 max-sm:*:p-0"
+                  >
+                    <TableCell className="max-w-0 min-w-48 max-sm:w-full max-sm:max-w-full">
                       <div className="flex min-w-0 flex-col">
                         <span className="flex items-center gap-2 truncate font-medium">
                           <span className="truncate">
@@ -275,7 +278,7 @@ function MembersCard({ companyId }: { companyId: string }) {
                       )}
                     </TableCell>
                     {isAdmin ? (
-                      <TableCell className="text-right">
+                      <TableCell className="text-right max-sm:ms-auto max-sm:-me-2.5">
                         <RemoveMemberButton
                           member={member}
                           pending={removal.isPending}
