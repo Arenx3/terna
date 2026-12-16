@@ -486,7 +486,7 @@ function PlaybackControls({ media }: { media: HTMLMediaElement }) {
           <ToggleGroupItem
             key={option}
             value={String(option)}
-            className="h-8 px-2 font-mono text-xs text-muted-foreground tabular-nums data-pressed:bg-secondary data-pressed:text-foreground"
+            className="font-mono tabular-nums"
           >
             {`${number.format(option)}×`}
           </ToggleGroupItem>
@@ -1022,11 +1022,7 @@ function ClipBar({
               spacing={0}
             >
               {CLIP_DAYS.map((option) => (
-                <ToggleGroupItem
-                  key={option}
-                  value={String(option)}
-                  className="h-8 px-2 text-xs text-muted-foreground data-pressed:bg-secondary data-pressed:text-foreground"
-                >
+                <ToggleGroupItem key={option} value={String(option)}>
                   {t("answers.clip.days", { count: option })}
                 </ToggleGroupItem>
               ))}

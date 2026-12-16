@@ -944,11 +944,7 @@ function ResumeViewer({
           spacing={0}
         >
           {RESUME_VIEWS.map((option) => (
-            <ToggleGroupItem
-              key={option}
-              value={option}
-              className="h-8 px-2.5 text-xs text-muted-foreground data-pressed:bg-secondary data-pressed:text-foreground"
-            >
+            <ToggleGroupItem key={option} value={option}>
               {option === "text"
                 ? t("profile.resume.textView")
                 : t("profile.resume.documentView")}

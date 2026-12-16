@@ -420,17 +420,11 @@ function People({
               size="sm"
               spacing={0}
             >
-              <ToggleGroupItem
-                value="send"
-                className="h-8 px-2.5 text-xs text-muted-foreground data-pressed:bg-secondary data-pressed:text-foreground"
-              >
+              <ToggleGroupItem value="send">
                 <MailIcon aria-hidden="true" />
                 {t("terna.decide.send")}
               </ToggleGroupItem>
-              <ToggleGroupItem
-                value="skip"
-                className="h-8 px-2.5 text-xs text-muted-foreground data-pressed:bg-secondary data-pressed:text-foreground"
-              >
+              <ToggleGroupItem value="skip">
                 <MailXIcon aria-hidden="true" />
                 {t("terna.decide.skip")}
               </ToggleGroupItem>

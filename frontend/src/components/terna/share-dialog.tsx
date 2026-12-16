@@ -127,15 +127,10 @@ export function ShareDialog({
               }}
               aria-label={t("terna.share.expiresIn")}
               variant="outline"
-              size="sm"
               spacing={0}
             >
               {SHARE_DAYS.map((option) => (
-                <ToggleGroupItem
-                  key={option}
-                  value={String(option)}
-                  className="h-8 px-2.5 text-xs text-muted-foreground data-pressed:bg-secondary data-pressed:text-foreground"
-                >
+                <ToggleGroupItem key={option} value={String(option)}>
                   {t("answers.clip.days", { count: option })}
                 </ToggleGroupItem>
               ))}
