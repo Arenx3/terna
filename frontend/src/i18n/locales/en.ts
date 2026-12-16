@@ -1143,6 +1143,7 @@ export const en = {
     theirScore: "Their score",
     panelScore: "The panel",
     difference: "Difference",
+    scoreVsPanel: "{{score}} vs. panel {{panel}}",
   },
   scorecards: {
     title: "Scorecard: {{title}}",
