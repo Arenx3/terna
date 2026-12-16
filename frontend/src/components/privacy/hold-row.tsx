@@ -1,24 +1,19 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { LockIcon } from "lucide-react"
-import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { errorMessage } from "@/api/errors"
 import { releaseHold } from "@/api/privacy"
 import type { Profile } from "@/api/profile"
 import { useSession } from "@/auth/session"
-import { HoldDialog } from "@/components/privacy/hold-dialog"
 import { Button } from "@/components/ui/button"
-import { useCandidateName } from "@/lib/candidate"
 import { relativeTime } from "@/lib/format"
 
-/** Whether this application is kept past the retention policy, and why. */
+/** Why this application is kept past the retention policy, and by whom; nothing when it isn't. */
 export function HoldRow({ profile }: { profile: Profile }) {
   const { t, i18n } = useTranslation()
   const { session } = useSession()
   const queryClient = useQueryClient()
-  const name = useCandidateName()(profile)
-  const [holding, setHolding] = useState(false)
   const refresh = () =>
     queryClient.invalidateQueries({
       queryKey: ["applications", session?.company.id ?? "", profile.id],
@@ -61,25 +56,5 @@ export function HoldRow({ profile }: { profile: Profile }) {
       </div>
     )
   }
-  if (!profile.can_manage) {
-    return (
-      <span className="text-faint-foreground">{t("privacy.hold.policy")}</span>
-    )
-  }
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-faint-foreground">{t("privacy.hold.policy")}</span>
-      <Button variant="ghost" size="xs" onClick={() => setHolding(true)}>
-        <LockIcon data-icon="inline-start" aria-hidden="true" />
-        {t("privacy.hold.short")}
-      </Button>
-      <HoldDialog
-        applicationId={profile.id}
-        name={name}
-        open={holding}
-        onOpenChange={setHolding}
-        onDone={() => void refresh()}
-      />
-    </div>
-  )
+  return null
 }

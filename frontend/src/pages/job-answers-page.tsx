@@ -249,7 +249,7 @@ function Moment({
   const { t } = useTranslation()
   const target = new URLSearchParams({
     q: query,
-    tab: "answers",
+    tab: "interviews",
     at: String(result.at),
   })
   if (result.question.id !== null) {

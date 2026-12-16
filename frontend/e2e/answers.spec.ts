@@ -27,7 +27,7 @@ test("a recruiter adds questions and invites a candidate to answer them", async 
   await page.goto(`/jobs/${jobId}/candidates`)
   await page.getByRole("link", { name: "Lucía Torres" }).click()
   const panel = page.getByRole("dialog", { name: "Lucía Torres" })
-  await panel.getByRole("tab", { name: "Answers" }).click()
+  await panel.getByRole("tab", { name: "Interviews" }).click()
   await expect(panel.getByText("Not invited to answer yet.")).toBeVisible()
   await panel.getByRole("button", { name: "Invite to answer" }).click()
   await expect(panel.getByText(/sent the link/)).toBeVisible()

@@ -1,12 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { LockKeyholeIcon, MailPlusIcon } from "lucide-react"
+import { LockKeyholeIcon, MailIcon, MailPlusIcon } from "lucide-react"
 import { Fragment, useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { errorMessage } from "@/api/errors"
 import {
   cancelEmail,
-  candidateEmailsQuery,
   emailDraft,
   nineAmIn,
   retryEmail,
@@ -29,7 +28,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Skeleton } from "@/components/ui/skeleton"
 import { relativeTime } from "@/lib/format"
 import { useCandidateName } from "@/lib/candidate"
 import { cn } from "@/lib/utils"
@@ -40,67 +38,47 @@ export function scheduledFor(when: When) {
   return when === "now" ? null : nineAmIn(when === "tomorrow" ? 1 : 3)
 }
 
-/** Every email this candidate was sent, or will be, and a way to write one. */
-export function CandidateEmails({ profile }: { profile: Profile }) {
-  const { t } = useTranslation()
+/** Retry a failed email or cancel a scheduled one, then refresh the profile. */
+export function useEmailActions(applicationId: number) {
   const { session } = useSession()
   const queryClient = useQueryClient()
   const companyId = session?.company.id ?? ""
-  const emails = useQuery(candidateEmailsQuery(companyId, profile.id))
-  const [composing, setComposing] = useState(false)
-  const refresh = () =>
-    queryClient.invalidateQueries({
-      queryKey: ["applications", companyId, profile.id],
-    })
-
-  const act = useMutation({
+  return useMutation({
     mutationFn: ({ id, action }: { id: number; action: "retry" | "cancel" }) =>
       action === "retry" ? retryEmail(id) : cancelEmail(id),
-    onSuccess: refresh,
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: ["applications", companyId, applicationId],
+      }),
   })
+}
 
+/** Write to the candidate from anywhere in the profile: one click, then the draft. */
+export function WriteEmail({ profile }: { profile: Profile }) {
+  const { t } = useTranslation()
+  const { session } = useSession()
+  const queryClient = useQueryClient()
+  const [composing, setComposing] = useState(false)
+  if (!profile.can_manage) return null
   return (
-    <div className="flex flex-col gap-4">
-      {profile.can_manage ? (
-        <Button
-          variant="outline"
-          size="sm"
-          className="self-start"
-          onClick={() => setComposing(true)}
-        >
-          <MailPlusIcon data-icon="inline-start" aria-hidden="true" />
-          {t("emails.write")}
-        </Button>
-      ) : null}
-      {emails.isPending ? (
-        <Skeleton className="h-24 w-full" />
-      ) : (emails.data ?? []).length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("emails.none")}</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {emails.data?.map((email) => (
-            <EmailRow
-              key={email.id}
-              email={email}
-              canManage={profile.can_manage}
-              busy={act.isPending}
-              onRetry={() => act.mutate({ id: email.id, action: "retry" })}
-              onCancel={() => act.mutate({ id: email.id, action: "cancel" })}
-            />
-          ))}
-        </ul>
-      )}
+    <>
+      <Button variant="outline" size="sm" onClick={() => setComposing(true)}>
+        <MailPlusIcon data-icon="inline-start" aria-hidden="true" />
+        {t("emails.write")}
+      </Button>
       {composing ? (
         <ComposeDialog
           profile={profile}
           onClose={() => setComposing(false)}
           onSent={() => {
             setComposing(false)
-            void refresh()
+            void queryClient.invalidateQueries({
+              queryKey: ["applications", session?.company.id ?? "", profile.id],
+            })
           }}
         />
       ) : null}
-    </div>
+    </>
   )
 }
 
@@ -144,7 +122,8 @@ const STATUS_DOT: Record<CandidateEmail["status"], string> = {
   canceled: "bg-faint-foreground/60",
 }
 
-function EmailRow({
+/** An email on the activity timeline: what went out, or will, and what to do if it failed. */
+export function EmailItem({
   email,
   canManage,
   busy,
@@ -168,8 +147,14 @@ function EmailRow({
         : relativeTime(email.created_at, i18n.language)
 
   return (
-    <li className="rounded-lg border bg-card">
-      <details className="group">
+    <li className="flex gap-3">
+      <span
+        aria-hidden="true"
+        className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full border bg-muted text-muted-foreground"
+      >
+        <MailIcon className="size-4" />
+      </span>
+      <details className="group min-w-0 flex-1 rounded-lg border bg-card">
         <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 focus-visible:rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
           <span className="min-w-0 flex-1 truncate text-sm font-medium">
             {email.subject}
