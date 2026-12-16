@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next"
-import { Navigate, NavLink, Outlet } from "react-router"
+import { Navigate, Outlet } from "react-router"
 
 import { useRole } from "@/auth/roles"
-import { cn } from "@/lib/utils"
+import { PageTab, PageTabs } from "@/components/page-tabs"
 
 const SECTIONS = [
   { to: "/team", label: "nav.team", who: "anyone" },
@@ -35,26 +35,16 @@ export const SETTINGS_PATHS = ["/settings", "/team"]
 export function SettingsLayout() {
   const { t } = useTranslation()
   const sections = useSettingsSections()
-  const tab = ({ isActive }: { isActive: boolean }) =>
-    cn(
-      "-mb-px inline-flex items-center border-b-2 px-1 pb-2.5 text-sm font-medium transition-colors focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-      isActive
-        ? "border-foreground text-foreground"
-        : "border-transparent text-muted-foreground hover:text-foreground"
-    )
 
   return (
     <div className="flex flex-col gap-8">
-      <nav
-        aria-label={t("nav.settings")}
-        className="-mt-4 flex [scrollbar-width:none] gap-6 overflow-x-auto overflow-y-hidden border-b *:shrink-0"
-      >
+      <PageTabs label={t("nav.settings")} className="-mt-4">
         {sections.map((section) => (
-          <NavLink key={section.to} to={section.to} className={tab}>
+          <PageTab key={section.to} to={section.to}>
             {t(section.label)}
-          </NavLink>
+          </PageTab>
         ))}
-      </nav>
+      </PageTabs>
       <Outlet />
     </div>
   )
