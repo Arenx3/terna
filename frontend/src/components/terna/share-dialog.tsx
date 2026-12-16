@@ -90,9 +90,9 @@ export function ShareDialog({
                 value={link}
                 aria-label={t("terna.share.link")}
                 onFocus={(event) => event.currentTarget.select()}
-                className="h-8 min-w-0 flex-1 font-mono text-xs"
+                className="min-w-0 flex-1 font-mono text-xs"
               />
-              <Button size="sm" variant="outline" onClick={() => void copy()}>
+              <Button variant="outline" onClick={() => void copy()}>
                 {copied ? (
                   <CheckIcon data-icon="inline-start" aria-hidden="true" />
                 ) : (

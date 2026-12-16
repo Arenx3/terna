@@ -62,15 +62,10 @@ export function PortalLinkForm({ slug }: { slug: string }) {
               onChange={(event) => setEmail(event.target.value)}
               placeholder={t("portal.ask.placeholder")}
               aria-describedby={ids.hint}
-              className="h-9 sm:flex-1"
+              className="sm:flex-1"
             />
             {/* Outlined: the marker on this page belongs to applying. */}
-            <Button
-              type="submit"
-              variant="outline"
-              disabled={ask.isPending}
-              className="h-9"
-            >
+            <Button type="submit" variant="outline" disabled={ask.isPending}>
               {ask.isPending ? t("portal.ask.sending") : t("portal.ask.send")}
             </Button>
           </form>
