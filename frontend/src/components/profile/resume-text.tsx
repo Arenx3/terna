@@ -378,14 +378,14 @@ function PassageText({
       ) : mark.type === "hidden" ? (
         <span
           key={mark.start}
-          className="rounded-sm border border-dashed border-muted-foreground/40 px-1 text-[0.6875rem] font-medium tracking-wide whitespace-nowrap text-muted-foreground uppercase"
+          className="rounded-sm border border-dashed border-muted-foreground/40 px-1 text-xs font-medium tracking-wide whitespace-nowrap text-muted-foreground uppercase"
         >
           {t(`profile.resume.text.hidden.${mark.kind}`)}
         </span>
       ) : (
         <span
           key={mark.start}
-          className="rounded-sm bg-muted px-0.5 font-mono text-[0.8125rem] whitespace-nowrap text-foreground tabular-nums"
+          className="rounded-sm bg-muted px-0.5 font-mono text-sm whitespace-nowrap text-foreground tabular-nums"
         >
           {passage.text.slice(mark.start, mark.end)}
         </span>

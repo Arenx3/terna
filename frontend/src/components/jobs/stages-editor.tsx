@@ -65,7 +65,7 @@ export function StagesEditor({
       aria-label={t("jobs.editor.stageName", { n: position })}
       maxLength={60}
       disabled={disabled}
-      className="order-last ml-[4.25rem] min-w-0 basis-full sm:order-none sm:ml-0 sm:flex-1 sm:basis-0"
+      className="order-last ml-17 min-w-0 basis-full sm:order-none sm:ml-0 sm:flex-1 sm:basis-0"
     />
   )
 
