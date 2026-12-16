@@ -162,7 +162,7 @@ export function AppShell() {
         </SidebarFooter>
       </Sidebar>
 
-      <SidebarInset id="main" tabIndex={-1} className="outline-none">
+      <SidebarInset id="main" tabIndex={-1} className="min-w-0 outline-none">
         <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background px-4">
           <SidebarTrigger className="-ml-1" />
           <Button

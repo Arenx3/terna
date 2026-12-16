@@ -142,7 +142,7 @@ function WeeklyHours({
         </div>
       </div>
 
-      <ol className="flex flex-col divide-y rounded-xl border">
+      <ol className="@container flex flex-col divide-y rounded-xl border">
         {DAYS.map((weekday) => {
           const day = blocks
             .map((block, index) => ({ block, index }))
@@ -151,7 +151,7 @@ function WeeklyHours({
           return (
             <li
               key={weekday}
-              className="grid gap-3 px-4 py-3 sm:grid-cols-[8rem_1fr_auto] sm:items-start"
+              className="grid gap-3 px-4 py-3 @lg:grid-cols-[8rem_1fr] @lg:items-start"
             >
               <span className="pt-1.5 text-sm font-medium first-letter:uppercase">
                 {name}
@@ -172,7 +172,7 @@ function WeeklyHours({
                         onChange={(event) =>
                           update(index, { start: event.target.value })
                         }
-                        className="h-8 min-w-0 flex-1 tabular-nums sm:w-34 sm:flex-none"
+                        className="h-8 min-w-0 flex-1 tabular-nums @lg:w-34 @lg:flex-none"
                       />
                       <MinusIcon
                         aria-hidden="true"
@@ -186,7 +186,7 @@ function WeeklyHours({
                         onChange={(event) =>
                           update(index, { end: event.target.value })
                         }
-                        className="h-8 min-w-0 flex-1 tabular-nums sm:w-34 sm:flex-none"
+                        className="h-8 min-w-0 flex-1 tabular-nums @lg:w-34 @lg:flex-none"
                       />
                       <Button
                         variant="ghost"
@@ -206,7 +206,7 @@ function WeeklyHours({
                   ))
                 )}
               </div>
-              <div className="-ms-1.5 flex gap-1 sm:ms-0 sm:justify-end">
+              <div className="-ms-1.5 flex flex-wrap gap-1 @lg:col-start-2">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -300,7 +300,10 @@ function TimeOffList({ companyId }: { companyId: string }) {
   }
 
   return (
-    <section aria-labelledby={ids.title} className="flex flex-col gap-4">
+    <section
+      aria-labelledby={ids.title}
+      className="@container flex flex-col gap-4"
+    >
       <div className="flex flex-col gap-1">
         <h2 id={ids.title} className="text-base font-semibold">
           {t("availability.timeOff")}
@@ -337,7 +340,7 @@ function TimeOffList({ companyId }: { companyId: string }) {
       ) : null}
       <form
         onSubmit={submit}
-        className="grid gap-3 sm:grid-cols-[auto_auto_1fr_auto] sm:items-end"
+        className="grid gap-3 @lg:grid-cols-2 @lg:items-end @3xl:grid-cols-[auto_auto_1fr_auto]"
       >
         <div className="flex flex-col gap-1.5">
           <label htmlFor={ids.from} className="text-xs text-muted-foreground">
@@ -364,7 +367,7 @@ function TimeOffList({ companyId }: { companyId: string }) {
             onChange={(event) => setTo(event.target.value)}
           />
         </div>
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5 @lg:col-span-2 @3xl:col-span-1">
           <label htmlFor={ids.note} className="text-xs text-muted-foreground">
             {t("availability.offNote")}
           </label>
@@ -377,7 +380,12 @@ function TimeOffList({ companyId }: { companyId: string }) {
             placeholder={t("availability.offNotePlaceholder")}
           />
         </div>
-        <Button type="submit" variant="outline" disabled={add.isPending}>
+        <Button
+          type="submit"
+          variant="outline"
+          disabled={add.isPending}
+          className="@lg:justify-self-start @3xl:justify-self-auto"
+        >
           {t("availability.addTimeOff")}
         </Button>
       </form>
