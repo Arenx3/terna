@@ -314,7 +314,7 @@ export function TokenField({
         insertVariable(variable, caretRangeAt(event.clientX, event.clientY))
       }}
       className={cn(
-        "min-w-0 rounded-md px-2.5 py-1.5 text-sm leading-relaxed break-words outline-none",
+        "min-w-0 rounded-md px-2.5 py-1.5 text-sm leading-relaxed break-words outline-none max-md:text-[16px]",
         "empty:before:pointer-events-none empty:before:text-faint-foreground empty:before:content-[attr(data-placeholder)]",
         multiline
           ? "min-h-9 whitespace-pre-wrap"
