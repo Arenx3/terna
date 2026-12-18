@@ -369,7 +369,10 @@ export function ApplyForm({
             }
             className="mt-0.5 size-4 shrink-0 accent-[var(--primary-edge)]"
           />
-          <label htmlFor={ids.consent} className="text-sm leading-snug">
+          <label
+            htmlFor={ids.consent}
+            className="-my-1 py-1 text-sm leading-snug"
+          >
             {fillSlots(t("careers.apply.consent"), {
               notice: (
                 <Link
