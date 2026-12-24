@@ -387,6 +387,12 @@
   --duration-slow: 280ms;
 }
 
+@media (max-width: 767px) {
+  :root {
+    --pad-page: 16px;
+  }
+}
+
 @layer base {
   .dark {
     --color-text-subtle: oklch(0.64 0.012 250);
