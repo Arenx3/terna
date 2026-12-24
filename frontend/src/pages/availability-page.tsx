@@ -172,7 +172,7 @@ function WeeklyHours({
                         onChange={(event) =>
                           update(index, { start: event.target.value })
                         }
-                        className="h-8 min-w-0 flex-1 tabular-nums @lg:w-34 @lg:flex-none"
+                        className="min-w-0 flex-1 tabular-nums md:h-8 @lg:w-34 @lg:flex-none"
                       />
                       <MinusIcon
                         aria-hidden="true"
@@ -186,7 +186,7 @@ function WeeklyHours({
                         onChange={(event) =>
                           update(index, { end: event.target.value })
                         }
-                        className="h-8 min-w-0 flex-1 tabular-nums @lg:w-34 @lg:flex-none"
+                        className="min-w-0 flex-1 tabular-nums md:h-8 @lg:w-34 @lg:flex-none"
                       />
                       <Button
                         variant="ghost"

@@ -407,3 +407,10 @@
   }
 }
 /* vitrina:end */
+
+/* Phones: controls people tap often reach 44px. Outside the Vitrina block so apply keeps it. */
+@media (max-width: 767px) {
+  :root {
+    --control-h: 44px;
+  }
+}
