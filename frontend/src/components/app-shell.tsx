@@ -70,7 +70,7 @@ function NavItem({
         isActive={active}
         tooltip={label}
         render={<NavLink to={to} end={end} />}
-        className="h-9 data-active:bg-transparent data-active:font-medium"
+        className="data-active:bg-transparent data-active:font-medium"
       >
         <Icon aria-hidden="true" />
         <span className={cn(active && "marker")}>{label}</span>
@@ -164,10 +164,10 @@ export function AppShell() {
 
       <SidebarInset id="main" tabIndex={-1} className="min-w-0 outline-none">
         <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background px-4">
-          <SidebarTrigger className="-ml-1" />
+          <SidebarTrigger className="-ml-1 max-md:size-(--control-h)" />
           <Button
             variant="outline"
-            className="ml-auto size-9 justify-center gap-2 px-0 text-muted-foreground hover:text-foreground sm:w-full sm:max-w-72 sm:justify-start sm:px-3"
+            className="ml-auto size-(--control-h) justify-center gap-2 px-0 text-muted-foreground hover:text-foreground sm:w-full sm:max-w-72 sm:justify-start sm:px-3"
             onClick={() => setCommandOpen(true)}
           >
             <SearchIcon data-icon="inline-start" aria-hidden="true" />

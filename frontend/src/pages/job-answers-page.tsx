@@ -112,7 +112,7 @@ export function JobAnswersPage() {
             placeholder={t("answers.search.placeholder")}
             autoComplete="off"
             aria-describedby={hintId}
-            className="h-10 pl-9 text-base sm:text-sm"
+            className="pl-9 text-base sm:text-sm md:h-10"
           />
         </div>
         <p id={hintId} className="text-xs text-pretty text-faint-foreground">
