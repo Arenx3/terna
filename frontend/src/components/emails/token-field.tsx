@@ -319,7 +319,7 @@ export function TokenField({
         multiline
           ? "min-h-9 whitespace-pre-wrap"
           : // A long subject scrolls inside the field, never widens what holds it.
-            "overflow-hidden whitespace-nowrap [contain:inline-size]",
+            "overflow-hidden whitespace-nowrap [contain:inline-size] max-md:py-2",
         readOnly && "text-muted-foreground",
         className
       )}
