@@ -126,6 +126,7 @@ A guided tour, as Ana:
 | Dark | Light |
 |---|---|
 | ![The Terna view](docs/screenshots/tour/terna-dark.png) | ![The Terna view](docs/screenshots/tour/terna-light.png) |
+| ![A candidate's requirements with the résumé lines behind them](docs/screenshots/tour/profile-dark.png) | ![A candidate's requirements with the résumé lines behind them](docs/screenshots/tour/profile-light.png) |
 | ![Analytics](docs/screenshots/tour/analytics-dark.png) | ![Analytics](docs/screenshots/tour/analytics-light.png) |
 | ![The board](docs/screenshots/tour/board-dark.png) | ![The board](docs/screenshots/tour/board-light.png) |
 
