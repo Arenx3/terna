@@ -126,6 +126,7 @@ Un recorrido guiado, como Ana:
 | Oscuro | Claro |
 |---|---|
 | ![La vista Terna](docs/screenshots/tour/terna-dark.png) | ![La vista Terna](docs/screenshots/tour/terna-light.png) |
+| ![Los requisitos de una candidatura con las líneas del CV que los respaldan](docs/screenshots/tour/profile-dark.png) | ![Los requisitos de una candidatura con las líneas del CV que los respaldan](docs/screenshots/tour/profile-light.png) |
 | ![Analytics](docs/screenshots/tour/analytics-dark.png) | ![Analytics](docs/screenshots/tour/analytics-light.png) |
 | ![El tablero](docs/screenshots/tour/board-dark.png) | ![El tablero](docs/screenshots/tour/board-light.png) |
 
